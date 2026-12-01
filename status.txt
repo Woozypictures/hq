@@ -1,0 +1,16 @@
+backup Woozypictures/hq 2026-12-01 20:43 UTC, run 3
+repo: ok (106 commits, 11 branches)
+notion: Wrote out/notion-backup-2026-12.zip (208.4 MB): 1372 pages, 88 databases, 440 attachments, 8 problems
+drive: uploaded to Woozy-Failsafe-Backups/2026-12
+208357119 2026-12-01 21:08:21.851000000 notion-backup-2026-12.zip
+   304618 2026-12-01 20:43:38.526000000 hq-2026-12-source.zip
+ 56125346 2026-12-01 20:43:38.486000000 hq-2026-12.bundle
+   963075 2026-12-01 20:11:45.618000000 hq-fit-2026-12-source.zip
+  6461531 2026-12-01 20:11:45.468000000 hq-fit-2026-12.bundle
+total 258596
+drwxr-xr-x  2 runner runner      4096 Dec  1 20:43 .
+drwxr-xr-x 10 runner runner      4096 Dec  1 20:43 ..
+-rw-r--r--  1 runner runner    304618 Dec  1 20:43 hq-2026-12-source.zip
+-rw-r--r--  1 runner runner  56125346 Dec  1 20:43 hq-2026-12.bundle
+-rw-r--r--  1 runner runner 208357119 Dec  1 21:08 notion-backup-2026-12.zip
+repo=success notion=success drive=success
