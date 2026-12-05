@@ -177,3 +177,11 @@ The picture is no longer chosen in the app. Every refresh `NotionSrc.pageIcon` r
   - **hq and hq-fit are PUBLIC on GitHub:** Mahesh to switch both to private. Claude cannot change repo settings.
 
 - 5 Dec (late): shared look. UiSync.kt (HQ) and ThemeSettings.uiAt/applyShared (Fit) keep the colour scheme and appearance the same in HQ, Woozy Fit and the desktop; newest change wins. HQ compares with Fit on every refresh (provider ui_get/ui_set) and takes desktop `ui.set` ops from the HQ Fit Inbox (Fit records them in desk_apply). HQ sends the snapshot straight away when the look changes. CI: HQ 107, Fit 180 green. NOT checked on a phone.
+
+## 5 Dec 2026, late: desktop is now HQ
+- Desktop artifact (version 1796510531-e8ee) draws HQ's own cards from the mirror HQ writes to the HQ Health page: Home (order, hidden and wide rules), Life, Health, Career, Create, sub-pages, and the full Settings page (same sections and controls).
+- Settings changes on the desktop queue `cfg.set`; the look queues `ui.set`; the profile picture queues `avatar.set`. Newest change wins.
+- Workouts, Food and Body sit under Health as the desktop extras.
+- Sidebar focus ring removed. Favicon is HQ's four tiles (claude.ai's own tab icon can only be a generic word, so it stays generic).
+- Checked: CI green (HQ run 109, Fit run 182); desktop rendered in a local browser with sample data on every tab, Settings, a sub-page and a narrow window; no console errors; no em-dashes.
+- Not checked: on device or with live data; settings, look and picture round trips through the phone; the Food and Workouts pages are not yet restyled as Cronometer and Everfit desktop layouts.
