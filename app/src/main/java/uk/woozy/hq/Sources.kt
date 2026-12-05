@@ -650,6 +650,9 @@ object HealthShare {
         if (!force && now - last < 10 * 60_000L) return
         val body = build(s)
         if (body.length() == 0) return
+        // The desktop follows the phone's look: same colour scheme and light/dark setting.
+        val cf = Cfg.get(c)
+        body.put("ui", JSONObject().put("theme", cf.theme).put("appearance", cf.appearance).put("name", Store.name(c)))
         val hash = body.toString().hashCode()
         if (!force && hash == pr.getInt("hs_hash", 0) && now - last < 6 * 3_600_000L) return
         body.put("updated", java.time.LocalDateTime.now().withSecond(0).withNano(0).toString())
