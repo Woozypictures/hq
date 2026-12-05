@@ -158,6 +158,7 @@ class MainActivity : ComponentActivity() {
         Demo.apply(this, intent)
         cfg = Cfg.get(this)
         snap = Store.load(this)
+        sideOpen = uiPrefs.getBoolean("side_open", false)
         loadDiag()
         tokenSaved = Store.token(this).isNotEmpty()
         RefreshWorker.ensure(this)
@@ -426,9 +427,13 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(tab, sub) { scroll.scrollTo(0) }
         val s = snap
         val backdrop = rememberGlassBackdrop()
-        val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + GlassNavHeight + GlassNavLift
+        val isWide = wide()
+        val navBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        // Tablet: no bottom pill, so content only clears the system bar.
+        val navInset = if (isWide) navBar else navBar + GlassNavHeight + GlassNavLift
+        val sideW = if (isWide) sidebarWidth(sideOpen) else 0.dp
         Box(Modifier.fillMaxSize().background(th.bg)) {
-        Column(Modifier.fillMaxSize().glassSource(backdrop)) {
+        Column(Modifier.fillMaxSize().glassSource(backdrop).padding(start = if (isWide) sideW + 4.dp else 0.dp)) {
             val pages = when (tab) { 1 -> Links.LIFE_PAGES; 2 -> Links.HEALTH_PAGES; 3 -> Links.CAREER_PAGES; 4 -> Links.CREATE_PAGES; else -> emptyList() }
             @OptIn(ExperimentalMaterial3Api::class)
             SmoothRefreshBox(isRefreshing = loading, onRefresh = { refresh(true) }, container = th.panel, accent = th.tab[0], modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -444,7 +449,8 @@ class MainActivity : ComponentActivity() {
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                         Header(s, t)
                         val pg = when (t) { 1 -> Links.LIFE_PAGES; 2 -> Links.HEALTH_PAGES; 3 -> Links.CAREER_PAGES; 4 -> Links.CREATE_PAGES; else -> emptyList() }
-                        if (pg.isNotEmpty()) SubNav(th.tab[t], pg, sub) { sub = it }
+                        // With the tablet menu open the sub-pages live in it, so the chips step aside.
+                        if (pg.isNotEmpty() && !(isWide && sideOpen)) SubNav(th.tab[t], pg, sub) { sub = it }
                         when (t) {
                             0 -> HomeTab(s) { tab = it }
                             1 -> LifeTab(s, sub)
@@ -463,10 +469,17 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(toastTick) { if (toastTick > 0) { showToast = true; kotlinx.coroutines.delay(2200); showToast = false } }
         val gs = remember(th) { glassStyle(th.dark, th.fg, th.muted) }
         GlassToast("Last refreshed " + Fmt.clock(toastTick), showToast, backdrop, gs, Modifier.align(Alignment.BottomCenter).padding(bottom = navInset + 12.dp))
-        GlassPillNav(
+        if (isWide) GlassSidebar(
+            width = sideW, open = sideOpen, onToggle = { setSideOpen(!sideOpen) },
+            items = TAB_NAMES.mapIndexed { i, n -> GlassItem(n, TAB_ICONS[i]) }, colours = th.tab,
+            selected = tab, onSelect = { tab = it; sub = "" },
+            subPages = { i -> (when (i) { 1 -> Links.LIFE_PAGES; 2 -> Links.HEALTH_PAGES; 3 -> Links.CAREER_PAGES; 4 -> Links.CREATE_PAGES; else -> emptyList() }).map { it.first } },
+            selectedSub = sub, onSub = { sub = it }, onSettings = { openSettings() },
+            backdrop = backdrop, style = gs, modifier = Modifier.align(Alignment.CenterStart),
+        ) else GlassPillNav(
             items = TAB_NAMES.mapIndexed { i, n -> GlassItem(n, TAB_ICONS[i]) },
             selected = tab, onSelect = { tab = it; sub = "" },
-            backdrop = backdrop, style = remember(th) { glassStyle(th.dark, th.fg, th.muted) },
+            backdrop = backdrop, style = gs,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
         }
@@ -639,12 +652,13 @@ class MainActivity : ComponentActivity() {
         if (homeEditing) T("Drag the handle on a card to move it. Scroll as normal. Tap Done when finished.", 12.sp, th.muted)
         FloatingDonePill(homeEditing, th.dark, GlassNavHeight + GlassNavLift) { homeEditing = false }
         if (wide() && !homeEditing && vis.size > 1) {
-            // Tablet or unfolded phone: two columns, filled left, right, left... so the order still reads top down.
-            // Rearranging switches back to one column, where dragging up and down makes sense.
+            // Tablet or unfolded phone: two columns (three when there is room beside the menu), filled left to right
+            // so the order still reads top down. Rearranging switches back to one column, where dragging makes sense.
+            val n = cardCols().coerceAtMost(vis.size)
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                listOf(0, 1).forEach { col ->
+                (0 until n).forEach { col ->
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                        vis.filterIndexed { i, _ -> i % 2 == col }.forEach { k ->
+                        vis.filterIndexed { i, _ -> i % n == col }.forEach { k ->
                             androidx.compose.runtime.key(k) { Draggable(tab, def, k, vis) { render(k) } }
                         }
                     }
@@ -660,6 +674,18 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun wide(): Boolean = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 840
+
+    /** Card columns on a wide screen: three when the space beside the menu is 1,100 dp or more, otherwise two. */
+    @Composable
+    private fun cardCols(): Int {
+        val w = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp - (if (sideOpen) SidebarOpen.value else SidebarRail.value).toInt()
+        return if (w >= 1100) 3 else 2
+    }
+
+    // Tablet menu open or rail, remembered between launches.
+    private val uiPrefs by lazy { getSharedPreferences("hq_ui", MODE_PRIVATE) }
+    private var sideOpen by mutableStateOf(false)
+    private fun setSideOpen(v: Boolean) { sideOpen = v; uiPrefs.edit().putBoolean("side_open", v).apply() }
 
     private val SUB_AREAS = mapOf("Apartment" to listOf("Flat"), "Finances" to listOf("Money"), "Travel" to listOf("Travel"),
         "CIMA" to listOf("CIMA"), "Content" to listOf("Content"), "Music" to listOf("Music"))
