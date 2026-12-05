@@ -470,7 +470,7 @@ class MainActivity : ComponentActivity() {
         val gs = remember(th) { glassStyle(th.dark, th.fg, th.muted) }
         GlassToast("Last refreshed " + Fmt.clock(toastTick), showToast, backdrop, gs, Modifier.align(Alignment.BottomCenter).padding(bottom = navInset + 12.dp))
         if (isWide) GlassSidebar(
-            width = sideW, open = sideOpen, onToggle = { setSideOpen(!sideOpen) },
+            width = sideW, open = sideOpen, onToggle = { toggleSide(!sideOpen) },
             items = TAB_NAMES.mapIndexed { i, n -> GlassItem(n, TAB_ICONS[i]) }, colours = th.tab,
             selected = tab, onSelect = { tab = it; sub = "" },
             subPages = { i -> (when (i) { 1 -> Links.LIFE_PAGES; 2 -> Links.HEALTH_PAGES; 3 -> Links.CAREER_PAGES; 4 -> Links.CREATE_PAGES; else -> emptyList() }).map { it.first } },
@@ -685,7 +685,7 @@ class MainActivity : ComponentActivity() {
     // Tablet menu open or rail, remembered between launches.
     private val uiPrefs by lazy { getSharedPreferences("hq_ui", MODE_PRIVATE) }
     private var sideOpen by mutableStateOf(false)
-    private fun setSideOpen(v: Boolean) { sideOpen = v; uiPrefs.edit().putBoolean("side_open", v).apply() }
+    private fun toggleSide(v: Boolean) { sideOpen = v; uiPrefs.edit().putBoolean("side_open", v).apply() }
 
     private val SUB_AREAS = mapOf("Apartment" to listOf("Flat"), "Finances" to listOf("Money"), "Travel" to listOf("Travel"),
         "CIMA" to listOf("CIMA"), "Content" to listOf("Content"), "Music" to listOf("Music"))
