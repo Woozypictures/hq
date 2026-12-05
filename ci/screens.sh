@@ -48,11 +48,18 @@ run_fit() {
   shot "fit-$tag-1-today"
   scroll_down; shot "fit-$tag-2-today-lower"
   tap "Diary" && shot "fit-$tag-3-diary"
+  scroll_down; shot "fit-$tag-3b-diary-lower"
   tap "Train" && shot "fit-$tag-4-train"
+  scroll_down; shot "fit-$tag-4b-train-lower"
+  scroll_down; shot "fit-$tag-4c-train-bottom"
   tap "Progress" && shot "fit-$tag-5-progress"
+  scroll_down; shot "fit-$tag-5b-progress-lower"
+  scroll_down; shot "fit-$tag-5c-progress-bottom"
   tap "Today"
   tap "Settings" || tap "M"
-  sleep 2; for i in 1 2 3 4 5; do scroll_down; done; shot "fit-$tag-6-settings-about"
+  sleep 2; shot "fit-$tag-6a-settings-top"
+  scroll_down; shot "fit-$tag-6b-settings-mid"
+  for i in 1 2 3 4; do scroll_down; done; shot "fit-$tag-6-settings-about"
   adb shell input keyevent 4
 }
 
@@ -71,7 +78,18 @@ run_hq() {
     tap "Life" && sleep 2 && shot "hq-$tag-5b-menu-life"
     tap "Close menu" && sleep 2
   fi
-  tap "Settings" && sleep 2
+  tap "Life" && sleep 2 && shot "hq-$tag-7-life"
+  scroll_down; shot "hq-$tag-7b-life-lower"
+  tap "Apartment" && sleep 4 && shot "hq-$tag-7c-apartment"
+  tap "Career" && sleep 2 && shot "hq-$tag-8-career"
+  tap "Create" && sleep 2 && shot "hq-$tag-9-create"
+  tap "Home" && sleep 2
+  tap "Settings" && sleep 2 && shot "hq-$tag-6a-settings-top"
+  tap "Appearance" && sleep 2 && shot "hq-$tag-6b-appearance"
+  scroll_down; shot "hq-$tag-6c-appearance-lower"
+  adb shell input keyevent 4; sleep 2
+  tap "Profile and targets" && sleep 2 && shot "hq-$tag-6d-profile"
+  adb shell input keyevent 4; sleep 2
   for i in 1 2 3 4 5 6; do scroll_down; done; shot "hq-$tag-6-settings-about"
   adb shell input keyevent 4
 }
