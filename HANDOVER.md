@@ -175,3 +175,5 @@ The picture is no longer chosen in the app. Every refresh `NotionSrc.pageIcon` r
   - allowBackup=false in both apps. Providers use signature permissions. Exported: launcher, Health Connect rationale alias, widget receivers, providers.
   - The widgets repo is public (GitHub Pages) and holds only town-level weather coordinates.
   - **hq and hq-fit are PUBLIC on GitHub:** Mahesh to switch both to private. Claude cannot change repo settings.
+
+- 5 Dec (late): shared look. UiSync.kt (HQ) and ThemeSettings.uiAt/applyShared (Fit) keep the colour scheme and appearance the same in HQ, Woozy Fit and the desktop; newest change wins. HQ compares with Fit on every refresh (provider ui_get/ui_set) and takes desktop `ui.set` ops from the HQ Fit Inbox (Fit records them in desk_apply). HQ sends the snapshot straight away when the look changes. CI: HQ 107, Fit 180 green. NOT checked on a phone.
