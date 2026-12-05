@@ -117,14 +117,13 @@ fun GlassSidebar(
             launch { capH.animateTo(h, spring(dampingRatio = 0.8f, stiffness = 520f)) }
         } }
     }
-    val panel = RoundedCornerShape(32.dp)
-    // A floating glass pill like the phone's nav: as tall as its rows, centred on the left edge.
+    val panel = RoundedCornerShape(28.dp)
     Box(
-        modifier.width(width).windowInsetsPadding(WindowInsets.safeDrawing)
+        modifier.fillMaxHeight().width(width).windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(start = 12.dp, top = 12.dp, bottom = 12.dp)
             .glass(backdrop, style, panel),
     ) {
-        Column(Modifier.padding(horizontal = 10.dp, vertical = 12.dp)) {
+        Column(Modifier.fillMaxHeight().padding(horizontal = 10.dp, vertical = 12.dp)) {
             // Hamburger: icon morphs between Menu and MenuOpen with a small turn.
             val turn by animateFloatAsState(if (open) 180f else 0f, if (reduce) tween(0) else spring(dampingRatio = 0.7f, stiffness = 420f), label = "burger")
             Row(
@@ -139,7 +138,7 @@ fun GlassSidebar(
                     modifier = Modifier.graphicsLayer { alpha = k; translationX = (1f - k) * -24f })
             }
             Spacer(Modifier.height(10.dp))
-            Box(Modifier.weight(1f, fill = false).fillMaxWidth()) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
                 // Selected capsule slides between rows on a spring (same lens look as the phone pill).
                 if (capH.value > 0f) Box(
                     Modifier.offset { androidx.compose.ui.unit.IntOffset(0, capY.value.toInt()) }
@@ -200,7 +199,6 @@ fun GlassSidebar(
                     }
                 }
             }
-            Box(Modifier.padding(horizontal = 14.dp, vertical = 8.dp).fillMaxWidth().height(1.dp).background(style.outline))
             Row(
                 Modifier.fillMaxWidth().height(52.dp).clickable(MutableInteractionSource(), null) { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onSettings() },
                 verticalAlignment = Alignment.CenterVertically,
