@@ -161,3 +161,17 @@ The picture is no longer chosen in the app. Every refresh `NotionSrc.pageIcon` r
 - Battery question in MainActivity is now a ModalBottomSheet (Allow pill / Not now), no centre pop-ups left. HQ has no dropdown menus.
 - CI run 93 green.
 - 16 Nov (later): Settings list uses Fit's exact parts (outlined search, icon rows with chevrons, Fit page names; material-icons-extended added). Phone widget: 26dp corners, tall layout (two-line task, "Then:" next task, two events), events under way show "Now". Health: Muscle map card reading content://uk.woozy.fit.summary/muscles (`HqMuscles.kt`). CI 94-96 green.
+
+## 20. 5 Dec 2026: tablet sidebar, desktop parity, audit (runs 101-105)
+- Tablet (840 dp+): `HqSidebar.kt` left glass sidebar replaces the pill. It is an icon rail; the hamburger opens labels and sub-pages. Its state is saved in prefs `hq_ui/side_open`. Cards use 3 columns when there is 1,100 dp beside the menu. The emulator could not tap the hamburger; not checked on the tablet.
+- `HealthShare.push` now adds `ui` (theme, appearance, name) to the HQ Health page JSON. The desktop follows it unless a scheme is picked in its own Settings.
+- Desktop artifact (version 1796507024-7ea0) mirrors the tablet:
+  - same sidebar and pill under 840 px; same header and section style
+  - Google Sans served as artifact files, and all 22 schemes taken from Theme.kt
+  - tabs Home, Life, Health, Career, Create, with Notion sub-pages read live
+  - Fitness, Nutrition and Body under Health
+- Audit:
+  - No secrets in either repo's history; no key files tracked.
+  - allowBackup=false in both apps. Providers use signature permissions. Exported: launcher, Health Connect rationale alias, widget receivers, providers.
+  - The widgets repo is public (GitHub Pages) and holds only town-level weather coordinates.
+  - **hq and hq-fit are PUBLIC on GitHub:** Mahesh to switch both to private. Claude cannot change repo settings.
