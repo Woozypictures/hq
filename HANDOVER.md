@@ -185,3 +185,11 @@ The picture is no longer chosen in the app. Every refresh `NotionSrc.pageIcon` r
 - Sidebar focus ring removed. Favicon is HQ's four tiles (claude.ai's own tab icon can only be a generic word, so it stays generic).
 - Checked: CI green (HQ run 109, Fit run 182); desktop rendered in a local browser with sample data on every tab, Settings, a sub-page and a narrow window; no console errors; no em-dashes.
 - Not checked: on device or with live data; settings, look and picture round trips through the phone; the Food and Workouts pages are not yet restyled as Cronometer and Everfit desktop layouts.
+- Later the same night (desktop version 1796511480-e58e):
+  - Health > Workouts is now Everfit-style: a library of routines on the left (searchable, drag onto a day), a two-week training calendar with exercise previews, totals across the top and a history table.
+  - Health > Food is now Cronometer-style: a diary table with meal subtotals and a daily total, plus energy summary, targets, calories split and water on the right.
+  - A refresh button sits next to the picture. The R key also refreshes.
+  - The tab icon is Grid.
+  - The desktop also reads the Health page format from HQ builds before v0.109, so the cards fill in before the phone updates.
+  - Checked: rendered in light and dark with sample data, and with the older format; no console errors.
+  - Not checked: live data, and drag and drop by hand.
