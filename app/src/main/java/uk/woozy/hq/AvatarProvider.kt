@@ -17,9 +17,11 @@ class AvatarProvider : ContentProvider() {
     override fun onCreate(): Boolean = true
 
     override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor {
-        val cur = MatrixCursor(arrayOf("stamp"))
-        val f = Avatar.fileOf(context ?: return cur)
-        if (f.exists()) cur.addRow(arrayOf<Any>(f.lastModified()))
+        val cur = MatrixCursor(arrayOf("stamp", "at"))
+        val c = context ?: return cur
+        val f = Avatar.fileOf(c)
+        // "at": when the picture last changed anywhere (newest wins); Woozy Fit keeps its own choice if it is newer.
+        if (f.exists()) cur.addRow(arrayOf<Any>(f.lastModified(), Avatar.at(c)))
         return cur
     }
 

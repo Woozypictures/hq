@@ -166,6 +166,29 @@ object NotionSrc {
         return url.substringBefore('?') to url
     }
 
+    /** Sets a page icon to a JPEG through Notion's file upload. Returns the new icon as (stable id, url). */
+    fun setPageIcon(token: String, page: String, jpeg: ByteArray): Pair<String, String>? {
+        val up = call(token, "POST", "file_uploads", JSONObject().put("mode", "single_part").put("filename", "avatar.jpg").put("content_type", "image/jpeg"))
+        val id = up.getString("id")
+        notionGate.acquire()
+        try {
+            val boundary = "hq" + System.nanoTime()
+            val conn = java.net.URL("https://api.notion.com/v1/file_uploads/$id/send").openConnection() as java.net.HttpURLConnection
+            conn.requestMethod = "POST"; conn.doOutput = true; conn.connectTimeout = 15000; conn.readTimeout = 30000
+            conn.setRequestProperty("Authorization", "Bearer $token")
+            conn.setRequestProperty("Notion-Version", "2025-09-03")
+            conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+            conn.outputStream.use { o ->
+                o.write("--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"avatar.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n".toByteArray())
+                o.write(jpeg)
+                o.write("\r\n--$boundary--\r\n".toByteArray())
+            }
+            if (conn.responseCode !in 200..299) throw java.io.IOException("Picture upload to Notion: HTTP ${conn.responseCode}")
+        } finally { notionGate.release() }
+        call(token, "PATCH", "pages/${page.replace("-", "")}", JSONObject().put("icon", JSONObject().put("type", "file_upload").put("file_upload", JSONObject().put("id", id))))
+        return pageIcon(token)
+    }
+
     /** Contents of a Notion page as simple blocks, for the sub-page views. Nested blocks are not expanded. */
     fun page(token: String, id: String): List<Block> {
         val r = call(token, "GET", "blocks/${id.replace("-", "")}/children?page_size=100")
@@ -549,7 +572,7 @@ object Repo {
             val tasks = async { runCatching { if (token.isEmpty()) error(needsToken) else NotionSrc.tasks(token) } }
             val cds = async { runCatching { if (token.isEmpty()) error(needsToken) else NotionSrc.countdowns(token) } }
             val feed = async { runCatching { if (token.isEmpty()) error(needsToken) else NotionSrc.feed(token) } }
-            val avatar = async { runCatching { if (token.isNotEmpty()) Avatar.sync(c, NotionSrc.pageIcon(token)); Unit } }
+            val avatar = async { runCatching { if (token.isNotEmpty()) Avatar.syncWithNotion(c, token); Unit } }
             val events = async { runCatching { CalendarSrc.read(c) } }
             val health = async { runCatching { HealthSrc.read(c) } }
             val extra = async { runCatching { HealthExtraSrc.readExtra(c) } }
@@ -650,18 +673,21 @@ object HealthShare {
         val now = System.currentTimeMillis()
         val last = pr.getLong("hs_at", 0L)
         // A colour scheme change goes to the desktop straight away; everything else waits at least 10 minutes.
-        val lookChanged = UiSync.at(c) != pr.getLong("hs_ui", -1L)
+        val lookChanged = (UiSync.at(c) + Avatar.at(c) + Mirror.cfgAt(c)) != pr.getLong("hs_ui", -1L)
         if (!force && !lookChanged && now - last < 10 * 60_000L) return
         val body = build(s)
         if (body.length() == 0) return
         // The desktop follows the phone's look: same colour scheme and light/dark setting.
         val cf = Cfg.get(c)
-        body.put("ui", JSONObject().put("theme", cf.theme).put("appearance", cf.appearance).put("at", UiSync.at(c)).put("name", Store.name(c)))
+        body.put("ui", JSONObject().put("theme", cf.theme).put("appearance", cf.appearance).put("at", UiSync.at(c)).put("name", Store.name(c))
+            .put("avatar", Avatar.small(c) ?: JSONObject.NULL).put("avatarAt", Avatar.at(c)))
+        // Everything HQ shows, so the desktop draws the same cards from the same data.
+        runCatching { Mirror.add(c, token, s, body) }
         val hash = body.toString().hashCode()
         if (!force && hash == pr.getInt("hs_hash", 0) && now - last < 6 * 3_600_000L) return
         body.put("updated", java.time.LocalDateTime.now().withSecond(0).withNano(0).toString())
         NotionSrc.writeHealth(token, body.toString())
-        pr.edit().putLong("hs_at", now).putInt("hs_hash", hash).putLong("hs_ui", UiSync.at(c)).apply()
+        pr.edit().putLong("hs_at", now).putInt("hs_hash", hash).putLong("hs_ui", UiSync.at(c) + Avatar.at(c) + Mirror.cfgAt(c)).apply()
     }
 }
 
@@ -701,7 +727,11 @@ object FitDesk {
                 // A look change from the desktop: HQ takes it here, Woozy Fit takes it in desk_apply.
                 for (i in 0 until fresh.length()) {
                     val o = fresh.getJSONObject(i)
-                    if (o.optString("op") == "ui.set") UiSync.adopt(c, o.optString("theme"), o.optString("appearance"), o.optLong("at"))
+                    when (o.optString("op")) {
+                        "ui.set" -> UiSync.adopt(c, o.optString("theme"), o.optString("appearance"), o.optLong("at"))
+                        "cfg.set" -> Mirror.adoptSettings(c, o.optJSONObject("cfg") ?: JSONObject(), o.optJSONObject("profile"), o.optLong("at"))
+                        "avatar.set" -> runCatching { Avatar.adopt(c, android.util.Base64.decode(o.optString("data"), android.util.Base64.DEFAULT), o.optLong("at")) }
+                    }
                 }
                 val r = fit(c, "desk_apply", fresh.toString())
                 val applied = r?.optJSONArray("applied")

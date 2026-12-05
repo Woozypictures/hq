@@ -106,7 +106,7 @@ object Store {
     private fun JSONObject.dOrNull(k: String): Double? = if (has(k) && !isNull(k)) getDouble(k) else null
     private fun JSONObject.lOrNull(k: String): Long? = if (has(k) && !isNull(k)) getLong(k) else null
 
-    private fun toJson(s: Snapshot): JSONObject = JSONObject().apply {
+    internal fun toJson(s: Snapshot): JSONObject = JSONObject().apply {
         put("updated", s.updated)
         s.tasks?.let { l -> put("tasks", JSONArray(l.map {
             JSONObject().put("title", it.title).put("area", it.area).put("lane", it.lane)

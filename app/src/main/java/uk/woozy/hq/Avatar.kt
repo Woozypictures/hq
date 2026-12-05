@@ -22,6 +22,46 @@ object Avatar {
     private fun keyFile(c: Context) = File(c.filesDir, "avatar.key")
 
     fun has(c: Context): Boolean = fileOf(c).exists()
+
+    // ---- One picture for HQ, Woozy Fit, the desktop and the Notion DASHBOARD icon: the newest change wins ----
+    private fun pr(c: Context) = c.getSharedPreferences("hq", Context.MODE_PRIVATE)
+    /** When the picture last changed anywhere that HQ knows of. */
+    fun at(c: Context): Long = pr(c).getLong("avatar_at", 0L)
+    private fun setAt(c: Context, v: Long) = pr(c).edit().putLong("avatar_at", v).apply()
+    /** A picture chosen here, in Fit or on the desktop that Notion has not got yet. */
+    private fun pending(c: Context) = pr(c).getBoolean("avatar_up", false)
+    private fun setPending(c: Context, v: Boolean) = pr(c).edit().putBoolean("avatar_up", v).apply()
+
+    /** A picture chosen in HQ, Woozy Fit or on the desktop. Kept when newer than HQ's; Notion follows on the next refresh. */
+    fun adopt(c: Context, bytes: ByteArray, at: Long): Boolean {
+        if (at <= at(c)) return false
+        saveBytes(c, bytes)
+        setAt(c, at); setPending(c, true)
+        return true
+    }
+
+    /** A small copy for the desktop page (a data URL, about 8 KB). */
+    fun small(c: Context): String? {
+        val b = load(c) ?: return null
+        val s = Bitmap.createScaledBitmap(b, 160, 160, true)
+        val out = java.io.ByteArrayOutputStream()
+        s.compress(Bitmap.CompressFormat.JPEG, 82, out)
+        return "data:image/jpeg;base64," + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+    }
+
+    /** Full refresh: send a picture chosen in an app to Notion, or take a new one from Notion. */
+    fun syncWithNotion(c: Context, token: String) {
+        if (pending(c) && has(c)) {
+            val icon = NotionSrc.setPageIcon(token, DASHBOARD_PAGE, fileOf(c).readBytes())
+            icon?.let { keyFile(c).writeText(it.first) }
+            setPending(c, false)
+            return
+        }
+        val before = keyFile(c).takeIf { it.exists() }?.readText()
+        sync(c, NotionSrc.pageIcon(token))
+        val after = keyFile(c).takeIf { it.exists() }?.readText()
+        if (before != after) setAt(c, System.currentTimeMillis()) // changed in Notion
+    }
     fun load(c: Context): Bitmap? = fileOf(c).takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }
 
     /**

@@ -151,6 +151,22 @@ class MainActivity : ComponentActivity() {
     private val calPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { askHealth() }
     private val healthPerm = registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { refresh(true) }
     private val notifPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    private var avatarTick by mutableStateOf(0)
+    /** Profile picture chosen here: kept, then sent to Notion and the desktop; Woozy Fit copies it from HQ. */
+    private val photoPick = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val app = applicationContext
+        lifecycleScope.launch(Dispatchers.IO) {
+            val bytes = runCatching { contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull() ?: return@launch
+            runCatching { Avatar.adopt(app, bytes, System.currentTimeMillis()) }
+            withContext(Dispatchers.Main) { avatarTick++ }
+            val t = Store.token(app)
+            if (t.isNotEmpty()) {
+                runCatching { Avatar.syncWithNotion(app, t) }.onFailure { e -> Diag.record(app, "Profile picture", friendly(e.message ?: "upload failed").take(200), false) }
+                runCatching { HealthShare.push(app, t, Store.load(app), false) }
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -268,6 +284,8 @@ class MainActivity : ComponentActivity() {
         val old = cfg
         cfg = n
         Cfg.set(this, n)
+        // Other settings: newest change wins between HQ and the desktop.
+        if (old.copy(theme = n.theme, appearance = n.appearance) != n) Mirror.changedHere(this)
         // Same look everywhere: tell Woozy Fit now; the desktop follows from the next snapshot.
         if (old.theme != n.theme || old.appearance != n.appearance) {
             val app = applicationContext
@@ -312,7 +330,7 @@ class MainActivity : ComponentActivity() {
 
     private fun actions() = SettingsActions(
         saveToken = { Store.setToken(this, it); tokenSaved = Store.token(this).isNotEmpty() },
-        saveDob = { Store.setDob(this, it) },
+        saveDob = { Store.setDob(this, it); Mirror.changedHere(this) },
         allowAccess = { askPermissions() },
         refreshNow = { refresh(true) },
         manageHealth = {
@@ -336,11 +354,12 @@ class MainActivity : ComponentActivity() {
         openRepo = { open(REPO_URL) },
         openUrl = { open(it) },
         name = { Store.name(this) },
-        saveName = { Store.setName(this, it) },
+        saveName = { Store.setName(this, it); Mirror.changedHere(this) },
         height = { Store.heightCm(this) },
         saveHeight = { Store.setHeightCm(this, it) },
         openReleases = { open("$REPO_URL/releases") },
         licenseText = { try { assets.open("licenses/GoogleSans-OFL.txt").bufferedReader().use { it.readText() } } catch (_: Exception) { "Licence file missing" } },
+        pickPhoto = { photoPick.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
     )
 
     /** Opens a link in its own app when installed (Notion, Gmail), otherwise in the browser. */
@@ -537,7 +556,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun AvatarButton() {
         val th = LocalTh.current
-        val bitmap = remember(snap.updated) { Avatar.load(this@MainActivity) }
+        val bitmap = remember(snap.updated, avatarTick) { Avatar.load(this@MainActivity) }
         Box(
             Modifier.size(44.dp).clip(CircleShape).background(if (th.glass) Color(0x1FFFFFFF) else lerp(th.panel, th.fg, 0.12f))
                 .clickable { openSettings() },

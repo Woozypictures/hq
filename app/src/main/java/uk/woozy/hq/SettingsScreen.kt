@@ -95,6 +95,7 @@ class SettingsActions(
     val saveHeight: (String) -> Unit = {},
     val openReleases: () -> Unit,
     val licenseText: () -> String,
+    val pickPhoto: () -> Unit = {},
 )
 
 private val ZONES = listOf("Europe/London", "Europe/Dublin", "Europe/Paris", "America/New_York", "America/Los_Angeles", "Asia/Kolkata", "Australia/Sydney", "device")
@@ -318,7 +319,9 @@ fun SettingsScreen(
 
 
             Section("profile", "You and targets") {
-                T("Your picture is the icon of the DASHBOARD page in Notion. Change it there and it updates here and in Woozy Fit on the next refresh.", 13.sp, th.muted)
+                T("Profile picture", 13.sp, th.muted, weight = FontWeight.Medium)
+                T("One picture for HQ, Woozy Fit, the desktop and your Notion DASHBOARD icon. The newest change is used everywhere.", 12.sp, th.muted)
+                Btn("Change picture") { actions.pickPhoto() }
                 TextField("Name", actions.name(), "Name") { actions.saveName(it) }
                 Spacer(Modifier.height(8.dp))
                 T("Targets", 13.sp, th.muted, weight = FontWeight.Medium)

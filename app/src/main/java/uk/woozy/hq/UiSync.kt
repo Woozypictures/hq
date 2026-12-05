@@ -43,8 +43,17 @@ object UiSync {
         call(c, "ui_set", JSONObject().put("theme", s.theme).put("appearance", s.appearance).put("at", at(c)).toString())
     }
 
+    /** A profile picture chosen in Woozy Fit, newer than HQ's: HQ takes it (and Notion and the desktop follow). */
+    private fun pictureFromFit(c: Context) {
+        val f = call(c, "avatar_get", Avatar.at(c).toString()) ?: return
+        val fAt = f.optLong("at", 0L)
+        val data = f.optString("data")
+        if (fAt > Avatar.at(c) && data.isNotEmpty()) Avatar.adopt(c, android.util.Base64.decode(data, android.util.Base64.DEFAULT), fAt)
+    }
+
     /** HQ and Fit compare: whichever changed last wins. Returns true when HQ's own look changed. */
     fun reconcile(c: Context): Boolean {
+        runCatching { pictureFromFit(c) }
         val f = runCatching { call(c, "ui_get", null) }.getOrNull() ?: return false
         val fAt = f.optLong("at", 0L)
         val mine = at(c)
