@@ -194,3 +194,4 @@ The picture is no longer chosen in the app. Every refresh `NotionSrc.pageIcon` r
   - Checked: rendered in light and dark with sample data, and with the older format; no console errors.
   - Not checked: live data, and drag and drop by hand.
 - Sidebar spacing matched between HQ (HqSidebar.kt) and the desktop: sub-pages sit 6 dp clear of the selected tab row and 2 dp apart, with a 54 dp icon column. The desktop's hamburger no longer shows a focus outline after a click. Woozy Fit has no sidebar (phone only), so nothing changed there.
+- The sidebar is now a floating glass pill like the phone's nav, in HQ and on the desktop: as tall as its rows, centred on the left edge, 32 dp corners, and a thin line above Settings. On the desktop the glass also has the grain and top sheen that Modifier.glass draws. Checked: desktop rendered closed and open. Not checked: HQ on a tablet.
