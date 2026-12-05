@@ -179,7 +179,7 @@ fun GlassSidebar(
                                 enter = expandVertically(spring(dampingRatio = 0.86f, stiffness = 420f)) + fadeIn(tween(200, 60)),
                                 exit = shrinkVertically(spring(dampingRatio = 0.9f, stiffness = 600f)) + fadeOut(tween(90)),
                             ) {
-                                Column(Modifier.padding(start = 54.dp, top = 2.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Column(Modifier.padding(start = 54.dp, top = 6.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     (listOf("" to "Overview") + subs.map { it to it }).forEach { (key, label) ->
                                         val subOn = selectedSub == key
                                         Row(

@@ -193,3 +193,4 @@ The picture is no longer chosen in the app. Every refresh `NotionSrc.pageIcon` r
   - The desktop also reads the Health page format from HQ builds before v0.109, so the cards fill in before the phone updates.
   - Checked: rendered in light and dark with sample data, and with the older format; no console errors.
   - Not checked: live data, and drag and drop by hand.
+- Sidebar spacing matched between HQ (HqSidebar.kt) and the desktop: sub-pages sit 6 dp clear of the selected tab row and 2 dp apart, with a 54 dp icon column. The desktop's hamburger no longer shows a focus outline after a click. Woozy Fit has no sidebar (phone only), so nothing changed there.
