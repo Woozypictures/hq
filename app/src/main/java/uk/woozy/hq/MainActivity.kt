@@ -466,8 +466,8 @@ class MainActivity : ComponentActivity() {
             SmoothRefreshBox(isRefreshing = loading, onRefresh = { refresh(true) }, container = th.panel, accent = th.tab[0], modifier = Modifier.weight(1f).fillMaxWidth()) {
             Column(
                 Modifier.fillMaxSize().verticalScroll(scroll)
-                    // Cards may go wide on a tablet (two columns); Notion sub-pages are text, so they stay narrower.
-                    .wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = if (sub.isEmpty()) 1280.dp else 760.dp)
+                    // Use the whole width beside the sidebar, up to 1600 dp, then centred (same as the desktop).
+                    .wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 1600.dp)
                     .statusBarsPadding()
                     .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp + navInset),
             ) {
@@ -756,43 +756,55 @@ class MainActivity : ComponentActivity() {
         val th = LocalTh.current
         val id = pageId(url)
         LaunchedEffect(id) { loadPage(id) }
-        if (name == "Apartment") FlatCard(tc)
         val areas = SUB_AREAS[name]
-        val quote = pageBlocks[id]?.firstOrNull { it.kind == "q" }
-        if (quote != null) Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-            T("\u201C" + quote.text.trim().trim('"', '\u201C', '\u201D') + "\u201D", if (th.flat) 20.sp else 18.sp, th.fg, weight = FontWeight.Medium, italic = true)
-        }
-        if (areas != null) Section("Tasks") { TasksPanel(s, tasksIn(s, *areas.toTypedArray()), "No tasks here", "lane") }
         val blocks = pageBlocks[id]
+        val quote = blocks?.firstOrNull { it.kind == "q" }
         val err = pageErr[id]
-        if (err != null) Flag(err)
-        if (blocks == null && err == null) Panel { SkeletonBlock(LocalTh.current.fg.copy(alpha = 0.10f)) }
-        if (blocks != null) {
-            val pages = blocks.filter { it.kind == "page" }
-            if (pages.isNotEmpty()) Section("Pages") {
-                pages.forEach { b ->
-                    Row(Modifier.fillMaxWidth().card(14.dp, tc).pressable { open(b.url) }.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        T(b.text.ifBlank { "Untitled" }, 15.sp, th.fg, Modifier.weight(1f), weight = FontWeight.SemiBold, maxLines = 2)
-                        T(">", 15.sp, th.muted)
-                    }
-                }
+        val pages = blocks?.filter { it.kind == "page" }.orEmpty()
+        val text = blocks?.filter { it.kind != "page" && it !== quote }.orEmpty()
+        val hasMain = name == "Apartment" || quote != null || areas != null
+        // This page's own cards and tasks.
+        val main: @Composable () -> Unit = {
+            if (name == "Apartment") FlatCard(tc)
+            if (quote != null) Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+                T("\u201C" + quote.text.trim().trim('"', '\u201C', '\u201D') + "\u201D", if (th.flat) 20.sp else 18.sp, th.fg, weight = FontWeight.Medium, italic = true)
             }
-            val text = blocks.filter { it.kind != "page" && it !== quote }
-            if (text.isNotEmpty()) Panel {
-                text.take(40).forEach { b ->
-                    when (b.kind) {
-                        "h" -> Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { T(b.text, 15.sp, th.fg, weight = FontWeight.Bold) }
-                        "todo" -> Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                            T(if (b.checked) "[x]" else "[ ]", 13.sp, th.muted, Modifier.width(30.dp))
-                            T(b.text, 14.sp, if (b.checked) th.muted else th.fg)
-                        }
-                        "q" -> Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { T("\u201C" + b.text.trim().trim('"', '\u201C', '\u201D') + "\u201D", 14.sp, th.fg, italic = true) }
-                        else -> Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { T((if (b.kind == "li") "- " else "") + b.text, 14.sp, th.fg) }
-                    }
-                }
-            }
-            if (pages.isEmpty() && text.isEmpty()) Panel { Muted("Nothing to show on this page yet") }
+            if (areas != null) Section("Tasks") { TasksPanel(s, tasksIn(s, *areas.toTypedArray()), "No tasks here", "lane") }
         }
+        // Its Notion pages and notes.
+        val side: @Composable () -> Unit = {
+            if (err != null) Flag(err)
+            if (blocks == null && err == null) Panel { SkeletonBlock(LocalTh.current.fg.copy(alpha = 0.10f)) }
+            if (blocks != null) {
+                if (pages.isNotEmpty()) Section("Pages") {
+                    pages.forEach { b ->
+                        Row(Modifier.fillMaxWidth().card(14.dp, tc).pressable { open(b.url) }.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            T(b.text.ifBlank { "Untitled" }, 15.sp, th.fg, Modifier.weight(1f), weight = FontWeight.SemiBold, maxLines = 2)
+                            T(">", 15.sp, th.muted)
+                        }
+                    }
+                }
+                if (text.isNotEmpty()) Panel {
+                    text.take(40).forEach { b ->
+                        when (b.kind) {
+                            "h" -> Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { T(b.text, 15.sp, th.fg, weight = FontWeight.Bold) }
+                            "todo" -> Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                                T(if (b.checked) "[x]" else "[ ]", 13.sp, th.muted, Modifier.width(30.dp))
+                                T(b.text, 14.sp, if (b.checked) th.muted else th.fg)
+                            }
+                            "q" -> Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { T("\u201C" + b.text.trim().trim('"', '\u201C', '\u201D') + "\u201D", 14.sp, th.fg, italic = true) }
+                            else -> Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { T((if (b.kind == "li") "- " else "") + b.text, 14.sp, th.fg) }
+                        }
+                    }
+                }
+                if (pages.isEmpty() && text.isEmpty()) Panel { Muted("Nothing to show on this page yet") }
+            }
+        }
+        // Wide screens: two columns, as on the desktop. Phones: one.
+        if (wide() && hasMain) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp)) { main() }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp)) { side() }
+        } else { main(); side() }
         Pill("Open page in Notion") { open(url) }
     }
 

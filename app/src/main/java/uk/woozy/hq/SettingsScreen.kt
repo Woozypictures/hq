@@ -270,7 +270,7 @@ fun SettingsScreen(
         }
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
-                .wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 760.dp)
+                .wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 860.dp)
                 .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
