@@ -66,6 +66,11 @@ run_hq() {
   tap "Health" && sleep 2 && shot "hq-$tag-3-health"
   scroll_down; shot "hq-$tag-4-health-lower"
   scroll_down; shot "hq-$tag-5-health-bottom"
+  if [ "$tag" = "tablet" ]; then
+    tap "Open menu" && sleep 2 && shot "hq-$tag-5a-menu-open"
+    tap "Life" && sleep 2 && shot "hq-$tag-5b-menu-life"
+    tap "Close menu" && sleep 2
+  fi
   tap "Settings" && sleep 2
   for i in 1 2 3 4 5 6; do scroll_down; done; shot "hq-$tag-6-settings-about"
   adb shell input keyevent 4
