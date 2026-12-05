@@ -504,6 +504,7 @@ object Repo {
     private val storeLock = Any()
 
     suspend fun refreshLocal(c: Context): Snapshot = withContext(Dispatchers.IO) {
+        runCatching { UiSync.reconcile(c) }
         val old = Store.load(c)
         coroutineScope {
             val health = async { runCatching { HealthSrc.read(c) }.getOrNull() }
@@ -588,12 +589,13 @@ object Repo {
             Store.setLocalAt(c, System.currentTimeMillis())
             HqWidget.updateAll(c)
             if (token.isNotEmpty()) {
-                runCatching { HealthShare.push(c, token, s, manual) }
-                    .onSuccess { Diag.record(c, "Health snapshot", null, false) }
-                    .onFailure { e -> Diag.record(c, "Health snapshot", friendly(e.message ?: e.javaClass.simpleName).take(200), false) }
+                // Desktop changes first (they can change the look), then the snapshot the desktop reads.
                 runCatching { FitDesk.sync(c, token, manual) }
                     .onSuccess { Diag.record(c, "Desktop workouts", null, false) }
                     .onFailure { e -> Diag.record(c, "Desktop workouts", friendly(e.message ?: e.javaClass.simpleName).take(200), false) }
+                runCatching { HealthShare.push(c, token, s, manual) }
+                    .onSuccess { Diag.record(c, "Health snapshot", null, false) }
+                    .onFailure { e -> Diag.record(c, "Health snapshot", friendly(e.message ?: e.javaClass.simpleName).take(200), false) }
             }
             if (!manual) Notifier.afterRefresh(c, s, failed, 6)
             s
@@ -647,17 +649,19 @@ object HealthShare {
         val pr = c.getSharedPreferences("hq", Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
         val last = pr.getLong("hs_at", 0L)
-        if (!force && now - last < 10 * 60_000L) return
+        // A colour scheme change goes to the desktop straight away; everything else waits at least 10 minutes.
+        val lookChanged = UiSync.at(c) != pr.getLong("hs_ui", -1L)
+        if (!force && !lookChanged && now - last < 10 * 60_000L) return
         val body = build(s)
         if (body.length() == 0) return
         // The desktop follows the phone's look: same colour scheme and light/dark setting.
         val cf = Cfg.get(c)
-        body.put("ui", JSONObject().put("theme", cf.theme).put("appearance", cf.appearance).put("name", Store.name(c)))
+        body.put("ui", JSONObject().put("theme", cf.theme).put("appearance", cf.appearance).put("at", UiSync.at(c)).put("name", Store.name(c)))
         val hash = body.toString().hashCode()
         if (!force && hash == pr.getInt("hs_hash", 0) && now - last < 6 * 3_600_000L) return
         body.put("updated", java.time.LocalDateTime.now().withSecond(0).withNano(0).toString())
         NotionSrc.writeHealth(token, body.toString())
-        pr.edit().putLong("hs_at", now).putInt("hs_hash", hash).apply()
+        pr.edit().putLong("hs_at", now).putInt("hs_hash", hash).putLong("hs_ui", UiSync.at(c)).apply()
     }
 }
 
@@ -686,6 +690,7 @@ object FitDesk {
         val pr = c.getSharedPreferences("hq", Context.MODE_PRIVATE)
         var note = "up to date"
         var changed = false
+        runCatching { UiSync.reconcile(c) }
         val inbox = runCatching { NotionSrc.readCode(token, INBOX_PAGE) }.getOrNull()?.let { runCatching { JSONObject(it) }.getOrNull() }
         val ops = inbox?.optJSONArray("ops")
         if (ops != null && ops.length() > 0) {
@@ -693,6 +698,11 @@ object FitDesk {
             val fresh = JSONArray()
             for (i in 0 until ops.length()) { val o = ops.getJSONObject(i); if (o.optString("id") !in done) fresh.put(o) }
             if (fresh.length() > 0) {
+                // A look change from the desktop: HQ takes it here, Woozy Fit takes it in desk_apply.
+                for (i in 0 until fresh.length()) {
+                    val o = fresh.getJSONObject(i)
+                    if (o.optString("op") == "ui.set") UiSync.adopt(c, o.optString("theme"), o.optString("appearance"), o.optLong("at"))
+                }
                 val r = fit(c, "desk_apply", fresh.toString())
                 val applied = r?.optJSONArray("applied")
                 val errs = r?.optJSONObject("errors")

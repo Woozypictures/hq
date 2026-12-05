@@ -241,6 +241,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        cfg = Cfg.get(this) // the look may have changed in Woozy Fit or on the desktop
         val now = System.currentTimeMillis()
         if (cfg.refreshOnLaunch && Store.token(this).isNotEmpty() && now - snap.updated > 5 * 60_000) refresh(false)
         // Health Connect is on the phone and cheap to read: anything older than a minute is re-read straight away.
@@ -253,6 +254,7 @@ class MainActivity : ComponentActivity() {
         localJob = lifecycleScope.launch {
             syncing = true
             try { snap = Repo.refreshLocal(this@MainActivity) } catch (_: Exception) { }
+            cfg = Cfg.get(this@MainActivity)
             syncing = false
         }
     }
@@ -266,6 +268,11 @@ class MainActivity : ComponentActivity() {
         val old = cfg
         cfg = n
         Cfg.set(this, n)
+        // Same look everywhere: tell Woozy Fit now; the desktop follows from the next snapshot.
+        if (old.theme != n.theme || old.appearance != n.appearance) {
+            val app = applicationContext
+            lifecycleScope.launch(Dispatchers.IO) { UiSync.changedHere(app); runCatching { val t = Store.token(app); if (t.isNotEmpty()) HealthShare.push(app, t, Store.load(app), false) } }
+        }
         if (old.autoRefresh != n.autoRefresh || old.intervalMin != n.intervalMin) RefreshWorker.reschedule(this)
         val wantsNotif = (n.nOverdue && !old.nOverdue) || (n.nCountdowns && !old.nCountdowns) ||
             (n.nFailed && !old.nFailed) || (n.nSources && !old.nSources)
@@ -278,6 +285,7 @@ class MainActivity : ComponentActivity() {
         loading = true
         lifecycleScope.launch {
             try { snap = Repo.refresh(this@MainActivity, manual) } catch (_: Exception) { }
+            cfg = Cfg.get(this@MainActivity)
             loadDiag()
             loading = false
             if (manual) toastTick = System.currentTimeMillis()
