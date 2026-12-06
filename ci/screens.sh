@@ -100,6 +100,7 @@ run_fit() {
   scroll_down; shot "fit-$tag-5b-progress-lower"
   scroll_down; shot "fit-$tag-5c-progress-bottom"
   tap "Home"
+  for i in 1 2 3; do adb shell input swipe $(($W/2)) $(($H/4)) $(($W/2)) $(($H*3/4)) 200; done   # back to the top, where the profile button is
   tap "Settings"
   sleep 2; shot "fit-$tag-6a-settings-top"
   scroll_down; shot "fit-$tag-6b-settings-mid"

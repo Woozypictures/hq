@@ -1585,7 +1585,7 @@ class MainActivity : ComponentActivity() {
                 // Same hierarchy as Woozy Fit's Home: what today is, the workout in 20sp, the week as dots, check-in chips.
                 val accent = th.tab[2]
                 T(when { f.workoutToday == null -> "Rest day"; f.workoutDone -> "Done today"; else -> "Today's workout" }, 13.sp, th.muted)
-                T(f.workoutToday ?: "Hoo-ray, it's your rest day \uD83C\uDF34", 20.sp, th.fg, weight = FontWeight.SemiBold, maxLines = 2)
+                T(f.workoutToday ?: "Nothing to lift today", 20.sp, th.fg, weight = FontWeight.SemiBold, maxLines = 2)
                 if (f.doneWeek != null && f.plannedWeek != null && f.plannedWeek > 0) {
                     Spacer(Modifier.height(12.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
