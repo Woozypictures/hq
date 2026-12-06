@@ -1,0 +1,78 @@
+Performing Streamed Install
+Success
+Performing Streamed Install
+Success
+      uk.woozy.fit.permission.READ_SUMMARY: prot=signature
+      uk.woozy.fit.permission.READ_SUMMARY
+      uk.woozy.fit.permission.READ_SUMMARY: granted=true
+== shot fit-phone-1-today
+== shot fit-phone-2-today-lower
+== tap Diary: not found
+== shot fit-phone-3b-diary-lower
+== tap Train: not found
+== shot fit-phone-4b-train-lower
+== shot fit-phone-4c-train-bottom
+== tap Progress: not found
+== shot fit-phone-5b-progress-lower
+== shot fit-phone-5c-progress-bottom
+== tap Today: not found
+== tap Settings: not found
+== tap M: not found
+== shot fit-phone-6a-settings-top
+== shot fit-phone-6b-settings-mid
+== shot fit-phone-6-settings-about
+== shot hq-phone-1-home
+== shot hq-phone-2-home-lower
+== tap Health: not found
+== shot hq-phone-4-health-lower
+== shot hq-phone-5-health-bottom
+== tap Life: not found
+== shot hq-phone-7b-life-lower
+== tap Apartment: not found
+== tap Career: not found
+== tap Create: not found
+== tap Home: not found
+== tap Settings: not found
+== tap Appearance: not found
+== shot hq-phone-6c-appearance-lower
+== tap Profile and targets: not found
+== shot hq-phone-6-settings-about
+== shot fit-tablet-1-today
+== shot fit-tablet-2-today-lower
+== tap Diary: not found
+== shot fit-tablet-3b-diary-lower
+== tap Train: not found
+== shot fit-tablet-4b-train-lower
+== shot fit-tablet-4c-train-bottom
+== tap Progress: not found
+== shot fit-tablet-5b-progress-lower
+== shot fit-tablet-5c-progress-bottom
+== tap Today: not found
+== tap Settings: not found
+== tap M: not found
+== shot fit-tablet-6a-settings-top
+== shot fit-tablet-6b-settings-mid
+== shot fit-tablet-6-settings-about
+== shot hq-tablet-1-home
+== shot hq-tablet-2-home-lower
+== tap Health: not found
+== shot hq-tablet-4-health-lower
+== shot hq-tablet-5-health-bottom
+== tap Open menu: not found
+== tap Life: not found
+== tap Close menu: not found
+== tap Life: not found
+== shot hq-tablet-7b-life-lower
+== tap Apartment: not found
+== tap Career: not found
+== tap Create: not found
+== tap Home: not found
+== tap Settings: not found
+== tap Appearance: not found
+== shot hq-tablet-6c-appearance-lower
+== tap Profile and targets: not found
+== shot hq-tablet-6-settings-about
+== shot fit-tablet-dark-today
+== shot hq-tablet-dark-home
+== shot hq-tablet-portrait-home
+== shot fit-tablet-portrait-today

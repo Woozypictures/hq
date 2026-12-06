@@ -1,0 +1,25 @@
+R_DEF: Internal format may change without notice
+local
+color bg
+color icon_bg
+drawable ic_fg
+drawable ic_stat
+font frostedglass_icons
+font googlesans_bold
+font googlesans_medium
+font googlesans_regular
+font googlesans_semibold
+font productsans
+id img
+id root
+id t1
+id t2
+id t3
+id top
+layout widget
+layout widget_tablet
+mipmap ic_launcher
+string tablet_widget_desc
+style Theme.HQ
+xml hq_tablet_widget_info
+xml hq_widget_info
