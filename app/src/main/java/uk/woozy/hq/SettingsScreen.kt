@@ -119,14 +119,7 @@ fun SettingsScreen(
     androidx.activity.compose.BackHandler(open.isNotEmpty()) { open = "" }
     var showLicence by rememberSaveable { mutableStateOf(false) }
 
-    @Composable fun Chip(label: String, on: Boolean, click: () -> Unit) {
-        Box(
-            Modifier.clip(RoundedCornerShape(50))
-                .background(if (on) (if (th.glass) Color(0x55FFFFFF) else th.tab[0]) else if (th.glass) Color(0x1FFFFFFF) else lerp(th.panel, th.fg, 0.07f))
-                .heightIn(min = 40.dp).tickable(onClick = click).semantics { selected = on }.padding(horizontal = 14.dp, vertical = 8.dp),
-            contentAlignment = Alignment.Center,
-        ) { T(label, 13.sp, if (on && !th.glass) th.onTab else th.fg, weight = FontWeight.SemiBold) }
-    }
+    @Composable fun Chip(label: String, on: Boolean, click: () -> Unit) = HqChip(label, on, onClick = click)
 
     /** Few options: a sliding choice, as in Woozy Fit. Many options (date formats, time zones): chips. */
     @Composable fun Opts(title: String, options: List<Pair<String, String>>, cur: String, pick: (String) -> Unit) {

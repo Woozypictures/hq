@@ -1,5 +1,11 @@
 package uk.woozy.hq
 
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -61,7 +67,8 @@ internal fun MuscleMapContent(rows: List<MuscleRow>?, accent: Color) {
     Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(50)).background(lerp(th.panel, th.fg, 0.06f)).padding(3.dp)) {
         listOf("Week", "30 days", "Recovery").forEachIndexed { i, label ->
             Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(50)).background(if (tab == i) th.panel else Color.Transparent).tickable { tab = i }.padding(vertical = 7.dp),
+                Modifier.weight(1f).heightIn(min = 40.dp).clip(RoundedCornerShape(50)).background(if (tab == i) th.panel else Color.Transparent)
+                    .tickable(role = androidx.compose.ui.semantics.Role.Tab) { tab = i }.semantics { selected = tab == i },
                 contentAlignment = androidx.compose.ui.Alignment.Center,
             ) { T(label, 13.sp, if (tab == i) th.fg else th.muted, weight = if (tab == i) FontWeight.SemiBold else FontWeight.Normal) }
         }
@@ -72,9 +79,18 @@ internal fun MuscleMapContent(rows: List<MuscleRow>?, accent: Color) {
         1 -> rows.associate { it.key to (it.month / (10.0 * 30 / 7)).toFloat().coerceIn(0f, 1f) }
         else -> rows.associate { r -> r.key to (r.lastHit?.let { 1f - (now - it) / (72f * 3_600_000f) } ?: 0f).coerceIn(0f, 1f) }
     }
-    HqBodyMap(values, if (tab == 2) th.warn else accent, Modifier.fillMaxWidth().aspectRatio(1.3f))
-    Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp), horizontalArrangement = Arrangement.SpaceAround) {
+    val hot = if (tab == 2) th.warn else accent
+    // The summary lines below say the same in words, so the drawing itself is skipped by screen readers.
+    HqBodyMap(values, hot, Modifier.fillMaxWidth().aspectRatio(1.3f).clearAndSetSemantics { })
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceAround) {
         T("Front", 12.sp, th.muted); T("Back", 12.sp, th.muted)
+    }
+    // Key: what the shading means on this view.
+    val base = lerp(th.panel, th.fg, if (th.dark) 0.10f else 0.07f)
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp).clearAndSetSemantics { }, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        T(if (tab == 2) "Rested" else "None", 12.sp, th.muted)
+        Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(50)).background(Brush.horizontalGradient(listOf(base, lerp(base, hot, 0.25f), hot))))
+        T(when (tab) { 0 -> "10+ sets"; 1 -> "10+ sets a week"; else -> "Just trained" }, 12.sp, th.muted)
     }
     val names = rows.associate { it.key to it.name }
     if (tab == 2) {

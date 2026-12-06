@@ -31,8 +31,14 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material3.Icon
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -546,8 +552,9 @@ class MainActivity : ComponentActivity() {
                     }
                     T("$greet, ${Store.name(this@MainActivity).trim().substringBefore(' ')}.", if (th.flat) 28.sp else 24.sp, th.fg, weight = FontWeight.Bold, maxLines = 2, tracking = if (th.flat) (-0.6).sp else TextUnit.Unspecified)
                 } else {
-                    T(now.format(DateTimeFormatter.ofPattern("EEEE", UK)), 13.sp, th.muted, weight = FontWeight.Medium, caps = true)
-                    T(now.format(DateTimeFormatter.ofPattern("d MMMM", UK)), if (th.flat) 40.sp else 32.sp, th.fg, weight = FontWeight.Bold, caps = true, tracking = if (th.flat) (-1).sp else TextUnit.Unspecified)
+                    // Other tabs: the date on the small line and the tab's name as the title, so you always know where you are.
+                    T(now.format(DateTimeFormatter.ofPattern("EEEE d MMMM", UK)), 13.sp, th.muted, weight = FontWeight.Medium, caps = true)
+                    T(TAB_NAMES.getOrElse(tab) { "" }, if (th.flat) 40.sp else 32.sp, th.fg, weight = FontWeight.Bold, caps = true, tracking = if (th.flat) (-1).sp else TextUnit.Unspecified)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -756,12 +763,7 @@ class MainActivity : ComponentActivity() {
         val th = LocalTh.current
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             (listOf("" to "Overview") + pages.map { it.first to it.first }).forEach { (k, label) ->
-                val on = sel == k
-                Box(Modifier.clip(RoundedCornerShape(50))
-                    .background(if (on) (if (th.glass) Color(0x55FFFFFF) else tc) else if (th.glass) Color(0x1FFFFFFF) else lerp(th.panel, tc, 0.12f))
-                    .tickable { pick(k) }.padding(horizontal = 14.dp, vertical = 9.dp)) {
-                    T(label, 13.sp, if (on && !th.glass) th.onTab else if (th.glass) th.fg else lerp(th.fg, tc, 0.75f), weight = FontWeight.SemiBold, caps = true)
-                }
+                HqChip(label, sel == k, tint = tc, caps = true) { pick(k) }
             }
         }
     }
@@ -1042,11 +1044,7 @@ class MainActivity : ComponentActivity() {
         val monthEnd = today.withDayOfMonth(today.lengthOfMonth())
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Today", "This week", "This month").forEachIndexed { i, label ->
-                Box(Modifier.clip(RoundedCornerShape(50))
-                    .background(if (range == i) (if (th.glass) Color(0x55FFFFFF) else th.tab[0]) else if (th.glass) Color(0x1FFFFFFF) else lerp(th.panel, th.fg, 0.07f))
-                    .tickable { range = i }.padding(horizontal = 12.dp, vertical = 7.dp)) {
-                    T(label, 12.sp, if (range == i && !th.glass) th.onTab else th.fg, weight = FontWeight.SemiBold)
-                }
+                HqChip(label, range == i) { range = i }
             }
         }
         val ev = s.events
@@ -1141,8 +1139,16 @@ class MainActivity : ComponentActivity() {
             list.forEach { o ->
                 val tint = when (o.optString("level")) { "bad" -> th.warn; "ok" -> th.ok; else -> th.amber }
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                    .background(if (th.glass) Color(0x14FFFFFF) else lerp(th.panel, tint, 0.16f)).padding(horizontal = 14.dp, vertical = 10.dp)) {
-                    T(o.optString("text"), 14.sp, th.fg)
+                    .background(if (th.glass) Color(0x14FFFFFF) else lerp(th.panel, tint, 0.16f)).padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    // An icon as well as the colour, so the level reads in every scheme, glass included.
+                    val (icon, said) = when (o.optString("level")) {
+                        "bad" -> Icons.Rounded.Warning to "Problem"
+                        "ok" -> Icons.Rounded.CheckCircle to "Good"
+                        else -> Icons.Rounded.Info to "Note"
+                    }
+                    Icon(icon, contentDescription = said, tint = tint, modifier = Modifier.size(18.dp).padding(top = 1.dp))
+                    T(o.optString("text"), 14.sp, th.fg, Modifier.weight(1f))
                 }
             }
         }
@@ -1714,9 +1720,14 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun StepsBars(values: List<Long?>, target: Int, color: Color) {
+    private fun StepsBars(values: List<Long?>, target: Int, color: Color, dates: List<String> = emptyList()) {
         val th = LocalTh.current
-        Canvas(Modifier.fillMaxWidth().height(110.dp)) {
+        val days = dates.mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }
+        val said = values.filterNotNull()
+        val desc = if (said.isEmpty()) "No steps recorded" else
+            "Steps over ${values.size} days, average ${nf.format(said.average().toLong())}, best ${nf.format(said.max())}" +
+                (if (target > 0) ", ${said.count { it >= target }} days at target" else "")
+        Canvas(Modifier.fillMaxWidth().height(110.dp).semantics { contentDescription = desc }) {
             val maxV = maxOf((values.filterNotNull().maxOrNull() ?: 0L).toFloat(), target.toFloat(), 1f)
             val n = values.size.coerceAtLeast(1)
             val slot = size.width / n
@@ -1732,6 +1743,14 @@ class MainActivity : ComponentActivity() {
                 drawLine(th.muted, Offset(0f, y), Offset(size.width, y), strokeWidth = 2f, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(12f, 10f)))
             }
         }
+        // Day letters under a week; under a month, the date at the start of each week.
+        if (days.size == values.size && days.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = 4.dp).clearAndSetSemantics { }) {
+            days.forEachIndexed { i, d ->
+                val label = if (days.size <= 7) d.dayOfWeek.getDisplayName(java.time.format.TextStyle.NARROW, java.util.Locale.UK)
+                    else if (i % 7 == 0) d.dayOfMonth.toString() else ""
+                T(label, 12.sp, th.muted, Modifier.weight(1f), center = true, maxLines = 1)
+            }
+        }
     }
 
     @Composable
@@ -1742,10 +1761,7 @@ class MainActivity : ComponentActivity() {
         HCard(if (span == 7) "Weekly overview" else "Monthly overview", null) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(7 to "7 days", 30 to "30 days").forEach { (n, label) ->
-                    Box(Modifier.clip(RoundedCornerShape(50)).background(if (span == n) th.tab[2].copy(alpha = if (th.glass) 0.35f else 1f) else Color(0x22888888))
-                        .tickable { span = n }.padding(horizontal = 12.dp, vertical = 6.dp)) {
-                        T(label, 12.sp, if (span == n && !th.glass) th.onTab else th.fg, weight = FontWeight.SemiBold)
-                    }
+                    HqChip(label, span == n, tint = th.tab[2]) { span = n }
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -1755,7 +1771,7 @@ class MainActivity : ComponentActivity() {
             val win = all.takeLast(span)
             val prev = if (span == 7) all.dropLast(span).takeLast(span) else emptyList()
             T("Steps per day" + if (stepsGoal > 0) " (dashed line = target)" else "", 12.sp, th.muted)
-            StepsBars(win.map { it.steps }, stepsGoal, th.tab[2])
+            StepsBars(win.map { it.steps }, stepsGoal, th.tab[2], win.map { it.date })
             Spacer(Modifier.height(6.dp))
             @Composable fun row(label: String, f: (DayStat) -> Double?, fmt: (Double) -> String, dfmt: (Double) -> String) {
                 val v = win.mapNotNull(f)
