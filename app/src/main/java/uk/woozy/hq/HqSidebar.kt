@@ -151,10 +151,12 @@ fun GlassSidebar(
                         val tint by animateColorAsState(if (on) style.ink else style.muted, tween(160), label = "sideTint")
                         val pop = remember { Animatable(1f) }
                         LaunchedEffect(on) { if (on && !reduce) { pop.snapTo(0.86f); pop.animateTo(1f, WoozyTokens.Motion.pop) } }
-                        Column {
+                        // Measure against the scrolling list (the wrapper's position), not the wrapper itself, or every
+                        // row reports 0 and the highlight never leaves the first tab.
+                        Column(Modifier.onGloballyPositioned { rowTops[i] = it.positionInParent().y }) {
                             Row(
                                 Modifier.fillMaxWidth().height(56.dp)
-                                    .onGloballyPositioned { rowTops[i] = it.positionInParent().y; rowHeights[i] = it.size.height.toFloat() }
+                                    .onGloballyPositioned { rowHeights[i] = it.size.height.toFloat() }
                                     .clickable(MutableInteractionSource(), null) {
                                         if (!on) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         onSelect(i)
