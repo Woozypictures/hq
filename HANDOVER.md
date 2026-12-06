@@ -250,3 +250,7 @@ Not checked: anything on a real phone or tablet.
 - Desktop now matches the app: hold a card for half a second to rearrange that tab (Home, Life, Health, Career, Create). One column, a handle on each card, Done pill; Escape also finishes. Arrow keys on a handle move the card.
 - The order is saved as the same homeOrder / tabOrder settings and sent through the Inbox (cfg.set). HQ adopts it on its next Inbox read (newest change wins). HQ's own changes reach the desktop in the next mirror push. No app change was needed.
 - Checked: Playwright on the desktop build (hold, drag, keys, Done, Escape, hidden cards keep their slots, no console errors). Not checked: the round trip through Notion to a real phone.
+
+## Rearranging keeps the columns, 6 Dec 2026 (late)
+- On tablet and desktop, rearranging no longer switches to one column. The handle drags a card anywhere; it swaps with the card under its centre and the others glide. Shared GridDrag in Rearrange.kt (HQ and Fit), the same logic in the desktop's glue.js.
+- Checked: CI build, desktop in Playwright (drag across columns, order saved). Not checked on a real phone or tablet.

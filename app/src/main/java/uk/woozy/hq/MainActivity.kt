@@ -595,15 +595,12 @@ class MainActivity : ComponentActivity() {
     /** Step goal: Woozy Fit's when it has one (so both apps agree), otherwise the one in Settings. */
     private val stepsGoal: Int get() = snap.fit?.stepsTarget?.toInt()?.takeIf { it > 0 } ?: cfg.stepsTarget
 
-    private val dragHeights = mutableStateMapOf<String, Int>()
-    private var draggingKey by mutableStateOf<String?>(null)
-    private var dragOffset by mutableStateOf(0f)
+    private val grid = GridDrag()
 
     /** Drop: the card springs back into its slot, then lands. */
     private fun settleDrag() {
         lifecycleScope.launch {
-            androidx.compose.animation.core.animate(dragOffset, 0f, animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.75f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow)) { v, _ -> dragOffset = v }
-            draggingKey = null
+            grid.settle()
             window.decorView.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_PRESS)
         }
     }
@@ -636,13 +633,13 @@ class MainActivity : ComponentActivity() {
     private fun Draggable(tab: String, def: List<String>, key: String, visible: List<String>, content: @Composable () -> Unit) {
         val editing = homeEditing
         val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-        val dragging = draggingKey == key
-        val gap = with(LocalDensity.current) { 20.dp.toPx() }
-        // No wiggle: cards stay still, the one you pick up lifts and tilts, and the others glide aside on springs.
+        val dragging = grid.key == key
+        // No wiggle: cards stay still, the one you pick up lifts and tilts and follows the finger anywhere, across
+        // columns too, and the others glide aside on springs.
         Box(
-            Modifier.onSizeChanged { dragHeights[key] = it.height }
+            Modifier.gridSlot(grid, key)
                 .animatePlacement(editing && !dragging)
-                .liftWhileDragging(dragging) { if (draggingKey == key) dragOffset else 0f }
+                .liftWhileDragging(dragging) { if (grid.key == key) grid.offset else androidx.compose.ui.geometry.Offset.Zero }
                 .zIndex(if (dragging) 1f else 0f)
                 .then(if (!editing) Modifier.onLongPress { homeEditing = true; haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) } else Modifier),
         ) {
@@ -650,29 +647,19 @@ class MainActivity : ComponentActivity() {
             if (editing) Box(
                 Modifier.align(Alignment.TopEnd).padding(8.dp).size(44.dp).clip(RoundedCornerShape(50)).background(LocalTh.current.panel.copy(alpha = 0.92f)).pointerInput(key) {
                     detectDragGestures(
-                        onDragStart = { draggingKey = key; dragOffset = 0f; haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) },
+                        onDragStart = { grid.start(key); haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) },
                         onDragEnd = { settleDrag() },
                         onDragCancel = { settleDrag() },
                     ) { change, drag ->
                         change.consume()
-                        dragOffset += drag.y
-                        val vis = orderOf(tab, def).filter { it in visible }
-                        val i = vis.indexOf(key)
-                        val other = when {
-                            dragOffset > 0 && i < vis.lastIndex -> vis[i + 1]
-                            dragOffset < 0 && i > 0 -> vis[i - 1]
-                            else -> null
-                        }
+                        grid.offset += drag
+                        val other = grid.target(orderOf(tab, def).filter { it in visible })
                         if (other != null) {
-                            val oh = (dragHeights[other] ?: 0) + gap
-                            if (kotlin.math.abs(dragOffset) > oh / 2) {
-                                val order = orderOf(tab, def).toMutableList()
-                                val a = order.indexOf(key); val b = order.indexOf(other)
-                                order.removeAt(a); order.add(b, key)
-                                setOrder(tab, order)
-                                dragOffset += if (dragOffset > 0) -oh else oh
-                                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                            }
+                            val order = orderOf(tab, def).toMutableList()
+                            val a = order.indexOf(key); val b = order.indexOf(other)
+                            order.removeAt(a); order.add(b, key)
+                            setOrder(tab, order)
+                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                         }
                     }
                 },
@@ -701,19 +688,19 @@ class MainActivity : ComponentActivity() {
         val vis = orderOf(tab, def).filter { it !in hidden }
         if (homeEditing) T("Drag the handle on a card to move it. Scroll as normal. Tap Done when finished.", 12.sp, th.muted)
         FloatingDonePill(homeEditing, th.dark, GlassNavHeight + GlassNavLift) { homeEditing = false }
-        if (wide() && !homeEditing && vis.size > 1) {
-            // Tablet or unfolded phone: two columns (three when there is room beside the menu). Each card goes in the
-            // shortest column, in order, and an empty card takes no slot. Rearranging switches back to one column, where dragging makes sense.
-            val n = cardCols().coerceAtMost(vis.size)
-            Masonry(n, 16.dp, 20.dp, Modifier.fillMaxWidth()) {
-                vis.forEach { k -> androidx.compose.runtime.key(k) { Draggable(tab, def, k, vis) { render(k) } } }
-            }
-        } else vis.forEach { k ->
-            androidx.compose.runtime.key(k) {
-                Draggable(tab, def, k, vis) { render(k) }
-                if (homeEditing) extra(k)
+        // Tablet or unfolded phone: two columns (three when there is room beside the menu), kept while rearranging,
+        // so a card can be dragged into the other column. Each card goes in the shortest column, in order, and an
+        // empty card takes no slot.
+        val card: @Composable (String) -> Unit = { k ->
+            Draggable(tab, def, k, vis) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { render(k); if (homeEditing) extra(k) }
             }
         }
+        if (wide() && vis.size > 1) {
+            Masonry(cardCols().coerceAtMost(vis.size), 16.dp, 20.dp, Modifier.fillMaxWidth()) {
+                vis.forEach { k -> androidx.compose.runtime.key(k) { card(k) } }
+            }
+        } else vis.forEach { k -> androidx.compose.runtime.key(k) { card(k) } }
     }
 
     @Composable

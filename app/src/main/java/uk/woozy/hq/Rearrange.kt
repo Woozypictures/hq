@@ -34,6 +34,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -69,13 +71,13 @@ fun Modifier.animatePlacement(enabled: Boolean): Modifier = composed {
 }
 
 /**
- * The picked-up card: lifts smoothly (scale 1.02, soft shadow, slight tilt) and follows the finger by [offsetY].
+ * The picked-up card: lifts smoothly (scale 1.02, soft shadow, slight tilt) and follows the finger by [offset], in any direction.
  * Everything eases on springs, so pick-up and drop both settle rather than snap.
  */
-fun Modifier.liftWhileDragging(dragging: Boolean, offsetY: () -> Float): Modifier = composed {
+fun Modifier.liftWhileDragging(dragging: Boolean, offset: () -> androidx.compose.ui.geometry.Offset): Modifier = composed {
     val lift by animateFloatAsState(if (dragging) 1f else 0f, spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow), label = "lift")
     this.graphicsLayer {
-        translationY = offsetY()
+        val o = offset(); translationX = o.x; translationY = o.y
         val s = 1f + 0.02f * lift
         scaleX = s; scaleY = s
         rotationZ = -1.2f * lift
@@ -156,3 +158,42 @@ fun Modifier.tickable(
         crispTick(view); onClick()
     }
 }
+
+/**
+ * Dragging a card anywhere in the cards, across columns too. [placed] gets each card's slot (from
+ * onGloballyPositioned, before any offset), [offset] is how far the picked-up card is from its slot, and [target]
+ * is the card under the picked-up card's centre, which it then swaps places with. When the card's slot moves after a
+ * swap, the offset is corrected so the card stays under the finger.
+ */
+class GridDrag {
+    var key by mutableStateOf<String?>(null)
+    var offset by mutableStateOf(androidx.compose.ui.geometry.Offset.Zero)
+    private val slots = HashMap<String, androidx.compose.ui.geometry.Rect>()
+    private var lastSwap = 0L
+
+    fun placed(k: String, r: androidx.compose.ui.geometry.Rect) {
+        val old = slots.put(k, r)
+        if (k == key && old != null && old.topLeft != r.topLeft) offset -= (r.topLeft - old.topLeft)
+    }
+
+    fun start(k: String) { key = k; offset = androidx.compose.ui.geometry.Offset.Zero }
+
+    fun target(visible: List<String>): String? {
+        val k = key ?: return null
+        val me = slots[k] ?: return null
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastSwap < 160) return null
+        val c = me.center + offset
+        return visible.firstOrNull { it != k && slots[it]?.contains(c) == true }?.also { lastSwap = now }
+    }
+
+    suspend fun settle() {
+        androidx.compose.animation.core.animate(androidx.compose.ui.geometry.Offset.VectorConverter, offset, androidx.compose.ui.geometry.Offset.Zero,
+            animationSpec = spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMediumLow)) { v, _ -> offset = v }
+        key = null
+    }
+}
+
+/** Records a card's slot for [GridDrag]. Put it first in the card's modifiers, before any offset. */
+fun Modifier.gridSlot(drag: GridDrag, key: String): Modifier =
+    this.onGloballyPositioned { drag.placed(key, androidx.compose.ui.geometry.Rect(it.positionInRoot(), androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat()))) }
