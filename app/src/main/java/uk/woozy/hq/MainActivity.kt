@@ -1101,9 +1101,14 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Line(title: String, sub: String? = null, onClick: (() -> Unit)? = null) {
         val th = LocalTh.current
-        Column(Modifier.fillMaxWidth().then(if (onClick != null) Modifier.pressable(onClick = onClick) else Modifier).padding(horizontal = 16.dp, vertical = if (th.flat) 10.dp else 8.dp)) {
-            T(title, 15.sp, th.fg, weight = FontWeight.Medium, maxLines = 2)
-            if (sub != null) T(sub, 12.sp, th.muted, maxLines = 2)
+        // A chevron marks rows that open something, so they can be told apart from rows that only inform.
+        Row(Modifier.fillMaxWidth().then(if (onClick != null) Modifier.pressable(onClick = onClick) else Modifier).padding(horizontal = 16.dp, vertical = if (th.flat) 10.dp else 8.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                T(title, 15.sp, th.fg, weight = FontWeight.Medium, maxLines = 2)
+                if (sub != null) T(sub, 12.sp, th.muted, maxLines = 2)
+            }
+            if (onClick != null) Icon(Icons.Rounded.ChevronRight, null, tint = th.muted.copy(alpha = 0.7f), modifier = Modifier.padding(start = 8.dp).size(18.dp))
         }
     }
 
