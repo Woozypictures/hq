@@ -259,3 +259,7 @@ Not checked: anything on a real phone or tablet.
 - Bug: on Refresh the desktop drew a copy of the HQ Health page saved in the browser on 5 Dec (old layout and settings), then the live one. The saved copy never updated because a removed health panel made the post-update step throw before saving.
 - Fixed: missing panels are skipped; a refresh no longer redraws from the saved copy; a copy that can't be saved (storage full) removes the old one instead of leaving it.
 - Checked in Playwright with an old copy planted: one layout throughout the refresh, and the saved copy updates. Not checked in your browser.
+
+## Muscle map redrawn, 6 Dec 2026 (late)
+- Muscle shapes over a body outline, with a thin gap between muscles. BodyShapes.kt is identical in both apps apart from the package line; the desktop has the same path data. All made by hq/tools/body_shapes.py: change the shapes there and regenerate all three.
+- Checked: CI build, desktop light and dark in Playwright. Not checked on a real phone or tablet.
