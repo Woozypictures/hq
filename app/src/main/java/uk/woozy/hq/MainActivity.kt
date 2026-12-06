@@ -31,6 +31,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -739,7 +741,7 @@ class MainActivity : ComponentActivity() {
         if (id.isEmpty()) return
         if (pageBlocks[id] == null) Store.pageCache(this, id)?.let { pageBlocks[id] = it }
         val token = Store.token(this)
-        if (token.isEmpty()) { pageErr[id] = "Add your Notion token in Settings > Connections"; return }
+        if (token.isEmpty()) { pageErr[id] = "Add your Notion token in Settings > Data and connections"; return }
         lifecycleScope.launch {
             try {
                 val b = withContext(Dispatchers.IO) { NotionSrc.page(token, id) }
@@ -1058,7 +1060,7 @@ class MainActivity : ComponentActivity() {
         }
         Panel {
             when {
-                ev == null -> if (CalendarSrc.granted(this@MainActivity)) SkeletonBlock(th.fg.copy(alpha = 0.10f), lines = 2) else Muted("Allow calendar access in Settings > Connections")
+                ev == null -> if (CalendarSrc.granted(this@MainActivity)) SkeletonBlock(th.fg.copy(alpha = 0.10f), lines = 2) else Muted("Allow calendar access in Settings > Data and connections")
                 list.isNullOrEmpty() -> Muted(when (range) { 0 -> "Nothing else today"; 1 -> "No all-day events this week"; else -> "No all-day events this month" })
                 else -> list.take(12).forEach { EventRow(it, range > 0) }
             }
@@ -1790,7 +1792,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun healthMissing() = if (diag["Health"]?.lastError?.isNotEmpty() == true) diag["Health"]!!.lastError else "Allow Health Connect in Settings > Connections"
+    private fun healthMissing() = if (diag["Health"]?.lastError?.isNotEmpty() == true) diag["Health"]!!.lastError else "Allow Health Connect in Settings > Data and connections"
 
     private var flat by mutableStateOf<FlatMoney?>(null)
     private var flatErr by mutableStateOf<String?>(null)
@@ -1798,7 +1800,7 @@ class MainActivity : ComponentActivity() {
 
     private fun loadFlat(force: Boolean = false) {
         val token = Store.token(this)
-        if (token.isEmpty()) { flatErr = "Add your Notion token in Settings > Connections"; return }
+        if (token.isEmpty()) { flatErr = "Add your Notion token in Settings > Data and connections"; return }
         if (!force && System.currentTimeMillis() - flatAt < 5 * 60_000) return
         flatAt = System.currentTimeMillis()
         lifecycleScope.launch {
@@ -1844,9 +1846,13 @@ class MainActivity : ComponentActivity() {
         val th = LocalTh.current
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // The title itself is the link when there is somewhere to go. No side labels.
-            T(title, if (th.glass) 13.sp else if (th.flat) 20.sp else 18.sp, if (th.glass) th.muted else th.fg,
-                Modifier.fillMaxWidth().then(if (onLink != null) Modifier.tickable { onLink() } else Modifier).padding(vertical = if (onLink != null) 4.dp else 0.dp),
-                weight = if (th.flat) FontWeight.SemiBold else FontWeight.Bold, caps = true, tracking = if (th.flat) (-0.2).sp else TextUnit.Unspecified)
+            // A chevron after the title shows it opens something; plain titles have none.
+            Row(Modifier.fillMaxWidth().then(if (onLink != null) Modifier.tickable(onClickLabel = "Open $title") { onLink() } else Modifier).padding(vertical = if (onLink != null) 4.dp else 0.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                T(title, if (th.glass) 13.sp else if (th.flat) 20.sp else 18.sp, if (th.glass) th.muted else th.fg,
+                    weight = if (th.flat) FontWeight.SemiBold else FontWeight.Bold, caps = true, tracking = if (th.flat) (-0.2).sp else TextUnit.Unspecified)
+                if (onLink != null) Icon(Icons.Rounded.ChevronRight, null, tint = th.muted, modifier = Modifier.size(if (th.glass) 16.dp else 20.dp))
+            }
             content()
         }
     }
@@ -1933,7 +1939,7 @@ class MainActivity : ComponentActivity() {
                 list == null -> {
                     val st = diag["Notion tasks"]
                     (when {
-                        Store.token(this@MainActivity).isEmpty() -> "Add your Notion token in Settings > Connections"
+                        Store.token(this@MainActivity).isEmpty() -> "Add your Notion token in Settings > Data and connections"
                         st != null && !st.ok -> st.lastError
                         else -> null
                     }?.let { Muted(it) } ?: SkeletonBlock(th.fg.copy(alpha = 0.10f), lines = 3))

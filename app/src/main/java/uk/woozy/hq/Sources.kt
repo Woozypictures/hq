@@ -566,7 +566,7 @@ object Repo {
                 kept
             })
         }
-        val needsToken = "Add the Notion token in Settings > Connections"
+        val needsToken = "Add the Notion token in Settings > Data and connections"
 
         coroutineScope {
             val tasks = async { runCatching { if (token.isEmpty()) error(needsToken) else NotionSrc.tasks(token) } }

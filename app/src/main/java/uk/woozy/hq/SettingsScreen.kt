@@ -10,6 +10,11 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.Icons
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -118,7 +123,8 @@ fun SettingsScreen(
         Box(
             Modifier.clip(RoundedCornerShape(50))
                 .background(if (on) (if (th.glass) Color(0x55FFFFFF) else th.tab[0]) else if (th.glass) Color(0x1FFFFFFF) else lerp(th.panel, th.fg, 0.07f))
-                .tickable(onClick = click).padding(horizontal = 14.dp, vertical = 8.dp),
+                .heightIn(min = 40.dp).tickable(onClick = click).semantics { selected = on }.padding(horizontal = 14.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center,
         ) { T(label, 13.sp, if (on && !th.glass) th.onTab else th.fg, weight = FontWeight.SemiBold) }
     }
 
@@ -134,7 +140,7 @@ fun SettingsScreen(
                         Box(
                             Modifier.weight(1f).heightIn(min = 40.dp).clip(RoundedCornerShape(50))
                                 .background(if (on) (if (th.glass) Color(0x55FFFFFF) else th.tab[0]) else Color.Transparent)
-                                .tickable { pick(v) },
+                                .tickable(role = Role.RadioButton) { pick(v) }.semantics { selected = on },
                             contentAlignment = Alignment.Center,
                         ) { T(l, 14.sp, if (on && !th.glass) th.onTab else if (on) th.fg else th.muted, weight = FontWeight.SemiBold) }
                     }
@@ -439,8 +445,22 @@ fun SettingsScreen(
                             .background(if (dragging) th.panel else Color.Transparent),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(HANDLE, contentDescription = "Drag", tint = th.muted,
-                            modifier = Modifier.size(40.dp).padding(8.dp).pointerInput(k) {
+                        // Dragging needs a finger; screen readers get Move up and Move down actions on the same handle.
+                        fun move(by: Int) {
+                            val order = cur.homeOrder
+                            val vis = order.filter { it !in listOf("steps", "sleep", "rhr") }
+                            val other = vis.getOrNull(vis.indexOf(k) + by) ?: return
+                            val n = order.toMutableList()
+                            val a = n.indexOf(k); val b = n.indexOf(other); n[a] = other; n[b] = k
+                            change(cur.copy(homeOrder = n))
+                        }
+                        Icon(HANDLE, contentDescription = "Reorder " + (HOME_NAMES[k] ?: k), tint = th.muted,
+                            modifier = Modifier.size(40.dp).semantics {
+                                customActions = listOf(
+                                    CustomAccessibilityAction("Move up") { move(-1); true },
+                                    CustomAccessibilityAction("Move down") { move(1); true },
+                                )
+                            }.padding(8.dp).pointerInput(k) {
                                 detectDragGestures(
                                     onDragStart = { dragKey = k; off = 0f },
                                     onDragEnd = { dragKey = null; off = 0f },
