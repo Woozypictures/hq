@@ -223,13 +223,13 @@ class MainActivity : ComponentActivity() {
                                 T("Let Woozy HQ run without battery limits, so the widget and your health numbers refresh on time in the background.", 14.sp, th.muted, center = true)
                                 Box(
                                     Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(50)).background(th.tab[0])
-                                        .clickable {
+                                        .tickable {
                                             done()
                                             runCatching { startActivity(Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))) }
                                         }.padding(vertical = 14.dp),
                                     contentAlignment = Alignment.Center,
                                 ) { T("Allow", 16.sp, th.onTab, weight = FontWeight.SemiBold) }
-                                T("Not now", 15.sp, th.muted, Modifier.clip(RoundedCornerShape(50)).clickable { done() }.padding(horizontal = 16.dp, vertical = 10.dp), weight = FontWeight.Medium)
+                                T("Not now", 15.sp, th.muted, Modifier.clip(RoundedCornerShape(50)).tickable { done() }.padding(horizontal = 16.dp, vertical = 10.dp), weight = FontWeight.Medium)
                             }
                         }
                     }
@@ -572,7 +572,7 @@ class MainActivity : ComponentActivity() {
         val bitmap = remember(snap.updated, avatarTick) { Avatar.load(this@MainActivity) }
         Box(
             Modifier.size(44.dp).clip(CircleShape).background(if (th.glass) Color(0x1FFFFFFF) else lerp(th.panel, th.fg, 0.12f))
-                .clickable { openSettings() },
+                .tickable { openSettings() },
             contentAlignment = Alignment.Center,
         ) {
             if (bitmap != null) androidx.compose.foundation.Image(bitmap.asImageBitmap(), "Settings", contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.size(44.dp))
@@ -757,7 +757,7 @@ class MainActivity : ComponentActivity() {
                 val on = sel == k
                 Box(Modifier.clip(RoundedCornerShape(50))
                     .background(if (on) (if (th.glass) Color(0x55FFFFFF) else tc) else if (th.glass) Color(0x1FFFFFFF) else lerp(th.panel, tc, 0.12f))
-                    .clickable { pick(k) }.padding(horizontal = 14.dp, vertical = 9.dp)) {
+                    .tickable { pick(k) }.padding(horizontal = 14.dp, vertical = 9.dp)) {
                     T(label, 13.sp, if (on && !th.glass) th.onTab else if (th.glass) th.fg else lerp(th.fg, tc, 0.75f), weight = FontWeight.SemiBold, caps = true)
                 }
             }
@@ -828,10 +828,10 @@ class MainActivity : ComponentActivity() {
         if (cfg.showErrors && problems.isNotEmpty()) {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
                 .background(if (th.glass) Color(0x14FFFFFF) else lerp(th.panel, th.warn, 0.12f))
-                .clickable { openSettings("advanced") }.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                .tickable { openSettings("advanced") }.padding(horizontal = 14.dp, vertical = 10.dp)) {
                 T(problems.joinToString(", ") { it.name } + (if (problems.size == 1) " has a problem" else " have problems"), 13.sp, th.fg, weight = FontWeight.SemiBold)
                 T(problems.first().lastError + if (problems.first().cached) " Showing saved data." else "", 12.sp, th.muted, maxLines = 2)
-                T("Tap for details", 11.sp, th.muted, caps = true)
+                T("Tap for details", 12.sp, th.muted, caps = true)
             }
         }
         val three = listOf("steps", "sleep", "rhr")
@@ -1004,7 +1004,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun PlatformHero(label: String, big: String, bigNote: String?, others: List<Pair<String, String>>, onClick: () -> Unit) {
         val th = LocalTh.current
-        Column(Modifier.fillMaxWidth().card(22.dp).clickable(onClick = onClick).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.fillMaxWidth().card(22.dp).tickable(onClick = onClick).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Column {
                 T(label, 14.sp, th.muted, weight = FontWeight.Medium)
                 T(big, 56.sp, th.fg, weight = FontWeight.Bold, tracking = (-2).sp)
@@ -1042,7 +1042,7 @@ class MainActivity : ComponentActivity() {
             listOf("Today", "This week", "This month").forEachIndexed { i, label ->
                 Box(Modifier.clip(RoundedCornerShape(50))
                     .background(if (range == i) (if (th.glass) Color(0x55FFFFFF) else th.tab[0]) else if (th.glass) Color(0x1FFFFFFF) else lerp(th.panel, th.fg, 0.07f))
-                    .clickable { range = i }.padding(horizontal = 12.dp, vertical = 7.dp)) {
+                    .tickable { range = i }.padding(horizontal = 12.dp, vertical = 7.dp)) {
                     T(label, 12.sp, if (range == i && !th.glass) th.onTab else th.fg, weight = FontWeight.SemiBold)
                 }
             }
@@ -1063,7 +1063,7 @@ class MainActivity : ComponentActivity() {
                 else -> list.take(12).forEach { EventRow(it, range > 0) }
             }
         }
-        if (range > 0) T("Week and month show all-day events only.", 11.sp, th.muted)
+        if (range > 0) T("Week and month show all-day events only.", 12.sp, th.muted)
     }
 
     @Composable
@@ -1077,18 +1077,18 @@ class MainActivity : ComponentActivity() {
             val mail = f.optJSONArray("emails")
             Panel {
                 val yt = f.optJSONObject("youtube")
-                if (yt != null) Column(Modifier.clickable { openApp("com.google.android.youtube", "https://www.youtube.com/" + (yt.optString("handle").ifEmpty { "@woozypictures" })) }.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                if (yt != null) Column(Modifier.tickable { openApp("com.google.android.youtube", "https://www.youtube.com/" + (yt.optString("handle").ifEmpty { "@woozypictures" })) }.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     T("YouTube · ${nf.format(yt.optLong("subs"))} subs · +${nf.format(yt.optLong("views30"))} views in 30d", 14.sp, th.fg, weight = FontWeight.Medium)
                 }
                 if (mail != null) for (i in 0 until minOf(mail.length(), 4)) {
                     val m = mail.getJSONObject(i)
                     Column(Modifier.fillMaxWidth().pressable { open(m.optString("url", "https://mail.google.com/")) }.padding(horizontal = 16.dp, vertical = 8.dp)) {
                         T(m.optString("subject"), 14.sp, th.fg, weight = FontWeight.Medium, maxLines = 1)
-                        T("Needs a reply · " + m.optString("from"), 11.sp, th.muted, maxLines = 1)
+                        T("Needs a reply · " + m.optString("from"), 12.sp, th.muted, maxLines = 1)
                     }
                 }
                 val upd = f.optString("updated")
-                if (upd.isNotEmpty()) Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { T("Feed written " + feedTime(upd), 11.sp, th.muted) }
+                if (upd.isNotEmpty()) Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { T("Feed written " + feedTime(upd), 12.sp, th.muted) }
             }
         }
     }
@@ -1108,7 +1108,7 @@ class MainActivity : ComponentActivity() {
         val th = LocalTh.current
         Column(Modifier.fillMaxWidth().then(if (onClick != null) Modifier.pressable(onClick = onClick) else Modifier).padding(horizontal = 16.dp, vertical = if (th.flat) 10.dp else 8.dp)) {
             T(title, 15.sp, th.fg, weight = FontWeight.Medium, maxLines = 2)
-            if (sub != null) T(sub, 11.sp, th.muted, maxLines = 2)
+            if (sub != null) T(sub, 12.sp, th.muted, maxLines = 2)
         }
     }
 
@@ -1122,9 +1122,9 @@ class MainActivity : ComponentActivity() {
         Section("Morning brief") {
             Panel {
                 if (brief.isNotEmpty()) Box(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) { T(brief, 14.sp, th.fg) }
-                if (q != null && q.optString("text").isNotEmpty()) Column(Modifier.clickable { open("https://www.brainyquote.com/quote_of_the_day") }.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                if (q != null && q.optString("text").isNotEmpty()) Column(Modifier.tickable { open("https://www.brainyquote.com/quote_of_the_day") }.padding(horizontal = 16.dp, vertical = 10.dp)) {
                     T("\u201C" + q.optString("text") + "\u201D", 14.sp, th.fg, weight = FontWeight.Medium, italic = true)
-                    if (q.optString("by").isNotEmpty()) T(q.optString("by"), 11.sp, th.muted, caps = true)
+                    if (q.optString("by").isNotEmpty()) T(q.optString("by"), 12.sp, th.muted, caps = true)
                 }
             }
         }
@@ -1223,7 +1223,7 @@ class MainActivity : ComponentActivity() {
                             SpringRing(est.score / 100f, col, 92.dp, 8.dp) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     T("${est.score}", 28.sp, th.fg, weight = FontWeight.Bold, tracking = (-0.6).sp)
-                                    T("of 100", 11.sp, th.muted)
+                                    T("of 100", 12.sp, th.muted)
                                 }
                             }
                             Column(Modifier.padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1236,7 +1236,7 @@ class MainActivity : ComponentActivity() {
                             InsetTile("Resting HR", rhr?.let { "$it" } ?: "-", rhr?.let { "bpm" }, null, Modifier.weight(1f))
                             InsetTile("Sleep", sleep?.let { Fmt.duration(it) } ?: "-", null, "last night", Modifier.weight(1f))
                         }
-                        T("HQ's own estimate from HRV, resting heart rate and sleep. Not Samsung's score." + (s.sport?.at?.takeIf { it > 0 }?.let { " Watch data read " + Fmt.clock(it) + "." } ?: ""), 11.sp, th.muted)
+                        T("HQ's own estimate from HRV, resting heart rate and sleep. Not Samsung's score." + (s.sport?.at?.takeIf { it > 0 }?.let { " Watch data read " + Fmt.clock(it) + "." } ?: ""), 12.sp, th.muted)
                     }
                 }
             }
@@ -1251,7 +1251,7 @@ class MainActivity : ComponentActivity() {
                         T(est.parts.joinToString(" \u00B7 ") { "${it.first} ${it.second}" }, 12.sp, th.muted)
                     }
                 }
-                Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)) { T("HQ's own estimate from HRV, resting heart rate and sleep. Not Samsung's score." + (s.sport?.at?.takeIf { it > 0 }?.let { " Watch data read " + Fmt.clock(it) + "." } ?: ""), 11.sp, th.muted) }
+                Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)) { T("HQ's own estimate from HRV, resting heart rate and sleep. Not Samsung's score." + (s.sport?.at?.takeIf { it > 0 }?.let { " Watch data read " + Fmt.clock(it) + "." } ?: ""), 12.sp, th.muted) }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Tile("HRV", d?.hrvLatest?.let { "${it.toInt()} ms" } ?: "-", d?.hrvAvg7?.let { "7 day avg ${it.toInt()}" }, tc, Modifier.weight(1f))
@@ -1442,9 +1442,9 @@ class MainActivity : ComponentActivity() {
             T(label, 13.sp, th.muted, maxLines = 1)
             Row(verticalAlignment = Alignment.Bottom) {
                 T(value, 20.sp, th.fg, weight = FontWeight.Bold, maxLines = 1, tracking = (-0.3).sp)
-                if (unit != null) T(" $unit", 11.sp, th.muted, modifier = Modifier.padding(bottom = 2.dp))
+                if (unit != null) T(" $unit", 12.sp, th.muted, modifier = Modifier.padding(bottom = 2.dp))
             }
-            if (sub != null) T(sub, 11.sp, th.muted, maxLines = 1)
+            if (sub != null) T(sub, 12.sp, th.muted, maxLines = 1)
         }
     }
 
@@ -1487,14 +1487,14 @@ class MainActivity : ComponentActivity() {
         if (st != null && st.lastSuccess > 0) parts += "read " + Fmt.clock(st.lastSuccess)
         if (st != null && !st.ok) parts += "showing saved data"
         val old = recorded != null && System.currentTimeMillis() - recorded > 36 * 3_600_000L
-        T(parts.joinToString(" · ") + if (old) " · older reading" else "", 11.sp, if (old) th.amber else th.muted)
+        T(parts.joinToString(" · ") + if (old) " · older reading" else "", 12.sp, if (old) th.amber else th.muted)
     }
 
     @Composable
     private fun MiniStat(title: String, value: String, sub: String?, pct: Float?, modifier: Modifier, onClick: () -> Unit) {
         val th = LocalTh.current
-        Column(modifier.heightIn(min = 96.dp).card(16.dp).clickable(onClick = onClick).padding(if (th.flat) 16.dp else 12.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            if (th.flat) T(title, 13.sp, th.muted) else T(title, 11.sp, th.muted, weight = FontWeight.SemiBold, caps = true)
+        Column(modifier.heightIn(min = 96.dp).card(16.dp).tickable(onClick = onClick).padding(if (th.flat) 16.dp else 12.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            if (th.flat) T(title, 13.sp, th.muted) else T(title, 12.sp, th.muted, weight = FontWeight.SemiBold, caps = true)
             Column {
                 T(value, if (th.flat) 28.sp else 22.sp, th.fg, weight = FontWeight.Bold, maxLines = 1, tracking = if (th.flat) (-0.5).sp else TextUnit.Unspecified)
                 if (sub != null) T(sub, 12.sp, th.muted, maxLines = 1)
@@ -1634,7 +1634,7 @@ class MainActivity : ComponentActivity() {
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     T(value, 16.sp, th.fg, weight = FontWeight.Bold, maxLines = 1)
-                    T("kcal", 10.sp, th.muted)
+                    T("kcal", 12.sp, th.muted)
                 }
             }
             T(label, 12.sp, th.muted, weight = FontWeight.Medium)
@@ -1741,7 +1741,7 @@ class MainActivity : ComponentActivity() {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(7 to "7 days", 30 to "30 days").forEach { (n, label) ->
                     Box(Modifier.clip(RoundedCornerShape(50)).background(if (span == n) th.tab[2].copy(alpha = if (th.glass) 0.35f else 1f) else Color(0x22888888))
-                        .clickable { span = n }.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                        .tickable { span = n }.padding(horizontal = 12.dp, vertical = 6.dp)) {
                         T(label, 12.sp, if (span == n && !th.glass) th.onTab else th.fg, weight = FontWeight.SemiBold)
                     }
                 }
@@ -1752,7 +1752,7 @@ class MainActivity : ComponentActivity() {
             val all = hist.days.filter { it.date != todayStr }
             val win = all.takeLast(span)
             val prev = if (span == 7) all.dropLast(span).takeLast(span) else emptyList()
-            T("Steps per day" + if (stepsGoal > 0) " (dashed line = target)" else "", 11.sp, th.muted)
+            T("Steps per day" + if (stepsGoal > 0) " (dashed line = target)" else "", 12.sp, th.muted)
             StepsBars(win.map { it.steps }, stepsGoal, th.tab[2])
             Spacer(Modifier.height(6.dp))
             @Composable fun row(label: String, f: (DayStat) -> Double?, fmt: (Double) -> String, dfmt: (Double) -> String) {
@@ -1761,11 +1761,11 @@ class MainActivity : ComponentActivity() {
                 Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
                     Column(Modifier.weight(1f)) {
                         T(label, 13.sp, th.muted)
-                        if (v.isNotEmpty() && v.size < span) T("based on ${v.size} of $span days", 10.sp, th.amber)
+                        if (v.isNotEmpty() && v.size < span) T("based on ${v.size} of $span days", 12.sp, th.amber)
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         T(if (v.isEmpty()) "-" else fmt(v.average()), 15.sp, th.fg, weight = FontWeight.Medium)
-                        if (v.isNotEmpty() && pv.size >= 3) T(dfmt(v.average() - pv.average()) + " vs last week", 10.sp, th.muted)
+                        if (v.isNotEmpty() && pv.size >= 3) T(dfmt(v.average() - pv.average()) + " vs last week", 12.sp, th.muted)
                     }
                 }
             }
@@ -1780,13 +1780,13 @@ class MainActivity : ComponentActivity() {
             Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
                 Column(Modifier.weight(1f)) {
                     T("Weight", 13.sp, th.muted)
-                    if (pts.size == 1) T("1 reading, no trend yet", 10.sp, th.amber)
-                    if (pts.size >= 2) T("${pts.size} readings", 10.sp, th.muted)
+                    if (pts.size == 1) T("1 reading, no trend yet", 12.sp, th.amber)
+                    if (pts.size >= 2) T("${pts.size} readings", 12.sp, th.muted)
                 }
                 T(if (pts.isEmpty()) "-" else Fmt.weight(pts.last().kg) + if (pts.size >= 2) "  " + Fmt.weightDelta(pts.last().kg - pts.first().kg) else "", 15.sp, th.fg, weight = FontWeight.Medium)
             }
             Spacer(Modifier.height(4.dp))
-            T("Completed days only. Missing days are left out, not counted as zero.", 10.sp, th.muted)
+            T("Completed days only. Missing days are left out, not counted as zero.", 12.sp, th.muted)
         }
     }
 
@@ -1845,7 +1845,7 @@ class MainActivity : ComponentActivity() {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // The title itself is the link when there is somewhere to go. No side labels.
             T(title, if (th.glass) 13.sp else if (th.flat) 20.sp else 18.sp, if (th.glass) th.muted else th.fg,
-                Modifier.fillMaxWidth().then(if (onLink != null) Modifier.clickable { onLink() } else Modifier).padding(vertical = if (onLink != null) 4.dp else 0.dp),
+                Modifier.fillMaxWidth().then(if (onLink != null) Modifier.tickable { onLink() } else Modifier).padding(vertical = if (onLink != null) 4.dp else 0.dp),
                 weight = if (th.flat) FontWeight.SemiBold else FontWeight.Bold, caps = true, tracking = if (th.flat) (-0.2).sp else TextUnit.Unspecified)
             content()
         }
@@ -1881,7 +1881,7 @@ class MainActivity : ComponentActivity() {
             else T(label, 12.sp, if (th.glass) th.muted else lerp(th.fg, tc, 0.75f), weight = FontWeight.SemiBold, maxLines = 2, caps = true)
             Column {
                 T(value, if (th.flat) 24.sp else 26.sp, th.fg, weight = FontWeight.Bold, maxLines = 1, tracking = if (th.flat) (-0.4).sp else TextUnit.Unspecified)
-                if (sub != null) T(sub, if (th.flat) 13.sp else 11.sp, th.muted, maxLines = 1, caps = true)
+                if (sub != null) T(sub, if (th.flat) 13.sp else 12.sp, th.muted, maxLines = 1, caps = true)
             }
         }
     }
@@ -1903,7 +1903,7 @@ class MainActivity : ComponentActivity() {
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 pages.forEach { (n, u) ->
                     Box(Modifier.clip(RoundedCornerShape(WoozyTokens.Radius.tile)).background(if (th.glass) Color(0x1FFFFFFF) else if (th.flat) th.panel else lerp(th.panel, tc, 0.12f))
-                        .clickable { open(u) }.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        .tickable { open(u) }.padding(horizontal = 16.dp, vertical = 12.dp)) {
                         T(n, 15.sp, if (th.glass || th.flat) th.fg else lerp(th.fg, tc, 0.75f), weight = FontWeight.SemiBold, caps = true)
                     }
                 }
@@ -1925,7 +1925,7 @@ class MainActivity : ComponentActivity() {
                 T(t.title, 15.sp, th.fg, weight = FontWeight.Medium, maxLines = 2)
                 val meta = listOf(if (groupBy == "area") null else t.area, if (groupBy == "lane") null else t.lane, t.due.take(10).takeIf { it.isNotEmpty() }?.let { "due " + fmtDate(it) })
                     .filter { !it.isNullOrBlank() }.joinToString(" · ")
-                if (meta.isNotEmpty()) T(meta, if (th.flat) 13.sp else 11.sp, th.muted, caps = true)
+                if (meta.isNotEmpty()) T(meta, if (th.flat) 13.sp else 12.sp, th.muted, caps = true)
             }
         }
         Panel {
@@ -1942,7 +1942,7 @@ class MainActivity : ComponentActivity() {
                 groupBy != null -> {
                     val groups = list.groupBy { (if (groupBy == "area") it.area else it.lane).ifBlank { "Other" } }
                     groups.entries.forEach { (g, items) ->
-                        Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp)) { T(g, 11.sp, th.muted, weight = FontWeight.Bold, caps = true) }
+                        Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp)) { T(g, 12.sp, th.muted, weight = FontWeight.Bold, caps = true) }
                         items.take(6).forEachIndexed { i, t -> item(t, i) }
                     }
                 }

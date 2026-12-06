@@ -140,3 +140,19 @@ fun Modifier.pressable(enabled: Boolean = true, role: Role = Role.Button, onClic
 fun crispTick(v: android.view.View) {
     v.performHapticFeedback(if (android.os.Build.VERSION.SDK_INT >= 27) android.view.HapticFeedbackConstants.KEYBOARD_PRESS else android.view.HapticFeedbackConstants.KEYBOARD_TAP)
 }
+
+/**
+ * A plain tap with the house feel: no ripple, a crisp haptic tick, and the same role and label a clickable takes.
+ * Same as Woozy Fit's tickable, so GlassNav.kt stays identical in both apps.
+ */
+fun Modifier.tickable(
+    enabled: Boolean = true,
+    onClickLabel: String? = null,
+    role: Role? = Role.Button,
+    onClick: () -> Unit,
+): Modifier = composed {
+    val view = androidx.compose.ui.platform.LocalView.current
+    this.clickable(enabled = enabled, onClickLabel = onClickLabel, role = role, interactionSource = remember { MutableInteractionSource() }, indication = null) {
+        crispTick(view); onClick()
+    }
+}

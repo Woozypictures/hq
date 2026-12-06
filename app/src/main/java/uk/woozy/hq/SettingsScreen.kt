@@ -118,7 +118,7 @@ fun SettingsScreen(
         Box(
             Modifier.clip(RoundedCornerShape(50))
                 .background(if (on) (if (th.glass) Color(0x55FFFFFF) else th.tab[0]) else if (th.glass) Color(0x1FFFFFFF) else lerp(th.panel, th.fg, 0.07f))
-                .clickable(onClick = click).padding(horizontal = 14.dp, vertical = 8.dp),
+                .tickable(onClick = click).padding(horizontal = 14.dp, vertical = 8.dp),
         ) { T(label, 13.sp, if (on && !th.glass) th.onTab else th.fg, weight = FontWeight.SemiBold) }
     }
 
@@ -134,7 +134,7 @@ fun SettingsScreen(
                         Box(
                             Modifier.weight(1f).heightIn(min = 40.dp).clip(RoundedCornerShape(50))
                                 .background(if (on) (if (th.glass) Color(0x55FFFFFF) else th.tab[0]) else Color.Transparent)
-                                .clickable { pick(v) },
+                                .tickable { pick(v) },
                             contentAlignment = Alignment.Center,
                         ) { T(l, 14.sp, if (on && !th.glass) th.onTab else if (on) th.fg else th.muted, weight = FontWeight.SemiBold) }
                     }
@@ -272,7 +272,7 @@ fun SettingsScreen(
                 THEME_NAMES.forEach { (id, name) ->
                     val t = themeFor(id)
                     val on = id == cur
-                    Column(Modifier.width(88.dp).clickable { pick(id) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.width(88.dp).tickable { pick(id) }, horizontalAlignment = Alignment.CenterHorizontally) {
                         Column(
                             Modifier.width(88.dp).height(64.dp).clip(RoundedCornerShape(12.dp)).background(t.bg)
                                 .border(if (on) 2.dp else 1.dp, if (on) th.fg else th.hair, RoundedCornerShape(12.dp)).padding(8.dp),
@@ -285,7 +285,7 @@ fun SettingsScreen(
                             }
                         }
                         Spacer(Modifier.height(4.dp))
-                        T(name, 11.sp, if (on) th.fg else th.muted, weight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, center = true)
+                        T(name, 12.sp, if (on) th.fg else th.muted, weight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, center = true)
                     }
                 }
             }
@@ -317,7 +317,7 @@ fun SettingsScreen(
         Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
             Box(
                 Modifier.size(44.dp).clip(CircleShape).background(if (th.glass) Color(0x1FFFFFFF) else lerp(th.panel, th.fg, 0.08f))
-                    .clickable(onClick = { if (open.isNotEmpty()) open = "" else onBack() }),
+                    .tickable(onClick = { if (open.isNotEmpty()) open = "" else onBack() }),
                 contentAlignment = Alignment.Center,
             ) { Icon(BACK_ARROW, contentDescription = "Back", tint = th.fg, modifier = Modifier.size(22.dp)) }
             T(title, 17.sp, th.fg, Modifier.align(Alignment.Center).padding(horizontal = 56.dp).graphicsLayer { alpha = ((frac - 0.5f) * 2f).coerceIn(0f, 1f) }, weight = FontWeight.SemiBold, maxLines = 1)
@@ -339,7 +339,7 @@ fun SettingsScreen(
                     leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = th.muted) },
                     trailingIcon = {
                         if (query.isNotEmpty()) Icon(Icons.Rounded.Close, contentDescription = "Clear search", tint = th.muted,
-                            modifier = Modifier.size(40.dp).clip(CircleShape).clickable { query = "" }.padding(8.dp))
+                            modifier = Modifier.size(40.dp).clip(CircleShape).tickable { query = "" }.padding(8.dp))
                     },
                     textStyle = TextStyle(fontFamily = GSans, fontSize = 15.sp, color = th.fg),
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
@@ -519,15 +519,15 @@ fun SettingsScreen(
                             T(when { st == null -> "No data"; st.ok -> "OK"; st.cached -> "Failed, showing saved"; else -> "Failed" }, 13.sp, if (st == null) th.muted else if (st.ok) th.ok else th.warn)
                         }
                         if (st != null) {
-                            T("Tried " + (if (st.lastAttempt > 0) Fmt.clock(st.lastAttempt) else "-") + " · worked " + (if (st.lastSuccess > 0) Fmt.clock(st.lastSuccess) else "never"), 11.sp, th.muted)
-                            if (!st.ok) T(st.lastError, 11.sp, th.warn)
+                            T("Tried " + (if (st.lastAttempt > 0) Fmt.clock(st.lastAttempt) else "-") + " · worked " + (if (st.lastSuccess > 0) Fmt.clock(st.lastSuccess) else "never"), 12.sp, th.muted)
+                            if (!st.ok) T(st.lastError, 12.sp, th.warn)
                         }
                     }
                 }
                 if (errlog.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
                     T("Recent errors", 13.sp, th.muted, weight = FontWeight.Medium)
-                    errlog.take(10).forEach { T(Fmt.clock(it.t) + " · " + it.source + ": " + it.msg, 11.sp, th.muted) }
+                    errlog.take(10).forEach { T(Fmt.clock(it.t) + " · " + it.source + ": " + it.msg, 12.sp, th.muted) }
                 }
                 Spacer(Modifier.height(8.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -542,7 +542,7 @@ fun SettingsScreen(
                 if (showLicence) {
                     Spacer(Modifier.height(8.dp))
                     T("Google Sans, SIL Open Font License 1.1", 13.sp, th.fg, weight = FontWeight.SemiBold)
-                    T(actions.licenseText(), 10.sp, th.muted)
+                    T(actions.licenseText(), 12.sp, th.muted)
                 }
             }
             // About: identical to Woozy Fit's.
@@ -551,9 +551,9 @@ fun SettingsScreen(
                 T("Created by Woozypictures", 14.sp, th.fg)
                 T("App version: " + versionText.substringBefore(" ("), 14.sp, th.muted)
                 SOCIALS.forEach { url ->
-                    T(url, 14.sp, th.tab[0], Modifier.fillMaxWidth().clickable { actions.openUrl(url) }.padding(vertical = 6.dp), weight = FontWeight.Medium)
+                    T(url, 14.sp, th.tab[0], Modifier.fillMaxWidth().tickable { actions.openUrl(url) }.padding(vertical = 6.dp), weight = FontWeight.Medium)
                 }
-                T("Source at github.com/Woozypictures/hq", 13.sp, th.muted, Modifier.fillMaxWidth().clickable { actions.openRepo() }.padding(vertical = 4.dp))
+                T("Source at github.com/Woozypictures/hq", 13.sp, th.muted, Modifier.fillMaxWidth().tickable { actions.openRepo() }.padding(vertical = 4.dp))
                 T("Your data stays with you.", 13.sp, th.muted)
             }
         }
@@ -576,7 +576,7 @@ val SETTING_PAGES = listOf(
 @Composable
 internal fun SettingRow(icon: ImageVector, title: String, caption: String, onClick: () -> Unit) {
     val th = LocalTh.current
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).tickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (th.flat) {
             Box(Modifier.size(40.dp).clip(CircleShape).background(th.tab[0].copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
                 Icon(icon, contentDescription = null, tint = th.tab[0], modifier = Modifier.size(22.dp))

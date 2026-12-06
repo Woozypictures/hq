@@ -61,7 +61,7 @@ internal fun MuscleMapContent(rows: List<MuscleRow>?, accent: Color) {
     Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(50)).background(lerp(th.panel, th.fg, 0.06f)).padding(3.dp)) {
         listOf("Week", "30 days", "Recovery").forEachIndexed { i, label ->
             Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(50)).background(if (tab == i) th.panel else Color.Transparent).clickable { tab = i }.padding(vertical = 7.dp),
+                Modifier.weight(1f).clip(RoundedCornerShape(50)).background(if (tab == i) th.panel else Color.Transparent).tickable { tab = i }.padding(vertical = 7.dp),
                 contentAlignment = androidx.compose.ui.Alignment.Center,
             ) { T(label, 13.sp, if (tab == i) th.fg else th.muted, weight = if (tab == i) FontWeight.SemiBold else FontWeight.Normal) }
         }

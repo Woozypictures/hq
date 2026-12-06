@@ -394,7 +394,7 @@ fun GlassToast(
                 Text(
                     action, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold, color = fg),
                     modifier = Modifier.clip(RoundedCornerShape(12.dp))
-                        .then(Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onAction))
+                        .then(Modifier.tickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onAction))
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }
