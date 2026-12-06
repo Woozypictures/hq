@@ -34,6 +34,17 @@ class RefreshWorker(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
             else wm.cancelUniqueWork(NAME)
         }
 
+        /**
+         * A refresh as soon as the phone allows (a couple of seconds), for when Woozy Fit says its data changed or it
+         * opened. Repeated calls within that wait collapse into one run.
+         */
+        fun now(c: Context) {
+            val req = androidx.work.OneTimeWorkRequestBuilder<RefreshWorker>()
+                .setInitialDelay(2, TimeUnit.SECONDS)
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
+            WorkManager.getInstance(c).enqueueUniqueWork("hq-now", androidx.work.ExistingWorkPolicy.REPLACE, req)
+        }
+
         /** Call after the user changes auto-refresh or the interval. */
         fun reschedule(c: Context) {
             val cfg = Cfg.get(c)

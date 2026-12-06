@@ -667,14 +667,11 @@ object HealthShare {
         return o
     }
 
-    /** At most every 10 minutes, and only when something changed (or every 6 hours regardless). */
+    /** Whenever something changed (or every 6 hours regardless), so the desktop is as fresh as HQ's last refresh. */
     fun push(c: Context, token: String, s: Snapshot, force: Boolean) {
         val pr = c.getSharedPreferences("hq", Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
         val last = pr.getLong("hs_at", 0L)
-        // A colour scheme change goes to the desktop straight away; everything else waits at least 10 minutes.
-        val lookChanged = (UiSync.at(c) + Avatar.at(c) + Mirror.cfgAt(c)) != pr.getLong("hs_ui", -1L)
-        if (!force && !lookChanged && now - last < 10 * 60_000L) return
         val body = build(s)
         if (body.length() == 0) return
         // The desktop follows the phone's look: same colour scheme and light/dark setting.

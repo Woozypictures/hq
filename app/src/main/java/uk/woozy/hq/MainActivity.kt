@@ -269,7 +269,8 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         cfg = Cfg.get(this) // the look may have changed in Woozy Fit or on the desktop
         val now = System.currentTimeMillis()
-        if (cfg.refreshOnLaunch && Store.token(this).isNotEmpty() && now - snap.updated > 5 * 60_000) refresh(false)
+        // Opening HQ pulls everything, so changes made on the desktop show straight away (not more than every 20 s).
+        if (cfg.refreshOnLaunch && Store.token(this).isNotEmpty() && now - snap.updated > 20_000) refresh(false)
         // Health Connect is on the phone and cheap to read: anything older than a minute is re-read straight away.
         else if (now - Store.localAt(this) > 60_000) refreshLocal()
     }
@@ -289,13 +290,24 @@ class MainActivity : ComponentActivity() {
 
     private fun loadDiag() { diag = Diag.states(this); errlog = Diag.log(this) }
 
+    private var pushJob: kotlinx.coroutines.Job? = null
+
     /** Saves settings and applies side effects (schedule, notification permission). */
     private fun update(n: Settings) {
         val old = cfg
         cfg = n
         Cfg.set(this, n)
         // Other settings: newest change wins between HQ and the desktop.
-        if (old.copy(theme = n.theme, appearance = n.appearance) != n) Mirror.changedHere(this)
+        if (old.copy(theme = n.theme, appearance = n.appearance) != n) {
+            Mirror.changedHere(this)
+            // Send it to the desktop now (after a short pause, so dragging a card sends once), not at the next refresh.
+            val app = applicationContext
+            pushJob?.cancel()
+            pushJob = lifecycleScope.launch(Dispatchers.IO) {
+                kotlinx.coroutines.delay(1500)
+                runCatching { val t = Store.token(app); if (t.isNotEmpty()) HealthShare.push(app, t, Store.load(app), true) }
+            }
+        }
         // Same look everywhere: tell Woozy Fit now; the desktop follows from the next snapshot.
         if (old.theme != n.theme || old.appearance != n.appearance) {
             val app = applicationContext

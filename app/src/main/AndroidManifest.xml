@@ -66,6 +66,15 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Woozy Fit asks for a sync when it opens or closes. Same signing key only. -->
+        <receiver
+            android:name=".SyncReceiver"
+            android:exported="true"
+            android:permission="uk.woozy.fit.permission.READ_SUMMARY">
+            <intent-filter>
+                <action android:name="uk.woozy.hq.action.SYNC" />
+            </intent-filter>
+        </receiver>
         <provider
             android:name=".AvatarProvider"
             android:authorities="uk.woozy.hq.avatar"
