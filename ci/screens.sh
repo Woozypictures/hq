@@ -47,7 +47,7 @@ for m in re.finditer(r'<node [^>]*>', xml):
 W = max((x[2][2] for x in nodes), default=1); H = max((x[2][3] for x in nodes), default=1)
 def in_nav(x):
     x1, y1, x2, y2 = x[2]
-    return y1 > H * 0.82 or x2 < W * 0.16
+    return y1 > H * 0.82 or x2 < W * 0.08   # bottom pill, or the narrow sidebar rail
 exact = [x for x in nodes if want in (x[0], x[1])]
 loose = [x for x in nodes if x[0].startswith(want) or x[1].startswith(want)]
 pool = exact or loose
@@ -68,11 +68,17 @@ PY
 scroll_down() { adb shell input swipe $(($W/2)) $(($H*3/4)) $(($W/2)) $(($H/4)) 300; }
 
 # Back out of any sub-page the app reopened on, until a tab label is on screen (at most three backs).
+# Only presses back while the app is in front; if a back leaves the app, it is opened again and left there.
 to_root() {
-  for i in 1 2 3; do
+  local pkg=$2
+  for i in 1 2 3 4; do
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     grep -qi "text=\"$1\"\|content-desc=\"$1" /tmp/ui.xml && return 0
-    adb shell input keyevent 4; sleep 2
+    if adb shell dumpsys window | grep -q "mCurrentFocus.*$pkg"; then
+      [ "$i" -lt 4 ] && { adb shell input keyevent 4; sleep 2; }
+    else
+      adb shell am start -n "$pkg/.MainActivity" >/dev/null; sleep 8
+    fi
   done
   log "to_root: $1 not seen"
 }
@@ -81,8 +87,8 @@ run_fit() {
   local tag=$1
   adb shell am force-stop uk.woozy.fit
   adb shell am start -n uk.woozy.fit/.MainActivity --ez demo true >/dev/null
-  sleep 10
-  to_root "Diary"
+  sleep 15
+  to_root "Diary" uk.woozy.fit
   shot "fit-$tag-1-today"
   scroll_down; shot "fit-$tag-2-today-lower"
   tap "Diary" && shot "fit-$tag-3-diary"
@@ -94,7 +100,7 @@ run_fit() {
   scroll_down; shot "fit-$tag-5b-progress-lower"
   scroll_down; shot "fit-$tag-5c-progress-bottom"
   tap "Home"
-  tap "Settings" || tap "M"
+  tap "Settings"
   sleep 2; shot "fit-$tag-6a-settings-top"
   scroll_down; shot "fit-$tag-6b-settings-mid"
   for i in 1 2 3 4; do scroll_down; done; shot "fit-$tag-6-settings-about"
