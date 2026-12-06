@@ -231,3 +231,17 @@ Not checked: no phone or tablet test.
 - Rest-day lines are plain ("Nothing to lift today"); no emoji around workout or section names. Empty-state pictures in Fit still use emoji on purpose.
 - Both profile buttons read as "Settings" to screen readers.
 - Still open, found by the screenshots: Woozy Fit on a tablet (840 dp and wider) still uses the bottom pill, not the left sidebar that CLAUDE.md asks for. Not started; needs a decision.
+
+### Last audit items, 6 Dec 2026 (night)
+
+- Woozy Fit has the left glass sidebar at 840 dp and wider (GlassSidebar.kt in the design system, ported from HQ's HqSidebar.kt). Phones keep the pill. Hidden during a running workout. Add sits under the tabs, Settings at the bottom.
+- Sidebar highlight fixed in both apps: rows were measured against their own wrapper, so every row read 0 and the highlight never left the first tab. Checked in the emulator screenshots.
+- Workout: swiping past the last section always asks before finishing; Mark all complete and Mark all supersets show "N sets ticked" with Undo. Not run on a device; no real workout started.
+- Scanner: after logging, returns to the Diary even when opened from + on another tab.
+- Rearrange page: screen readers get "Move to the day before" and "Move to the day after".
+- Fit's wide Home uses the same shortest-column layout as HQ.
+- Icons: Recipe has its own icon; Report and Exercise library no longer share one.
+- HQ and desktop rows that open something show a chevron. Desktop: Settings search has a clear button; Pages rows use the chevron icon instead of ">".
+
+Checked: CI green; desktop in Playwright; emulator screenshots (62 screens, phone and tablet).
+Not checked: anything on a real phone or tablet.
