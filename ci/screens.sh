@@ -13,6 +13,8 @@ adb shell settings put global hide_error_dialogs 1
 adb shell settings put secure show_first_crash_dialog_dev_option 0
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1
 adb shell input keyevent 82; adb shell input keyevent 3; sleep 5
+# Links in the demo data would open Chrome's first-run screen and strand the run there.
+adb shell pm disable-user --user 0 com.android.chrome >/dev/null 2>&1
 adb install -r fit.apk >>out/log.txt 2>&1
 adb install -r hq.apk >>out/log.txt 2>&1
 adb shell pm grant uk.woozy.hq android.permission.POST_NOTIFICATIONS 2>/dev/null || true
@@ -40,7 +42,16 @@ for m in re.finditer(r'<node [^>]*>', xml):
     b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
     if b: nodes.append((t, d, tuple(map(int, b.groups()))))
 # Exact label first, then a label that starts with it (a tab announced as "Health, tab 3 of 5", say).
-hit = next((x for x in nodes if want in (x[0], x[1])), None) or next((x for x in nodes if x[0].startswith(want) or x[1].startswith(want)), None)
+# Among matches, prefer the navigation: the bottom pill on a phone or the left sidebar on a tablet,
+# so a task called "Health" in a list is not tapped instead of the Health tab.
+W = max((x[2][2] for x in nodes), default=1); H = max((x[2][3] for x in nodes), default=1)
+def in_nav(x):
+    x1, y1, x2, y2 = x[2]
+    return y1 > H * 0.82 or x2 < W * 0.16
+exact = [x for x in nodes if want in (x[0], x[1])]
+loose = [x for x in nodes if x[0].startswith(want) or x[1].startswith(want)]
+pool = exact or loose
+hit = next((x for x in pool if in_nav(x)), None) or (pool[0] if pool else None)
 if hit:
     x1, y1, x2, y2 = hit[2]
     print((x1 + x2) // 2, (y1 + y2) // 2)
@@ -56,11 +67,22 @@ PY
 
 scroll_down() { adb shell input swipe $(($W/2)) $(($H*3/4)) $(($W/2)) $(($H/4)) 300; }
 
+# Back out of any sub-page the app reopened on, until a tab label is on screen (at most three backs).
+to_root() {
+  for i in 1 2 3; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    grep -qi "text=\"$1\"\|content-desc=\"$1" /tmp/ui.xml && return 0
+    adb shell input keyevent 4; sleep 2
+  done
+  log "to_root: $1 not seen"
+}
+
 run_fit() {
   local tag=$1
   adb shell am force-stop uk.woozy.fit
   adb shell am start -n uk.woozy.fit/.MainActivity --ez demo true >/dev/null
   sleep 10
+  to_root "Diary"
   shot "fit-$tag-1-today"
   scroll_down; shot "fit-$tag-2-today-lower"
   tap "Diary" && shot "fit-$tag-3-diary"
@@ -84,6 +106,8 @@ run_hq() {
   adb shell am force-stop uk.woozy.hq
   adb shell am start -n uk.woozy.hq/.MainActivity --ez demo true >/dev/null
   sleep 12
+  tap "Not now" >/dev/null 2>&1 || true   # the battery prompt on first open
+  sleep 2
   shot "hq-$tag-1-home"
   scroll_down; shot "hq-$tag-2-home-lower"
   tap "Health" && sleep 2 && shot "hq-$tag-3-health"
