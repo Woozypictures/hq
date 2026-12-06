@@ -98,6 +98,8 @@ run_fit() {
   scroll_down; shot "fit-$tag-4c-train-bottom"
   tap "Progress" && shot "fit-$tag-5-progress"
   scroll_down; shot "fit-$tag-5b-progress-lower"
+  if tap "Measurements"; then sleep 2; shot "fit-$tag-5m-measurements"; adb shell input keyevent 4; sleep 2; fi
+  if tap "Progress photos"; then sleep 2; shot "fit-$tag-5p-photos"; adb shell input keyevent 4; sleep 2; fi
   scroll_down; shot "fit-$tag-5c-progress-bottom"
   tap "Home"
   for i in 1 2 3; do adb shell input swipe $(($W/2)) $(($H/4)) $(($W/2)) $(($H*3/4)) 200; done   # back to the top, where the profile button is
