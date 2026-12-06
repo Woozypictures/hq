@@ -227,3 +227,7 @@ Left for later: "Opens in" cues on cards that open other apps, day labels on the
 
 Checked: CI green for both apps; desktop rendered in Playwright (no script errors, day labels, key and title present).
 Not checked: no phone or tablet test.
+- Found by the emulator screenshots and fixed: HQ's Home on a tablet left a column empty when cards had nothing to show. Cards now go in the shortest column and empty ones take no slot (Masonry.kt).
+- Rest-day lines are plain ("Nothing to lift today"); no emoji around workout or section names. Empty-state pictures in Fit still use emoji on purpose.
+- Both profile buttons read as "Settings" to screen readers.
+- Still open, found by the screenshots: Woozy Fit on a tablet (840 dp and wider) still uses the bottom pill, not the left sidebar that CLAUDE.md asks for. Not started; needs a decision.
