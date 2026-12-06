@@ -93,7 +93,7 @@ run_fit() {
   tap "Progress" && shot "fit-$tag-5-progress"
   scroll_down; shot "fit-$tag-5b-progress-lower"
   scroll_down; shot "fit-$tag-5c-progress-bottom"
-  tap "Today"
+  tap "Home"
   tap "Settings" || tap "M"
   sleep 2; shot "fit-$tag-6a-settings-top"
   scroll_down; shot "fit-$tag-6b-settings-mid"

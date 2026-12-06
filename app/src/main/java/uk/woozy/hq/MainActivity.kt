@@ -702,17 +702,11 @@ class MainActivity : ComponentActivity() {
         if (homeEditing) T("Drag the handle on a card to move it. Scroll as normal. Tap Done when finished.", 12.sp, th.muted)
         FloatingDonePill(homeEditing, th.dark, GlassNavHeight + GlassNavLift) { homeEditing = false }
         if (wide() && !homeEditing && vis.size > 1) {
-            // Tablet or unfolded phone: two columns (three when there is room beside the menu), filled left to right
-            // so the order still reads top down. Rearranging switches back to one column, where dragging makes sense.
+            // Tablet or unfolded phone: two columns (three when there is room beside the menu). Each card goes in the
+            // shortest column, in order, and an empty card takes no slot. Rearranging switches back to one column, where dragging makes sense.
             val n = cardCols().coerceAtMost(vis.size)
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                (0 until n).forEach { col ->
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                        vis.filterIndexed { i, _ -> i % n == col }.forEach { k ->
-                            androidx.compose.runtime.key(k) { Draggable(tab, def, k, vis) { render(k) } }
-                        }
-                    }
-                }
+            Masonry(n, 16.dp, 20.dp, Modifier.fillMaxWidth()) {
+                vis.forEach { k -> androidx.compose.runtime.key(k) { Draggable(tab, def, k, vis) { render(k) } } }
             }
         } else vis.forEach { k ->
             androidx.compose.runtime.key(k) {
