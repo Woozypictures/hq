@@ -3,6 +3,16 @@
 set -u
 mkdir -p out
 log() { echo "== $*" | tee -a out/log.txt; }
+
+# Let the emulator settle first. Last run, a "Pixel Launcher isn't responding" dialog sat over every screen,
+# so the screen reader dump found nothing to tap. Hide system error dialogs and close any that are open.
+adb wait-for-device
+until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 2; done
+sleep 25
+adb shell settings put global hide_error_dialogs 1
+adb shell settings put secure show_first_crash_dialog_dev_option 0
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1
+adb shell input keyevent 82; adb shell input keyevent 3; sleep 5
 adb install -r fit.apk >>out/log.txt 2>&1
 adb install -r hq.apk >>out/log.txt 2>&1
 adb shell pm grant uk.woozy.hq android.permission.POST_NOTIFICATIONS 2>/dev/null || true
@@ -13,28 +23,34 @@ shot() { sleep 2; adb exec-out screencap -p > "out/$1.png"; log "shot $1"; }
 # Taps the first on-screen element whose text (or description) equals $1, ignoring case.
 tap() {
   for attempt in 1 2 3; do
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1
+    adb shell rm -f /sdcard/ui.xml
+    res=$(adb shell uiautomator dump /sdcard/ui.xml 2>&1 | tr -d '\r')
+    case "$res" in *"dumped to"*) ;; *) log "dump failed ($1): $res"; res=$(adb shell uiautomator dump --compressed /sdcard/ui.xml 2>&1 | tr -d '\r'); log "compressed dump: $res";; esac
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1 || : > /tmp/ui.xml
     xy=$(python3 - "$1" <<'PY'
 import re, sys
 want = sys.argv[1].lower()
 xml = open('/tmp/ui.xml', encoding='utf-8', errors='ignore').read()
+nodes = []
 for m in re.finditer(r'<node [^>]*>', xml):
     n = m.group(0)
     t = (re.search(r' text="([^"]*)"', n) or [None, ''])[1].lower()
     d = (re.search(r' content-desc="([^"]*)"', n) or [None, ''])[1].lower()
-    if want in (t, d):
-        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
-        if b:
-            x1, y1, x2, y2 = map(int, b.groups())
-            print((x1 + x2) // 2, (y1 + y2) // 2)
-            break
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+    if b: nodes.append((t, d, tuple(map(int, b.groups()))))
+# Exact label first, then a label that starts with it (a tab announced as "Health, tab 3 of 5", say).
+hit = next((x for x in nodes if want in (x[0], x[1])), None) or next((x for x in nodes if x[0].startswith(want) or x[1].startswith(want)), None)
+if hit:
+    x1, y1, x2, y2 = hit[2]
+    print((x1 + x2) // 2, (y1 + y2) // 2)
 PY
 )
     if [ -n "$xy" ]; then adb shell input tap $xy; log "tap $1 at $xy"; return 0; fi
     sleep 2
   done
-  log "tap $1: not found"
+  log "tap $1: not found; on screen: $(grep -o ' text="[^"]\+"' /tmp/ui.xml | head -12 | tr '\n' ' ')"
+  cp /tmp/ui.xml "out/ui-miss-$(echo "$1" | tr ' ' '_').xml" 2>/dev/null
   return 1
 }
 
@@ -48,11 +64,18 @@ run_fit() {
   shot "fit-$tag-1-today"
   scroll_down; shot "fit-$tag-2-today-lower"
   tap "Diary" && shot "fit-$tag-3-diary"
+  scroll_down; shot "fit-$tag-3b-diary-lower"
   tap "Train" && shot "fit-$tag-4-train"
+  scroll_down; shot "fit-$tag-4b-train-lower"
+  scroll_down; shot "fit-$tag-4c-train-bottom"
   tap "Progress" && shot "fit-$tag-5-progress"
+  scroll_down; shot "fit-$tag-5b-progress-lower"
+  scroll_down; shot "fit-$tag-5c-progress-bottom"
   tap "Today"
   tap "Settings" || tap "M"
-  sleep 2; for i in 1 2 3 4 5; do scroll_down; done; shot "fit-$tag-6-settings-about"
+  sleep 2; shot "fit-$tag-6a-settings-top"
+  scroll_down; shot "fit-$tag-6b-settings-mid"
+  for i in 1 2 3 4; do scroll_down; done; shot "fit-$tag-6-settings-about"
   adb shell input keyevent 4
 }
 
@@ -71,7 +94,18 @@ run_hq() {
     tap "Life" && sleep 2 && shot "hq-$tag-5b-menu-life"
     tap "Close menu" && sleep 2
   fi
-  tap "Settings" && sleep 2
+  tap "Life" && sleep 2 && shot "hq-$tag-7-life"
+  scroll_down; shot "hq-$tag-7b-life-lower"
+  tap "Apartment" && sleep 4 && shot "hq-$tag-7c-apartment"
+  tap "Career" && sleep 2 && shot "hq-$tag-8-career"
+  tap "Create" && sleep 2 && shot "hq-$tag-9-create"
+  tap "Home" && sleep 2
+  tap "Settings" && sleep 2 && shot "hq-$tag-6a-settings-top"
+  tap "Appearance" && sleep 2 && shot "hq-$tag-6b-appearance"
+  scroll_down; shot "hq-$tag-6c-appearance-lower"
+  adb shell input keyevent 4; sleep 2
+  tap "Profile and targets" && sleep 2 && shot "hq-$tag-6d-profile"
+  adb shell input keyevent 4; sleep 2
   for i in 1 2 3 4 5 6; do scroll_down; done; shot "hq-$tag-6-settings-about"
   adb shell input keyevent 4
 }

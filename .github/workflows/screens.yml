@@ -55,6 +55,7 @@ jobs:
           git config user.email hq-bot@users.noreply.github.com
           git checkout --orphan screens-out
           git rm -rf -q . || true
+          git clean -fdxq
           rm -rf fit out hq.apk fit.apk
           cp -r /tmp/s/. .
           git add -A
