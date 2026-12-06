@@ -197,3 +197,19 @@ The picture is no longer chosen in the app. Every refresh `NotionSrc.pageIcon` r
 - The sidebar is now a floating glass pill like the phone's nav, in HQ and on the desktop: as tall as its rows, centred on the left edge, 32 dp corners, and a thin line above Settings. On the desktop the glass also has the grain and top sheen that Modifier.glass draws. Checked: desktop rendered closed and open. Not checked: HQ on a tablet.
 - Reverted the short sidebar: it is full height again in HQ and on the desktop, as Mahesh prefers. The desktop keeps the glass grain and top sheen.
 - Width: content now fills the space beside the sidebar, up to 1600 dp and then centred, in HQ and on the desktop. Before, it stopped at 1280 (760 on sub-pages), which left empty space on the right of a wide screen. On wide screens Notion sub-pages are two columns: the page's own cards and tasks on the left, its pages and notes on the right. Settings is one centred column, 860 wide. Checked: desktop at 1837 px wide. Not checked: HQ on a tablet.
+
+## Design audit fixes, 6 Dec 2026 (packs A to G)
+
+Done in HQ, Woozy Fit and the desktop artifact in one session, from the audit in the DASHBOARD project (claude/design-audit-6-dec.md).
+
+- A. Data safety: Undo on deletes in Fit (food, weigh-ins, routine exercises, water). Repeating foods can be deleted for one day or stopped; a deleted repeat no longer comes back (skip markers, no schema change). The desktop's food delete sends the same op with Undo.
+- B. Honest messages: refresh in both apps says which source failed instead of always "Refreshed". HQ settings save when you finish a field and show "Saved". The + menu workout item opens the preview, never starts a workout.
+- C. House rules: every plain tap in both apps ticks with no ripple (`tickable`); text buttons are pill buttons; nothing below 12 sp (12 px on the desktop) except GlassNav labels; emoji icons and pep lines removed; hard-coded red replaced by the scheme's warn colour.
+- D. Signposting: chevron after section titles that open a page (HQ and desktop); the false drag handle on Fit's plan cards removed; the dead water task now opens the diary.
+- E. Access: selected state on HQ choices and aria-pressed on the desktop; Move up/down for Home order (TalkBack actions in HQ, buttons on the desktop); desktop main landmark, Space and Enter on link rows, Tab kept inside open sheets, names on sidebar icons, visible focus.
+- F. Layout: full width up to 1600, two-column sub-pages, settings at 860.
+- G. Consistency: "Appearance: Match phone / Light / Dark" in Fit; "Data and connections" everywhere; "Woozy Fit" naming; one-off imports folded under Old imports; the component gallery and dBm figure off user screens; "·" separator.
+
+Checked: CI green for each push; diffs read for logic errors; no em-dashes in added lines; desktop rendered in Playwright with mock data (no script errors, Move up/down reorders, chevrons and pressed states present).
+Not checked: nothing was run on a phone or tablet. The emulator screenshot run failed last night and was not re-run.
+Left for later: "Opens in" cues on cards that open other apps, day labels on the steps bars, a muscle map key, Delete/Duplicate shown on sets, the tab name as page title, one shared chip component in HQ, chart content descriptions.
