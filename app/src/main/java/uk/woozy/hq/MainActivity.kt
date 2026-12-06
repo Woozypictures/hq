@@ -143,6 +143,8 @@ class MainActivity : ComponentActivity() {
     /** A quiet on-device read (Health Connect, watch, Woozy Fit) is running: shown as a small pulsing dot in the header. */
     private var syncing by mutableStateOf(false)
     private var toastTick by mutableStateOf(0L)
+    /** What the refresh toast says: the time when everything worked, or which sources failed. */
+    private var toastMsg by mutableStateOf("")
     private var settingsOpen by mutableStateOf(false)
     private var settingsStart by mutableStateOf("")
     private var tokenSaved by mutableStateOf(false)
@@ -302,11 +304,22 @@ class MainActivity : ComponentActivity() {
         if (loading) return
         loading = true
         lifecycleScope.launch {
-            try { snap = Repo.refresh(this@MainActivity, manual) } catch (_: Exception) { }
+            val started = System.currentTimeMillis()
+            val crashed = try { snap = Repo.refresh(this@MainActivity, manual); false } catch (_: Exception) { true }
             cfg = Cfg.get(this@MainActivity)
             loadDiag()
             loading = false
-            if (manual) toastTick = System.currentTimeMillis()
+            if (manual) {
+                // Only claim "refreshed" when it worked; otherwise say which sources didn't.
+                val failed = diag.values.filter { !it.ok && it.lastAttempt >= started }.map { it.name }
+                toastMsg = when {
+                    crashed -> "Refresh didn't finish. Showing saved data."
+                    failed.isEmpty() -> "Refreshed " + Fmt.clock(System.currentTimeMillis())
+                    failed.size == 1 -> failed[0] + " didn't refresh. Showing saved data."
+                    else -> failed.size.toString() + " sources didn't refresh. Showing saved data."
+                }
+                toastTick = System.currentTimeMillis()
+            }
         }
     }
 
@@ -493,9 +506,9 @@ class MainActivity : ComponentActivity() {
         GlassTopFade(backdrop, th.bg, Modifier.align(Alignment.TopCenter))
         GlassBottomFade(th.bg, Modifier.align(Alignment.BottomCenter))
         var showToast by remember { mutableStateOf(false) }
-        LaunchedEffect(toastTick) { if (toastTick > 0) { showToast = true; kotlinx.coroutines.delay(2200); showToast = false } }
+        LaunchedEffect(toastTick) { if (toastTick > 0) { showToast = true; kotlinx.coroutines.delay(if (toastMsg.startsWith("Refreshed")) 2200 else 4000); showToast = false } }
         val gs = remember(th) { glassStyle(th.dark, th.fg, th.muted) }
-        GlassToast("Last refreshed " + Fmt.clock(toastTick), showToast, backdrop, gs, Modifier.align(Alignment.BottomCenter).padding(bottom = navInset + 12.dp))
+        GlassToast(toastMsg, showToast, backdrop, gs, Modifier.align(Alignment.BottomCenter).padding(bottom = navInset + 12.dp))
         if (isWide) GlassSidebar(
             width = sideW, open = sideOpen, onToggle = { toggleSide(!sideOpen) },
             items = TAB_NAMES.mapIndexed { i, n -> GlassItem(n, TAB_ICONS[i]) }, colours = th.tab,

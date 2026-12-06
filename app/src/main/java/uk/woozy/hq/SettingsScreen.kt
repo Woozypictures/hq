@@ -47,6 +47,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.ui.graphics.SolidColor as SC
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.onFocusChanged
+import kotlin.math.roundToInt
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -117,7 +119,7 @@ fun SettingsScreen(
             Modifier.clip(RoundedCornerShape(50))
                 .background(if (on) (if (th.glass) Color(0x55FFFFFF) else th.tab[0]) else if (th.glass) Color(0x1FFFFFFF) else lerp(th.panel, th.fg, 0.07f))
                 .clickable(onClick = click).padding(horizontal = 14.dp, vertical = 8.dp),
-        ) { T(label, 13.sp, if (on && !th.glass) Color.White else th.fg, weight = FontWeight.SemiBold) }
+        ) { T(label, 13.sp, if (on && !th.glass) th.onTab else th.fg, weight = FontWeight.SemiBold) }
     }
 
     /** Few options: a sliding choice, as in Woozy Fit. Many options (date formats, time zones): chips. */
@@ -158,41 +160,96 @@ fun SettingsScreen(
         }
     }
 
-    @Composable fun NumField(title: String, value: Int, unit: String, note: String? = null, save: (Int) -> Unit) {
-        var txt by remember(value) { mutableStateOf(if (value > 0) value.toString() else "") }
+    // Fields save when you finish (Done on the keyboard, or tapping elsewhere), never on each keystroke,
+    // and say "Saved" for a moment so it's clear the change went through.
+    @Composable fun SavedNote(tick: Long, idle: String) {
+        var shown by remember { mutableStateOf(false) }
+        LaunchedEffect(tick) { if (tick > 0) { shown = true; kotlinx.coroutines.delay(1800); shown = false } }
+        T(if (shown) "Saved" else idle, 12.sp, if (shown) th.ok else th.muted)
+    }
+
+    /** A whole number in [unit]. [scale] lets hours be typed for minutes (7.5 hours = 450). */
+    @Composable fun NumField(title: String, value: Int, unit: String, note: String? = null, scale: Int = 1, save: (Int) -> Unit) {
+        fun show(v: Int) = if (v <= 0) "" else if (scale == 1) v.toString() else (v.toDouble() / scale).let { d -> if (d % 1.0 == 0.0) d.toInt().toString() else "%.1f".format(java.util.Locale.UK, d) }
+        var txt by remember(value) { mutableStateOf(show(value)) }
+        var tick by remember { mutableStateOf(0L) }
+        val focus = androidx.compose.ui.platform.LocalFocusManager.current
+        fun commit() {
+            val v = if (scale == 1) txt.toIntOrNull() ?: 0 else ((txt.replace(',', '.').toDoubleOrNull() ?: 0.0) * scale).roundToInt()
+            if (v != value) { save(v); tick = System.currentTimeMillis() }
+        }
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
                 T(title, 16.sp, th.fg, weight = FontWeight.Medium)
-                T(note ?: if (value > 0) "" else "Not set", 12.sp, th.muted)
+                SavedNote(tick, note ?: if (value > 0) "" else "Not set")
             }
             BasicTextField(
-                value = txt, onValueChange = { n -> val d = n.filter { it.isDigit() }.take(6); txt = d; save(d.toIntOrNull() ?: 0) },
-                singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                value = txt,
+                onValueChange = { n -> txt = if (scale == 1) n.filter { it.isDigit() }.take(6) else n.replace(',', '.').filter { it.isDigit() || it == '.' }.take(4) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = if (scale == 1) KeyboardType.Number else KeyboardType.Decimal, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { commit(); focus.clearFocus() }),
                 textStyle = TextStyle(fontFamily = GSans, fontSize = 16.sp, color = th.fg, fontWeight = FontWeight.Medium),
                 cursorBrush = SolidColor(th.fg),
-                modifier = Modifier.width(88.dp).border(1.dp, th.hair, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 8.dp),
+                modifier = Modifier.width(88.dp).onFocusChanged { if (!it.isFocused) commit() }
+                    .border(1.dp, th.hair, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 8.dp),
             )
             T(" $unit", 13.sp, th.muted, Modifier.width(40.dp))
         }
     }
 
+    /** Saves when you finish. A [secret] (the token) has a Save button instead and clears after saving. */
     @Composable fun TextField(title: String, value: String, hint: String, secret: Boolean = false, onSave: (String) -> Unit) {
         var txt by remember(value) { mutableStateOf(value) }
+        var tick by remember { mutableStateOf(0L) }
+        val focus = androidx.compose.ui.platform.LocalFocusManager.current
+        fun commit() { if (!secret && txt.trim() != value) { onSave(txt.trim()); tick = System.currentTimeMillis() } }
         Column(Modifier.padding(vertical = 6.dp)) {
             T(title, 13.sp, th.muted, weight = FontWeight.Medium)
             Spacer(Modifier.height(4.dp))
             BasicTextField(
                 value = txt, onValueChange = { txt = it }, singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { commit(); focus.clearFocus() }),
                 textStyle = TextStyle(fontFamily = GSans, fontSize = 15.sp, color = th.fg),
                 cursorBrush = SolidColor(th.fg),
                 decorationBox = { inner -> Box { if (txt.isEmpty()) T(hint, 15.sp, th.muted); inner() } },
-                modifier = Modifier.fillMaxWidth().border(1.dp, th.hair, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
+                modifier = Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused) commit() }
+                    .border(1.dp, th.hair, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
             )
             Spacer(Modifier.height(6.dp))
-            Chip("Save", false) { onSave(txt); if (secret) txt = "" }
+            if (secret) Chip("Save token", false) { onSave(txt); txt = ""; tick = System.currentTimeMillis() }
+            SavedNote(tick, "")
         }
     }
 
+    /** Birthday: a calendar picker, so the date is always valid. */
+    @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+    @Composable fun DateField(title: String, value: String, onSave: (String) -> Unit) {
+        var open by remember { mutableStateOf(false) }
+        var tick by remember { mutableStateOf(0L) }
+        val d = runCatching { java.time.LocalDate.parse(value) }.getOrNull()
+        Column(Modifier.padding(vertical = 6.dp)) {
+            T(title, 13.sp, th.muted, weight = FontWeight.Medium)
+            Spacer(Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                T(d?.let { Fmt.date(it) } ?: "Not set", 16.sp, th.fg, Modifier.weight(1f), weight = FontWeight.Medium)
+                Chip(if (d == null) "Set" else "Change", false) { open = true }
+            }
+            SavedNote(tick, "")
+        }
+        if (open) {
+            val utc = java.time.ZoneOffset.UTC
+            val state = androidx.compose.material3.rememberDatePickerState(
+                initialSelectedDateMillis = (d ?: java.time.LocalDate.now().minusYears(30)).atStartOfDay(utc).toInstant().toEpochMilli(),
+            )
+            androidx.compose.material3.DatePickerDialog(
+                onDismissRequest = { open = false },
+                confirmButton = { Chip("Save", true) { state.selectedDateMillis?.let { onSave(java.time.Instant.ofEpochMilli(it).atZone(utc).toLocalDate().toString()); tick = System.currentTimeMillis() }; open = false } },
+                dismissButton = { Chip("Cancel", false) { open = false } },
+            ) { androidx.compose.material3.DatePicker(state) }
+        }
+    }
 
     // Like Woozy Fit: a list of rows, each opening its own page. Only the open page draws its content.
     // The list of pages is drawn once at the top (with search); a Section only draws its page when it is open.
@@ -327,7 +384,7 @@ fun SettingsScreen(
                 T("Targets", 13.sp, th.muted, weight = FontWeight.Medium)
                 if (snap.fit != null) T("Calories, protein, carbs, fat and water come from Woozy Fit. Open Woozy Fit > Settings > Targets to change them.", 12.sp, th.muted)
                 NumField("Daily steps", s.stepsTarget, "steps") { onChange(s.copy(stepsTarget = it)) }
-                NumField("Sleep", s.sleepTargetMin / 60, "hours", "Whole hours") { onChange(s.copy(sleepTargetMin = it * 60)) }
+                NumField("Sleep", s.sleepTargetMin, "hours", scale = 60) { onChange(s.copy(sleepTargetMin = it)) }
                 if (snap.fit == null) NumField("Calories", s.caloriesTarget, "kcal") { onChange(s.copy(caloriesTarget = it)) }
                 if (snap.fit == null) NumField("Protein", s.proteinTarget, "g") { onChange(s.copy(proteinTarget = it)) }
                 if (snap.fit == null) NumField("Net carbs", s.carbsTarget, "g") { onChange(s.copy(carbsTarget = it)) }
@@ -425,7 +482,7 @@ fun SettingsScreen(
             Section("connections", "Data and connections") {
                 T(if (tokenSaved) "Notion token saved" else "No Notion token yet", 14.sp, if (tokenSaved) th.ok else th.warn, weight = FontWeight.SemiBold)
                 TextField(if (tokenSaved) "Replace Notion token" else "Notion token", "", "Paste token (ntn_...)", secret = true) { if (it.isNotBlank()) actions.saveToken(it) }
-                TextField("Birthday (for the Life bar)", dob, "YYYY-MM-DD") { actions.saveDob(it) }
+                DateField("Birthday (for the Life bar)", dob) { actions.saveDob(it) }
                 Spacer(Modifier.height(4.dp))
                 Btn("Allow calendar and Health Connect") { actions.allowAccess() }
                 Spacer(Modifier.height(10.dp))
