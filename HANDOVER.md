@@ -213,3 +213,17 @@ Done in HQ, Woozy Fit and the desktop artifact in one session, from the audit in
 Checked: CI green for each push; diffs read for logic errors; no em-dashes in added lines; desktop rendered in Playwright with mock data (no script errors, Move up/down reorders, chevrons and pressed states present).
 Not checked: nothing was run on a phone or tablet. The emulator screenshot run failed last night and was not re-run.
 Left for later: "Opens in" cues on cards that open other apps, day labels on the steps bars, a muscle map key, Delete/Duplicate shown on sets, the tab name as page title, one shared chip component in HQ, chart content descriptions.
+
+### Audit leftovers, 6 Dec 2026 (evening)
+
+- "Opens in" text cues dropped on purpose: Mahesh removed "Open in Notion" style text earlier because it read as AI-written. Chevrons stay icon only.
+- HQ has one chip (`HqChip` in Chip.kt), the same size as Fit's: sub-page chips, event range, weekly span and settings chips all use it.
+- Non-Home tabs show the date on the small line and the tab name as the title (HQ and desktop).
+- Steps bars have day letters (week) or week-start dates (month) and a spoken summary (HQ and desktop).
+- Muscle map has a shading key in all three; the drawing is hidden from screen readers because the lines under it say the same.
+- Heads up items carry an icon as well as colour (HQ and desktop).
+- Fit: Duplicate set and Delete set are in the long-press menu and offered to screen readers, not only on swipe. Fit's charts have spoken summaries.
+- Screenshot workflow: waits for the emulator to settle, hides system error dialogs, logs why a tap misses, and no longer commits build files to screens-out.
+
+Checked: CI green for both apps; desktop rendered in Playwright (no script errors, day labels, key and title present).
+Not checked: no phone or tablet test.

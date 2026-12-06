@@ -581,7 +581,8 @@ class MainActivity : ComponentActivity() {
         val bitmap = remember(snap.updated, avatarTick) { Avatar.load(this@MainActivity) }
         Box(
             Modifier.size(44.dp).clip(CircleShape).background(if (th.glass) Color(0x1FFFFFFF) else lerp(th.panel, th.fg, 0.12f))
-                .tickable { openSettings() },
+                .tickable(onClickLabel = "Open settings") { openSettings() }
+                .semantics { contentDescription = "Settings" },
             contentAlignment = Alignment.Center,
         ) {
             if (bitmap != null) androidx.compose.foundation.Image(bitmap.asImageBitmap(), "Settings", contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.size(44.dp))
