@@ -254,3 +254,8 @@ Not checked: anything on a real phone or tablet.
 ## Rearranging keeps the columns, 6 Dec 2026 (late)
 - On tablet and desktop, rearranging no longer switches to one column. The handle drags a card anywhere; it swaps with the card under its centre and the others glide. Shared GridDrag in Rearrange.kt (HQ and Fit), the same logic in the desktop's glue.js.
 - Checked: CI build, desktop in Playwright (drag across columns, order saved). Not checked on a real phone or tablet.
+
+## Desktop refresh flash, 6 Dec 2026 (late)
+- Bug: on Refresh the desktop drew a copy of the HQ Health page saved in the browser on 5 Dec (old layout and settings), then the live one. The saved copy never updated because a removed health panel made the post-update step throw before saving.
+- Fixed: missing panels are skipped; a refresh no longer redraws from the saved copy; a copy that can't be saved (storage full) removes the old one instead of leaving it.
+- Checked in Playwright with an old copy planted: one layout throughout the refresh, and the saved copy updates. Not checked in your browser.
