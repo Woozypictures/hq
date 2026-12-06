@@ -245,3 +245,8 @@ Not checked: no phone or tablet test.
 
 Checked: CI green; desktop in Playwright; emulator screenshots (62 screens, phone and tablet).
 Not checked: anything on a real phone or tablet.
+
+## Desktop: rearrange cards, 6 Dec 2026 (late)
+- Desktop now matches the app: hold a card for half a second to rearrange that tab (Home, Life, Health, Career, Create). One column, a handle on each card, Done pill; Escape also finishes. Arrow keys on a handle move the card.
+- The order is saved as the same homeOrder / tabOrder settings and sent through the Inbox (cfg.set). HQ adopts it on its next Inbox read (newest change wins). HQ's own changes reach the desktop in the next mirror push. No app change was needed.
+- Checked: Playwright on the desktop build (hold, drag, keys, Done, Escape, hidden cards keep their slots, no console errors). Not checked: the round trip through Notion to a real phone.
