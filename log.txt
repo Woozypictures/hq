@@ -1,0 +1,109 @@
+Performing Streamed Install
+Success
+Performing Streamed Install
+Success
+      uk.woozy.fit.permission.READ_SUMMARY: prot=signature
+      uk.woozy.fit.permission.READ_SUMMARY
+      uk.woozy.fit.permission.READ_SUMMARY: granted=true
+== shot fit-phone-1-today
+== shot fit-phone-2-today-lower
+== tap Diary at 539 2257
+== shot fit-phone-3-diary
+== shot fit-phone-3b-diary-lower
+== tap Train at 347 2257
+== shot fit-phone-4-train
+== shot fit-phone-4b-train-lower
+== shot fit-phone-4c-train-bottom
+== tap Progress at 732 2257
+== shot fit-phone-5-progress
+== shot fit-phone-5b-progress-lower
+== tap Measurements at 285 1338
+== shot fit-phone-5m-measurements
+== tap Progress photos at 721 2311
+== shot fit-phone-5p-photos
+== shot fit-phone-5c-progress-bottom
+== tap Home at 154 2257
+== tap Settings at 980 218
+== shot fit-phone-6a-settings-top
+== shot fit-phone-6b-settings-mid
+== shot fit-phone-6-settings-about
+== tap Not now at 540 2245
+== shot hq-phone-1-home
+== shot hq-phone-2-home-lower
+== tap Health at 540 2257
+== shot hq-phone-3-health
+== shot hq-phone-4-health-lower
+== shot hq-phone-5-health-bottom
+== tap Life at 346 2257
+== shot hq-phone-7-life
+== shot hq-phone-7b-life-lower
+== tap Apartment at 418 359
+== shot hq-phone-7c-apartment
+== tap Career at 732 2257
+== shot hq-phone-8-career
+== tap Create at 926 2257
+== shot hq-phone-9-create
+== tap Home at 154 2257
+== tap Settings at 980 218
+== shot hq-phone-6a-settings-top
+== tap Appearance at 351 729
+== shot hq-phone-6b-appearance
+== shot hq-phone-6c-appearance-lower
+== tap Profile and targets at 414 1150
+== shot hq-phone-6d-profile
+== shot hq-phone-6-settings-about
+== shot fit-tablet-1-today
+== shot fit-tablet-2-today-lower
+== tap Diary at 102 598
+== shot fit-tablet-3-diary
+== shot fit-tablet-3b-diary-lower
+== tap Train at 102 470
+== shot fit-tablet-4-train
+== shot fit-tablet-4b-train-lower
+== shot fit-tablet-4c-train-bottom
+== tap Progress at 102 726
+== shot fit-tablet-5-progress
+== shot fit-tablet-5b-progress-lower
+== tap Measurements at 1780 38
+== shot fit-tablet-5m-measurements
+== tap Progress photos: not found; on screen:  text="View workout"  text="971"  text="  kcal left"  text="Eaten"  text="1,326"  text="Active"  text="-"  text="Target"  text="2,297"  text="Protein"  text="69 g left"  text="Net carbs" 
+== shot fit-tablet-5c-progress-bottom
+== tap Home at 102 342
+== tap Settings at 102 1612
+== shot fit-tablet-6a-settings-top
+== shot fit-tablet-6b-settings-mid
+== shot fit-tablet-6-settings-about
+== tap Not now: not found; on screen:  text="Monday 7 December"  text="Good morning, Mahesh."  text="M"  text="Priority tasks"  text="Do now"  text="Book the CIMA E2 exam"  text="CIMA · due 9 Dec"  text="Send meter readings"  text="Flat · due 7 Dec"  text="Schedule"  text="Edit the Lisbon video"  text="Content" 
+== shot hq-tablet-1-home
+== shot hq-tablet-2-home-lower
+== tap Health at 102 598
+== shot hq-tablet-3-health
+== shot hq-tablet-4-health-lower
+== shot hq-tablet-5-health-bottom
+== tap Open menu at 102 206
+== shot hq-tablet-5a-menu-open
+== tap Life at 104 470
+== shot hq-tablet-5b-menu-life
+== tap Close menu at 104 206
+== tap Life at 102 470
+== shot hq-tablet-7-life
+== shot hq-tablet-7b-life-lower
+== tap Apartment at 523 351
+== shot hq-tablet-7c-apartment
+== tap Career at 102 726
+== shot hq-tablet-8-career
+== tap Create at 102 854
+== shot hq-tablet-9-create
+== tap Home at 102 342
+== tap Settings at 102 1612
+== shot hq-tablet-6a-settings-top
+== tap Appearance at 852 586
+== shot hq-tablet-6b-appearance
+== shot hq-tablet-6c-appearance-lower
+== tap Profile and targets at 903 756
+== shot hq-tablet-6d-profile
+== shot hq-tablet-6-settings-about
+== shot fit-tablet-dark-today
+== shot hq-tablet-dark-home
+== shot hq-tablet-portrait-home
+== shot fit-tablet-portrait-today
