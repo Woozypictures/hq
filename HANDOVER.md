@@ -284,3 +284,13 @@ Not checked: anything on a real phone or tablet.
 - Fit now sends every nutrient per diary entry to the desktop (was macros only).
 - Checked: Fit CI green; desktop JS syntax; Playwright on mock data for folding, row selection, clicking off, closing Log food from outside, USDA and UK product search.
 - Not checked: on a phone. The first open after updating Fit loads about 93,000 foods in the background, which may take a little while before they show in search.
+
+## 7 Dec 2026 (night): food sources, Food page polish
+- New food lists: Canadian Nutrient File 2015 (5,689), NEVO 2025/9.0 (2,328), AFCD Release 3 (1,588), and 19,532 USDA branded foods from brands also sold in the UK. Sources credited in app/src/main/assets/licenses/FOOD-DATA-SOURCES.txt and tools/fooddb/README.md. NCCDB, Cronometer's CFCD and Nutritionix are paid or private; IFCDB has no public download.
+- Desktop Add food: Cronometer layout (search, All / Yours / Common foods / Brands, one table, picked food panel). Saved meals show under Yours.
+- Desktop diary: no row buttons; click, Ctrl/Cmd click and Shift click select; right-click menu: view or edit, repeat every day, copy to today, copy, paste, create recipe, create meal, delete (Delete key too).
+- Fit ops added: food.repeat, recipe.create, meal.save (meals kept in meta saved_meals and exported as nutrition.meals). Your foods now export full nutrients.
+- Desktop renders now patch the page in place (setHTML in hq.js) instead of redrawing, so rings and cards do not replay on every click.
+- Title shows the page (Overview, Fitness...) when the menu is open, in HQ and the desktop.
+- Checked: Fit and HQ CI green; desktop JS syntax; Playwright on mock data for selection, menu actions, meal save and pick, edit dialog, delete, search across the new lists.
+- Not checked: on a phone or tablet. Saved meals can only be made and used on the desktop so far; the phone does not show them yet.
