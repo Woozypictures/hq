@@ -270,3 +270,10 @@ Not checked: anything on a real phone or tablet.
 - Vitamins and minerals: Fit already had about 40 nutrients from CoFID. New seed part `micro_rni` adds UK RNIs for men 19-50 (British Nutrition Foundation table), fibre 30 g, sodium 2,400 mg max, saturated fat 30 g max, only where no target exists. DeskSync exports `nutrition.totals` (all nutrients per day, 14 days), `nutrition.microTargets`, and `body.measures`; new ops `measure.add`, `measure.delete`.
 - Desktop: Body > Measurements (add, recent, delete), Food > Vitamins and minerals.
 - Checked: CI green for both; desktop in Playwright with sample data; emulator screenshots of the new Fit screens (see screens-out). Not checked on a real phone: camera capture, the sync ping between the apps, photo size limits.
+
+## 7 Dec 2026: plan cards (items 1 to 9 from the reels)
+- New in HQ (phone and tablet) and the desktop: Today's one thing, This week board (priorities, day themes, workouts, events, tasks due, dinner), Improving or slipping (last 3 months against the 3 before), Money day checklist, Year plan with goals, How your posts are doing, Trending in your niche with Save as idea, pipeline stage counts. Settings > Plans edits all of it; it syncs through cfg.plan.
+- New in Fit: Dinners this week on the Food diary, with one-tap Log for recipes. HQ and the desktop read it through the "plan" export; the desktop writes dinner.set and dinner.log through the Inbox.
+- Scheduled tasks updated: Metricool now writes posts, consistency, best_day, top_fix and monthly; the morning task writes one_thing and trending and files saved ideas into Notion Ideas with Status Idea.
+- Checked: Fit and HQ CI builds green; desktop JS syntax; desktop cards, checklist tick, dinner edit and Settings > Plans in Playwright against mock data (light theme); no em-dashes in the built page.
+- Not checked: nothing on a real device or the emulator for this batch; the new feed keys stay empty until the 06:14 and 06:43 runs on 8 Dec.
