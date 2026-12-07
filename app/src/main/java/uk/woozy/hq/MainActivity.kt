@@ -512,7 +512,7 @@ class MainActivity : ComponentActivity() {
                 // Quick but not abrupt: a short crossfade between tabs.
                 androidx.compose.animation.Crossfade(targetState = tab, animationSpec = androidx.compose.animation.core.tween(150), label = "tab") { t ->
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                        Header(s, t)
+                        Header(s, t, if (isWide && sideOpen) sub.ifEmpty { "Overview" } else null)
                         val pg = when (t) { 1 -> Links.LIFE_PAGES; 2 -> Links.HEALTH_PAGES; 3 -> Links.CAREER_PAGES; 4 -> Links.CREATE_PAGES; else -> emptyList() }
                         // With the tablet menu open the sub-pages live in it, so the chips step aside.
                         if (pg.isNotEmpty() && !(isWide && sideOpen)) SubNav(th.tab[t], pg, sub) { sub = it }
@@ -552,7 +552,7 @@ class MainActivity : ComponentActivity() {
 
     /** Same header as Woozy Fit's Home: weekday, big date, then the greeting (Home only) with a one-line note under it. */
     @Composable
-    private fun Header(s: Snapshot, tab: Int) {
+    private fun Header(s: Snapshot, tab: Int, page: String? = null) {
         val th = LocalTh.current
         val now = LocalDate.now(Cfg.zone)
         val hour = java.time.LocalTime.now(Cfg.zone).hour
@@ -569,9 +569,10 @@ class MainActivity : ComponentActivity() {
                     }
                     T("$greet, ${Store.name(this@MainActivity).trim().substringBefore(' ')}.", if (th.flat) 28.sp else 24.sp, th.fg, weight = FontWeight.Bold, maxLines = 2, tracking = if (th.flat) (-0.6).sp else TextUnit.Unspecified)
                 } else {
-                    // Other tabs: the date on the small line and the tab's name as the title, so you always know where you are.
+                    // Other tabs: the date on the small line, then the page's name. With the tablet menu open the tab's name is
+                    // already in it, so the title is the page (Overview, Fitness, Food...); with the chips instead, the tab.
                     T(now.format(DateTimeFormatter.ofPattern("EEEE d MMMM", UK)), 13.sp, th.muted, weight = FontWeight.Medium, caps = true)
-                    T(TAB_NAMES.getOrElse(tab) { "" }, if (th.flat) 40.sp else 32.sp, th.fg, weight = FontWeight.Bold, caps = true, tracking = if (th.flat) (-1).sp else TextUnit.Unspecified)
+                    T(page ?: TAB_NAMES.getOrElse(tab) { "" }, if (th.flat) 40.sp else 32.sp, th.fg, weight = FontWeight.Bold, caps = true, tracking = if (th.flat) (-1).sp else TextUnit.Unspecified)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
