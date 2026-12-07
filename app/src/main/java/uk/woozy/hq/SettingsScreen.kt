@@ -510,7 +510,7 @@ fun SettingsScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Box(Modifier.weight(1f)) { TextField("Start", g.optString("start"), "0") { v -> setG("start", v.toDoubleOrNull() ?: 0.0) } }
                             Box(Modifier.weight(1f)) { TextField("Target", g.optString("target"), "0") { v -> setG("target", v.toDoubleOrNull() ?: 0.0) } }
-                            Box(Modifier.weight(1f)) { TextField("Unit", g.optString("unit"), "kg") { setG("unit", it) } }
+                            Box(Modifier.weight(1f)) { TextField("Unit", g.optString("unit"), "Optional") { setG("unit", it) } }
                         }
                         Opts("Current value", listOf("" to "Type it", "weight" to "Weight", "instagram" to "Instagram", "youtube" to "YouTube"), g.optString("auto"), { setG("auto", it) })
                         if (g.optString("auto").isEmpty()) TextField("Current", g.optString("current"), "0") { v -> setG("current", v.toDoubleOrNull() ?: 0.0) }

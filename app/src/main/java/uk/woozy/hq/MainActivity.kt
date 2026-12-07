@@ -1337,9 +1337,12 @@ class MainActivity : ComponentActivity() {
         Section("Video pipeline", "Notion", { open(Links.CREATE_PAGES.first().second) }) {
             // Stage counts first, so a video stuck in one stage stands out.
             val stages = listOf("Research/Planning" to "Planning", "Scripting" to "Scripting", "Filming" to "Filming", "Editing" to "Editing")
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                stages.forEach { (k, n) -> Tile(n, prog.count { it.optString("status").equals(k, true) || (k.startsWith("Research") && it.optString("status").startsWith("Research", true)) }.toString(), null, tc, Modifier.weight(1f)) }
-                Tile("Queued", queue.size.toString(), null, tc, Modifier.weight(1f))
+            val counts = stages.map { (k, n) -> n to prog.count { it.optString("status").equals(k, true) || (k.startsWith("Research") && it.optString("status").startsWith("Research", true)) } } + ("Queued" to queue.size)
+            counts.chunked(3).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { (n, v) -> Tile(n, v.toString(), null, tc, Modifier.weight(1f)) }
+                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                }
             }
             if (prog.isNotEmpty()) Panel {
                 prog.forEach { o -> Line(o.optString("title"), o.optString("status") + (o.optString("publish").takeIf { it.isNotEmpty() && it != "null" }?.let { " \u00B7 publish ${fd(it)}" } ?: "")) }
@@ -2102,7 +2105,7 @@ class MainActivity : ComponentActivity() {
                         }
                         // A full bar is twice your typical post; the halfway point is typical.
                         Segments(if (ty > 0) (v / (2 * ty)).toFloat().coerceIn(0f, 1f) else 0f, tc, 6.dp)
-                        T(listOfNotNull(o.optString("network").replaceFirstChar { it.uppercase() }, fd(o.optString("date")).takeIf { o.optString("date").isNotBlank() }, nf.format(v.toLong()) + " views").joinToString(" · "), 12.sp, th.muted)
+                        T(listOfNotNull(mapOf("youtube" to "YouTube", "instagram" to "Instagram", "tiktok" to "TikTok")[o.optString("network").lowercase()] ?: o.optString("network"), fd(o.optString("date")).takeIf { o.optString("date").isNotBlank() }, nf.format(v.toLong()) + " views").joinToString(" · "), 12.sp, th.muted)
                     }
                 }
                 T("Typical is your median post on that platform over the last 90 days.", 12.sp, th.muted, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
