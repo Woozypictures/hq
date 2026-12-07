@@ -68,7 +68,7 @@ data class HealthHistory(val at: Long, val days: List<DayStat>, val weights: Lis
 }
 
 object HealthExtraSrc {
-    private suspend fun client(c: Context): Pair<HealthConnectClient, Set<String>> {
+    internal suspend fun client(c: Context): Pair<HealthConnectClient, Set<String>> {
         if (!HealthSrc.available(c)) throw IllegalStateException("Health Connect not available")
         val hc = HealthConnectClient.getOrCreate(c)
         val g = hc.permissionController.getGrantedPermissions()
@@ -76,7 +76,7 @@ object HealthExtraSrc {
         return hc to g
     }
 
-    private fun has(g: Set<String>, k: KClass<out Record>) = HealthPermission.getReadPermission(k) in g
+    internal fun has(g: Set<String>, k: KClass<out Record>) = HealthPermission.getReadPermission(k) in g
 
     suspend fun readExtra(c: Context): HealthExtra {
         val (hc, g) = client(c)

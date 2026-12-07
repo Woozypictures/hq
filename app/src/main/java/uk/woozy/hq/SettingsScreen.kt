@@ -1,5 +1,7 @@
 package uk.woozy.hq
 
+import org.json.JSONObject
+import org.json.JSONArray
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Link
@@ -8,6 +10,7 @@ import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.Icons
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -492,6 +495,71 @@ fun SettingsScreen(
             }
 
 
+            Section("planning", "Plans") {
+                val plan = PlanCfg.of(s)
+                fun ed(f: (JSONObject) -> Unit) = onChange(PlanCfg.edit(s) { f(it) })
+                val year = plan.optJSONObject("year") ?: JSONObject()
+                T("YEAR PLAN", 12.sp, th.muted, weight = FontWeight.SemiBold, tracking = 1.sp)
+                TextField("Theme for the year", year.optString("theme"), "For example: fewer, better videos") { v -> ed { it.optJSONObject("year")?.put("theme", v) ?: it.put("year", JSONObject().put("theme", v).put("goals", JSONArray())) } }
+                val goals = year.optJSONArray("goals") ?: JSONArray()
+                for (i in 0 until goals.length()) {
+                    val g = goals.optJSONObject(i) ?: continue
+                    fun setG(k: String, v: Any) = ed { o -> o.optJSONObject("year")?.optJSONArray("goals")?.optJSONObject(i)?.put(k, v) }
+                    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp).border(1.dp, th.hair, RoundedCornerShape(14.dp)).padding(12.dp)) {
+                        TextField("Goal", g.optString("name"), "For example: Weight") { setG("name", it) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Box(Modifier.weight(1f)) { TextField("Start", g.optString("start"), "0") { v -> setG("start", v.toDoubleOrNull() ?: 0.0) } }
+                            Box(Modifier.weight(1f)) { TextField("Target", g.optString("target"), "0") { v -> setG("target", v.toDoubleOrNull() ?: 0.0) } }
+                            Box(Modifier.weight(1f)) { TextField("Unit", g.optString("unit"), "kg") { setG("unit", it) } }
+                        }
+                        Opts("Current value", listOf("" to "Type it", "weight" to "Weight", "instagram" to "Instagram", "youtube" to "YouTube"), g.optString("auto"), { setG("auto", it) })
+                        if (g.optString("auto").isEmpty()) TextField("Current", g.optString("current"), "0") { v -> setG("current", v.toDoubleOrNull() ?: 0.0) }
+                        Chip("Remove goal", false) { ed { o -> o.optJSONObject("year")?.optJSONArray("goals")?.remove(i) } }
+                    }
+                }
+                Chip("Add goal", false) { ed { o ->
+                    val y = o.optJSONObject("year") ?: JSONObject().also { o.put("year", it) }
+                    (y.optJSONArray("goals") ?: JSONArray().also { y.put("goals", it) }).put(JSONObject().put("name", "").put("start", 0).put("target", 0).put("unit", "").put("auto", ""))
+                } }
+
+                Spacer(Modifier.height(12.dp))
+                T("MONEY DAY CHECKLIST", 12.sp, th.muted, weight = FontWeight.SemiBold, tracking = 1.sp)
+                val cl = plan.optJSONObject("checklist") ?: JSONObject()
+                NumField("Money day", cl.optInt("day", 1), "of month") { v -> ed { o -> (o.optJSONObject("checklist") ?: JSONObject().also { o.put("checklist", it) }).put("day", v.coerceIn(1, 28)) } }
+                val items = cl.optJSONArray("items") ?: JSONArray()
+                for (i in 0 until items.length()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) { TextField("Item ${i + 1}", items.optString(i), "") { v -> ed { o -> o.optJSONObject("checklist")?.optJSONArray("items")?.put(i, v) } } }
+                        Icon(Icons.Rounded.Close, contentDescription = "Remove item ${i + 1}", tint = th.muted, modifier = Modifier.size(44.dp).clip(CircleShape).tickable { ed { o -> o.optJSONObject("checklist")?.optJSONArray("items")?.remove(i) } }.padding(10.dp))
+                    }
+                }
+                Chip("Add item", false) { ed { o -> val c = o.optJSONObject("checklist") ?: JSONObject().also { o.put("checklist", it) }; (c.optJSONArray("items") ?: JSONArray().also { c.put("items", it) }).put("New item") } }
+
+                Spacer(Modifier.height(12.dp))
+                T("DAY THEMES FOR THIS WEEK", 12.sp, th.muted, weight = FontWeight.SemiBold, tracking = 1.sp)
+                val days = plan.optJSONObject("days") ?: JSONObject()
+                listOf("MON" to "Monday", "TUE" to "Tuesday", "WED" to "Wednesday", "THU" to "Thursday", "FRI" to "Friday", "SAT" to "Saturday", "SUN" to "Sunday").forEach { (k, n) ->
+                    TextField(n, days.optString(k), "For example: Office day") { v -> ed { o -> (o.optJSONObject("days") ?: JSONObject().also { o.put("days", it) }).put(k, v) } }
+                }
+
+                Spacer(Modifier.height(12.dp))
+                T("TRENDING", 12.sp, th.muted, weight = FontWeight.SemiBold, tracking = 1.sp)
+                val tags = plan.optJSONArray("hashtags") ?: JSONArray()
+                TextField("Hashtags to track", (0 until tags.length()).joinToString(", ") { tags.optString(it) }, "travelphotography, videoediting") { v ->
+                    ed { o -> o.put("hashtags", JSONArray(v.split(',', ' ').map { it.trim().removePrefix("#") }.filter { it.isNotEmpty() }.distinct().take(12))) }
+                }
+                val ideas = plan.optJSONArray("ideas") ?: JSONArray()
+                if (ideas.length() > 0) {
+                    T("Saved ideas. The morning task files these in your Notion Ideas list.", 13.sp, th.muted, Modifier.padding(top = 8.dp))
+                    for (i in 0 until ideas.length()) {
+                        val o = ideas.optJSONObject(i) ?: continue
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            T(o.optString("t"), 15.sp, th.fg, Modifier.weight(1f))
+                            Icon(Icons.Rounded.Close, contentDescription = "Remove idea", tint = th.muted, modifier = Modifier.size(44.dp).clip(CircleShape).tickable { ed { p -> p.optJSONArray("ideas")?.remove(i) } }.padding(10.dp))
+                        }
+                    }
+                }
+            }
             Section("connections", "Data and connections") {
                 T(if (tokenSaved) "Notion token saved" else "No Notion token yet", 14.sp, if (tokenSaved) th.ok else th.warn, weight = FontWeight.SemiBold)
                 TextField(if (tokenSaved) "Replace Notion token" else "Notion token", "", "Paste token (ntn_...)", secret = true) { if (it.isNotBlank()) actions.saveToken(it) }
@@ -580,6 +648,7 @@ val SETTING_PAGES = listOf(
     SettingPage("Your app", "general", Icons.Rounded.Palette, "Appearance", "Light or dark, colours, units, date and time", "display theme dark light colour color scheme units temperature celsius fahrenheit weight kg lb stone distance currency date format time 24 hour week starts timezone"),
     SettingPage("Your app", "notifications", Icons.Rounded.Notifications, "Notifications", "Overdue tasks, countdowns, problems", "notify alerts overdue tasks countdowns failed refresh sources"),
     SettingPage("Home and extras", "dashboard", Icons.Rounded.SwapVert, "Home", "Which cards show on Home, and their order", "home cards order rearrange hide show wide steps sleep heart rate glance reset preview"),
+    SettingPage("Home and extras", "planning", Icons.Rounded.Flag, "Plans", "Year goals, money day, day themes, hashtags", "plan plans year goals theme money day checklist monthly bills savings week day themes hashtags trending ideas"),
     SettingPage("You and targets", "profile", Icons.Rounded.Person, "Profile and targets", "Name, picture, steps, sleep, health cards", "name picture avatar steps sleep calories protein carbs fat fibre water weigh-ins health cards targets goals"),
     SettingPage("Data and help", "connections", Icons.Rounded.Link, "Data and connections", "Notion token, birthday, refresh", "notion token birthday dob life bar calendar health connect permissions refresh background interval launch errors"),
     SettingPage("Data and help", "advanced", Icons.Rounded.Info, "About and advanced", "Version, sources, export, licence", "about version sources errors export import preferences clipboard cache github releases licence font socials"),
@@ -604,7 +673,7 @@ internal fun SettingRow(icon: ImageVector, title: String, caption: String, onCli
     }
 }
 
-val PAGE_TITLES = mapOf("general" to "Appearance", "profile" to "Profile and targets", "dashboard" to "Home", "connections" to "Data and connections", "notifications" to "Notifications", "advanced" to "About and advanced")
+val PAGE_TITLES = mapOf("planning" to "Plans", "general" to "Appearance", "profile" to "Profile and targets", "dashboard" to "Home", "connections" to "Data and connections", "notifications" to "Notifications", "advanced" to "About and advanced")
 
 /** Woozypictures socials, shown in About in every app. */
 val SOCIALS = listOf(

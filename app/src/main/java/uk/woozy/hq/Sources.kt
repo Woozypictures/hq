@@ -578,6 +578,7 @@ object Repo {
             val extra = async { runCatching { HealthExtraSrc.readExtra(c) } }
             val sportR = async { runCatching { HealthExtraSrc.readSport(c) } }
             val fitR = async { runCatching { FitSrc.read(c) } }
+            val planR = async { runCatching { PlanSrc.read(c) } }
             val stale = manual || System.currentTimeMillis() - (old.history?.at ?: 0) > 3 * 3_600_000L
             val history = async {
                 if (stale) runCatching { HealthExtraSrc.readHistory(c) }.map { h -> FitSrc.overlayHistory(h, runCatching { FitSrc.readHistory(c) }.getOrNull()) } else null
@@ -601,6 +602,7 @@ object Repo {
                 sport = if (hr.isSuccess) (track("Workouts and recovery", sportR.await(), old.sport) ?: old.sport) else old.sport,
                 fit = fit,
                 history = if (hist == null) old.history else track("Health history", hist, old.history),
+                plan = planR.await().getOrNull() ?: old.plan,
                 errors = errors.toList(),
             )
             // If the on-device refresh saved newer health/Fit readings while Notion was slow, keep those.

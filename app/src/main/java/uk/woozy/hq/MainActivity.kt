@@ -34,6 +34,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.IntrinsicSize
+import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Warning
@@ -845,6 +850,10 @@ class MainActivity : ComponentActivity() {
         }) { key ->
             when (key) {
                 "tasks" -> Section("Priority tasks", "All tasks", { open(Links.TASKS) }) { TasksPanel(s, s.tasks?.take(6), "Nothing to do. Nice.", "lane") }
+                "one" -> OneThingCard(s)
+                "week" -> WeekCard(s)
+                "slipping" -> SlippingCard(s)
+                "checklist" -> ChecklistCard()
                 "vitals" -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     small.forEach { k ->
                         when (k) {
@@ -877,8 +886,9 @@ class MainActivity : ComponentActivity() {
     private fun LifeTab(s: Snapshot, sub: String) {
         val tc = LocalTh.current.tab[1]
         if (sub.isNotEmpty()) { Links.LIFE_PAGES.firstOrNull { it.first == sub }?.let { SubPageView(tc, it.first, it.second, s) }; return }
-        Rearrange("life", listOf("progress", "flat", "money", "inspired", "prod", "admin")) { k ->
+        Rearrange("life", listOf("progress", "checklist", "flat", "money", "inspired", "prod", "admin")) { k ->
             when (k) {
+                "checklist" -> ChecklistCard()
                 "money" -> MoneyCard(s, tc)
                 "inspired" -> InspiredCard(s)
                 "prod" -> ProdCard(s)
@@ -924,8 +934,9 @@ class MainActivity : ComponentActivity() {
     private fun CareerTab(s: Snapshot, sub: String) {
         val tc = LocalTh.current.tab[3]
         if (sub.isNotEmpty()) { Links.CAREER_PAGES.firstOrNull { it.first == sub }?.let { SubPageView(tc, it.first, it.second, s) }; return }
-        Rearrange("career", listOf("cima", "exams", "study")) { k ->
+        Rearrange("career", listOf("year", "cima", "exams", "study")) { k ->
             when (k) {
+                "year" -> YearCard(s)
                 "exams" -> ExamsCard(s, tc)
                 "cima" -> Section("CIMA") {
                     val cima = s.countdowns?.filter { it.name.contains("CIMA", true) || it.name.contains("E2", true) }
@@ -959,8 +970,10 @@ class MainActivity : ComponentActivity() {
         val ig = f?.optJSONObject("instagram")
         val ytHandle = yt?.optString("handle")?.takeIf { it.isNotEmpty() } ?: "@woozypictures"
         val igHandle = ig?.optString("handle")?.takeIf { it.isNotEmpty() } ?: "woozypictures"
-        Rearrange("create", listOf("youtube", "instagram", "stats", "pipeline", "content")) { k ->
+        Rearrange("create", listOf("youtube", "instagram", "perf", "stats", "trending", "pipeline", "content")) { k ->
             when (k) {
+                "perf" -> PerformanceCard(s, tc)
+                "trending" -> TrendingCard(s, tc)
                 "stats" -> StatsCard(s, tc)
                 "pipeline" -> PipelineCard(s, tc)
                 "youtube" -> Section("YouTube") {
@@ -1322,6 +1335,12 @@ class MainActivity : ComponentActivity() {
         val queue = c.optJSONArray("queue").objs()
         if (prog.isEmpty() && queue.isEmpty()) return
         Section("Video pipeline", "Notion", { open(Links.CREATE_PAGES.first().second) }) {
+            // Stage counts first, so a video stuck in one stage stands out.
+            val stages = listOf("Research/Planning" to "Planning", "Scripting" to "Scripting", "Filming" to "Filming", "Editing" to "Editing")
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                stages.forEach { (k, n) -> Tile(n, prog.count { it.optString("status").equals(k, true) || (k.startsWith("Research") && it.optString("status").startsWith("Research", true)) }.toString(), null, tc, Modifier.weight(1f)) }
+                Tile("Queued", queue.size.toString(), null, tc, Modifier.weight(1f))
+            }
             if (prog.isNotEmpty()) Panel {
                 prog.forEach { o -> Line(o.optString("title"), o.optString("status") + (o.optString("publish").takeIf { it.isNotEmpty() && it != "null" }?.let { " \u00B7 publish ${fd(it)}" } ?: "")) }
             }
@@ -1850,6 +1869,284 @@ class MainActivity : ComponentActivity() {
                 }
                 T(if (f.bills == 0) "No bills logged for $month yet. Add them in Flat Expenses." else "${f.bills} bill${if (f.bills == 1) "" else "s"} logged for $month. Lodger share of bills budget ${gbp(f.lodgerBudget)}.",
                     12.sp, th.muted)
+            }
+        }
+    }
+
+
+    // ---------- planning (adapted from the creator dashboards) ----------
+
+    /** Today's one thing: the morning task's pick (feed.one_thing), else the top Do now task. */
+    @Composable
+    private fun OneThingCard(s: Snapshot) {
+        val th = LocalTh.current
+        val today = LocalDate.now(Cfg.zone).toString()
+        val o = s.feed?.optJSONObject("one_thing")?.takeIf { it.optString("date", today) == today && it.optString("text").isNotBlank() }
+        val top = s.tasks?.firstOrNull { it.lane == "Do now" } ?: s.tasks?.firstOrNull()
+        val text = o?.optString("text") ?: top?.title ?: return
+        val why = o?.optString("why")?.takeIf { it.isNotBlank() } ?: if (o == null) "Everything else can wait until this is done." else null
+        val url = o?.optString("url")?.takeIf { it.startsWith("http") } ?: if (o == null) top?.url else null
+        val tc = th.tab[0]
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(if (th.glass) Color(0x26FFFFFF) else tc)
+                .then(if (url != null) Modifier.tickable(onClickLabel = "Open") { open(url) } else Modifier).padding(20.dp)
+                .semantics(mergeDescendants = true) {},
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            val on = if (th.glass) th.fg else th.onTab
+            T("Today's one thing", 13.sp, on.copy(alpha = 0.8f), weight = FontWeight.SemiBold)
+            T(text, 22.sp, on, weight = FontWeight.Bold, tracking = (-0.3).sp, maxLines = 3)
+            if (why != null) T(why, 14.sp, on.copy(alpha = 0.85f), maxLines = 3)
+        }
+    }
+
+    /** This week: a priorities column and one card per day (theme, workout, dinner, events, tasks due). */
+    @OptIn(ExperimentalLayoutApi::class)
+    @Composable
+    private fun WeekCard(s: Snapshot) {
+        val th = LocalTh.current
+        val today = LocalDate.now(Cfg.zone)
+        val monday = today.with(java.time.DayOfWeek.MONDAY)
+        val fit = s.plan?.optJSONObject("fit")
+        val work = fit?.optJSONObject("workouts")
+        val dinners = fit?.optJSONObject("dinners")
+        val routine = setOf("morning routine", "breakfast", "lunch", "gym", "dinner", "social time", "next day preparation", "unwind time", "bed time")
+        val tasks = s.tasks.orEmpty()
+        val prios = tasks.filter { it.lane == "Do now" && it.due.isEmpty() }.take(4).ifEmpty { tasks.filter { it.lane == "Do now" }.take(4) }
+        val dayFmt = java.time.format.DateTimeFormatter.ofPattern("EEEE", UK)
+        @Composable fun cell(title: String, sub: String?, highlight: Boolean, mod: Modifier, body: @Composable ColumnScope.() -> Unit) {
+            Column(mod.card(18.dp, if (highlight) th.tab[0] else null).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    T(title, 15.sp, th.fg, Modifier.weight(1f), weight = FontWeight.SemiBold)
+                    if (sub != null) T(sub, 12.sp, th.muted)
+                }
+                body()
+            }
+        }
+        @Composable fun item(text: String, muted: Boolean = false, onClick: (() -> Unit)? = null) {
+            T(text, 13.sp, if (muted) th.muted else th.fg, Modifier.fillMaxWidth().then(if (onClick != null) Modifier.tickable(onClick = onClick) else Modifier).padding(vertical = 2.dp), maxLines = 2)
+        }
+        @Composable fun day(d: LocalDate, mod: Modifier) {
+            val k = d.toString()
+            val theme = PlanCfg.dayTheme(cfg, d)
+            val wos = work?.optJSONArray(k)?.let { a -> (0 until a.length()).mapNotNull { a.optJSONArray(it) } }.orEmpty()
+            val dinner = dinners?.optJSONObject(k)?.optString("n")
+            val evs = s.events.orEmpty().filter { e -> java.time.Instant.ofEpochMilli(e.start).atZone(Cfg.zone).toLocalDate() == d && e.title.trim().lowercase() !in routine }
+            val due = tasks.filter { it.due.take(10) == k }
+            cell(d.format(dayFmt), Fmt.dayMonth(d), d == today, mod) {
+                if (theme.isNotBlank()) T(theme, 12.sp, th.muted, weight = FontWeight.SemiBold, caps = true)
+                wos.forEach { w -> item((if (w.optString(1) == "done") "✓ " else "") + w.optString(0), w.optString(1) == "done") { openFit() } }
+                evs.take(3).forEach { e -> item((if (e.allDay) "" else Fmt.time(java.time.Instant.ofEpochMilli(e.start).atZone(Cfg.zone)) + " ") + e.title) }
+                due.take(4).forEach { t -> item(t.title) { open(t.url) } }
+                if (!dinner.isNullOrBlank()) item("Dinner: $dinner", true) { openFit() }
+                if (theme.isBlank() && wos.isEmpty() && evs.isEmpty() && due.isEmpty() && dinner.isNullOrBlank()) T("Free", 13.sp, th.muted)
+            }
+        }
+        Section("This week", null, { open(Links.TASKS) }) {
+            if (wide()) {
+                val cols = 4
+                // Cell -1 is Priorities, 0 to 6 are Monday to Sunday.
+                (-1..6).toList().chunked(cols).forEach { row ->
+                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        row.forEach { i ->
+                            val m = Modifier.weight(1f).fillMaxHeight()
+                            if (i < 0) cell("Priorities", "this week", false, m) {
+                                if (prios.isEmpty()) T("Nothing in Do now", 13.sp, th.muted)
+                                prios.forEach { t -> item(t.title) { open(t.url) } }
+                            } else day(monday.plusDays(i.toLong()), m)
+                        }
+                        repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            } else {
+                if (prios.isNotEmpty()) cell("Priorities", "this week", false, Modifier.fillMaxWidth()) { prios.forEach { t -> item(t.title) { open(t.url) } } }
+                // Phone: today and the days left this week.
+                (0L..6L).map { monday.plusDays(it) }.filter { !it.isBefore(today) }.forEach { d -> day(d, Modifier.fillMaxWidth()) }
+            }
+        }
+    }
+
+    /** Improving or slipping: the last 3 whole months against the 3 before. */
+    @Composable
+    private fun SlippingCard(s: Snapshot) {
+        val th = LocalTh.current
+        val rows = Trends.of(s.plan, s.feed)
+        Section("Improving or slipping") {
+            Panel {
+                if (rows.isEmpty()) Muted("Needs about four months of history in Woozy Fit and Health Connect. It fills in by itself.")
+                rows.forEachIndexed { i, t ->
+                    val col = when (t.verdict) { "improving" -> th.ok; "slipping" -> th.warn; else -> th.muted }
+                    val v = when (t.unit) {
+                        "min" -> Fmt.duration(t.last3.roundToLong())
+                        "kg" -> Fmt.weight(t.last3)
+                        "g" -> "${t.last3.roundToLong()} g"
+                        else -> if (t.name.startsWith("Workouts")) String.format(UK, "%.1f", t.last3) else nf.format(t.last3.roundToLong())
+                    }
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
+                        .semantics(mergeDescendants = true) { contentDescription = "${t.name}: $v, ${t.verdict}, ${String.format(UK, "%+.0f", t.change)} percent" },
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            T(t.name, 15.sp, th.fg, weight = FontWeight.Medium)
+                            T("$v on average", 12.sp, th.muted)
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            T(t.verdict.replaceFirstChar { it.uppercase() }, 13.sp, col, weight = FontWeight.SemiBold)
+                            T(String.format(UK, "%+.1f%%", t.change), 12.sp, th.muted)
+                        }
+                    }
+                }
+                if (rows.isNotEmpty()) T("Last 3 months against the 3 before. Within 2% counts as steady.", 12.sp, th.muted, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            }
+        }
+    }
+
+    /** The monthly money-day list: ticks reset each month and sync to the tablet and desktop. */
+    @Composable
+    private fun ChecklistCard() {
+        val th = LocalTh.current
+        val (items, done) = PlanCfg.checklist(cfg)
+        if (items.isEmpty()) return
+        val dayN = PlanCfg.of(cfg).optJSONObject("checklist")?.optInt("day", 1) ?: 1
+        val today = LocalDate.now(Cfg.zone)
+        val n = items.count { it in done }
+        Section("Money day checklist", null, { openSettings("planning") }) {
+            Column(Modifier.fillMaxWidth().card(22.dp).padding(vertical = 12.dp)) {
+                Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    T("Money day: " + Fmt.dayMonth(today.withDayOfMonth(dayN.coerceIn(1, today.lengthOfMonth()))), 13.sp, th.muted)
+                    Segments(if (items.isEmpty()) 0f else n.toFloat() / items.size, th.tab[1], 8.dp)
+                    T("$n of ${items.size} done this month", 12.sp, th.muted)
+                }
+                items.forEach { it ->
+                    val on = it in done
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).tickable(role = Role.Checkbox, onClickLabel = if (on) "Untick" else "Tick") { update(PlanCfg.toggle(cfg, it)) }
+                        .semantics { selected = on }.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.Checkbox(checked = on, onCheckedChange = null)
+                        T(it, 15.sp, if (on) th.muted else th.fg, Modifier.weight(1f).padding(start = 4.dp))
+                    }
+                }
+            }
+        }
+    }
+
+    /** Year plan: a theme for the year and goals with progress. Weight, followers and subscribers fill in by themselves. */
+    @Composable
+    private fun YearCard(s: Snapshot) {
+        val th = LocalTh.current
+        val y = PlanCfg.of(cfg).optJSONObject("year") ?: JSONObject()
+        val theme = y.optString("theme")
+        val goals = y.optJSONArray("goals").objs()
+        Section("Year plan " + LocalDate.now(Cfg.zone).year, null, { openSettings("planning") }) {
+            Column(Modifier.fillMaxWidth().card(22.dp).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                if (theme.isNotBlank()) T(theme, 20.sp, th.fg, weight = FontWeight.SemiBold, tracking = (-0.2).sp)
+                if (goals.isEmpty()) T("Add a theme and goals in Settings > Plans.", 14.sp, th.muted)
+                goals.forEach { g ->
+                    val auto = when (g.optString("auto")) {
+                        "weight" -> s.fit?.weightKg ?: s.health?.weightKg
+                        "instagram" -> s.feed?.optJSONObject("instagram")?.optDouble("followers")?.takeIf { !it.isNaN() }
+                        "youtube" -> s.feed?.optJSONObject("youtube")?.optDouble("subs")?.takeIf { !it.isNaN() }
+                        else -> null
+                    }
+                    val start = g.optDouble("start", 0.0); val target = g.optDouble("target", 0.0)
+                    val cur = auto ?: g.optDouble("current", start)
+                    val frac = if (target == start) 0f else ((cur - start) / (target - start)).toFloat().coerceIn(0f, 1f)
+                    val unit = g.optString("unit")
+                    fun num(v: Double) = if (v % 1.0 == 0.0) nf.format(v.toLong()) else String.format(UK, "%.1f", v)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                            T(g.optString("name"), 15.sp, th.fg, Modifier.weight(1f), weight = FontWeight.Medium)
+                            T(num(cur) + (if (unit.isNotBlank()) " $unit" else ""), 18.sp, th.fg, weight = FontWeight.Bold)
+                        }
+                        Segments(frac, th.tab[3], 8.dp)
+                        T("${(frac * 100).roundToInt()}% of the way to ${num(target)}${if (unit.isNotBlank()) " $unit" else ""}", 12.sp, th.muted)
+                    }
+                }
+            }
+        }
+    }
+
+    /** How posts did against your typical post, plus best day, posting consistency and one fix (Metricool task). */
+    @Composable
+    private fun PerformanceCard(s: Snapshot, tc: Color) {
+        val th = LocalTh.current
+        val c = s.feed?.optJSONObject("content_stats") ?: return
+        val posts = c.optJSONArray("posts").objs()
+        val cons = c.optJSONObject("consistency")
+        val best = c.optJSONObject("best_day")
+        val fix = c.optJSONObject("top_fix")
+        if (posts.isEmpty() && cons == null && best == null && fix == null) return
+        Section("How your posts are doing") {
+            if (fix != null && fix.optString("text").isNotBlank()) Column(Modifier.fillMaxWidth().card(22.dp, tc).padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                T("Top fix" + (if (fix.optBoolean("backed")) ", backed by your data" else ", worth testing"), 13.sp, th.muted, weight = FontWeight.SemiBold)
+                T(fix.optString("text"), 16.sp, th.fg, weight = FontWeight.Medium)
+                fix.optString("detail").takeIf { it.isNotBlank() }?.let { T(it, 13.sp, th.muted) }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (cons != null) {
+                    val p = cons.optInt("posted"); val pl = cons.optInt("planned")
+                    Tile("Posting consistency", if (pl > 0) "${(p * 100 / pl)}%" else "$p", "$p of $pl posts, ${cons.optInt("weeks", 4)} weeks", tc, Modifier.weight(1f))
+                }
+                if (best != null) {
+                    val l = listOf("instagram" to "Instagram", "youtube" to "YouTube").mapNotNull { (k, n) -> best.optString(k).takeIf { it.isNotBlank() }?.let { "$n $it" } }
+                    Tile("Best day to post", l.firstOrNull()?.substringAfter(' ') ?: "-", l.joinToString(", "), tc, Modifier.weight(1f))
+                }
+            }
+            if (posts.isNotEmpty()) Panel {
+                posts.take(6).forEach { o ->
+                    val v = o.optDouble("views", 0.0); val ty = o.optDouble("typical", 0.0)
+                    val pct = if (ty > 0) ((v - ty) / ty * 100).roundToInt() else null
+                    Column(Modifier.fillMaxWidth().then(o.optString("url").takeIf { it.startsWith("http") }?.let { u -> Modifier.pressable { open(u) } } ?: Modifier).padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            T(o.optString("title"), 15.sp, th.fg, Modifier.weight(1f), weight = FontWeight.Medium, maxLines = 2)
+                            if (pct != null) T((if (pct >= 0) "+" else "") + pct + "% vs typical", 12.sp, if (pct >= 0) th.ok else th.warn, weight = FontWeight.SemiBold)
+                        }
+                        // A full bar is twice your typical post; the halfway point is typical.
+                        Segments(if (ty > 0) (v / (2 * ty)).toFloat().coerceIn(0f, 1f) else 0f, tc, 6.dp)
+                        T(listOfNotNull(o.optString("network").replaceFirstChar { it.uppercase() }, fd(o.optString("date")).takeIf { o.optString("date").isNotBlank() }, nf.format(v.toLong()) + " views").joinToString(" · "), 12.sp, th.muted)
+                    }
+                }
+                T("Typical is your median post on that platform over the last 90 days.", 12.sp, th.muted, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            }
+        }
+    }
+
+    /** What's taking off in your niche (morning task, vidIQ), and the hashtags you track. Save as idea goes to Notion Ideas. */
+    @OptIn(ExperimentalLayoutApi::class)
+    @Composable
+    private fun TrendingCard(s: Snapshot, tc: Color) {
+        val th = LocalTh.current
+        val tr = s.feed?.optJSONObject("trending")
+        val topics = tr?.optJSONArray("topics").objs()
+        val tags = PlanCfg.of(cfg).optJSONArray("hashtags").strs()
+        val saved = PlanCfg.of(cfg).optJSONArray("ideas").objs().map { it.optString("t") }.toSet()
+        Section("Trending in your niche", null, { openSettings("planning") }) {
+            Panel {
+                if (topics.isEmpty()) Muted(if (tr == null) "Arrives with the morning refresh." else "Nothing new taking off today.")
+                topics.take(6).forEach { o ->
+                    val t = o.optString("topic")
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            T(t, 15.sp, th.fg, Modifier.weight(1f), weight = FontWeight.Medium, maxLines = 2)
+                            if (t in saved) T("Saved", 12.sp, th.ok, weight = FontWeight.SemiBold)
+                            else Pill("Save as idea") { update(PlanCfg.edit(cfg) { p ->
+                                val a = p.optJSONArray("ideas") ?: org.json.JSONArray().also { p.put("ideas", it) }
+                                a.put(JSONObject().put("t", t).put("note", o.optString("angle")).put("at", System.currentTimeMillis()))
+                            }) }
+                        }
+                        o.optString("why").takeIf { it.isNotBlank() }?.let { T("Why it fits: $it", 13.sp, th.muted) }
+                        o.optString("angle").takeIf { it.isNotBlank() }?.let { T("Angle: $it", 13.sp, th.fg) }
+                        listOfNotNull(o.optString("growth").takeIf { it.isNotBlank() }, o.optString("platform").takeIf { it.isNotBlank() }).joinToString(" · ").takeIf { it.isNotBlank() }?.let { T(it, 12.sp, th.muted) }
+                    }
+                }
+            }
+            val tagStats = tr?.optJSONArray("hashtags").objs().associateBy { it.optString("tag").removePrefix("#").lowercase() }
+            if (tags.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                tags.forEach { tag ->
+                    val st = tagStats[tag.removePrefix("#").lowercase()]
+                    Box(Modifier.clip(RoundedCornerShape(50)).background(lerp(th.panel, tc, 0.14f)).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        T("#" + tag.removePrefix("#") + (st?.optString("views")?.takeIf { it.isNotBlank() }?.let { "  $it" } ?: ""), 13.sp, th.fg, weight = FontWeight.Medium)
+                    }
+                }
             }
         }
     }

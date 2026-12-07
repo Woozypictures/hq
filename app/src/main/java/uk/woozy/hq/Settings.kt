@@ -11,10 +11,11 @@ import java.time.temporal.TemporalAccessor
 import java.util.Locale
 import kotlin.math.roundToInt
 
-val HOME_CARDS = listOf("brief", "headsup", "tasks", "since", "waiting", "hints", "vitals", "calories", "events", "countdowns", "feed", "steps", "sleep", "rhr")
+val HOME_CARDS = listOf("one", "brief", "headsup", "tasks", "week", "slipping", "checklist", "since", "waiting", "hints", "vitals", "calories", "events", "countdowns", "feed", "steps", "sleep", "rhr")
 /** The quick-glance Home: the morning view without the cards other widgets and tabs already cover. */
-val GLANCE_ORDER = listOf("brief", "headsup", "tasks", "events", "countdowns", "since")
+val GLANCE_ORDER = listOf("one", "brief", "headsup", "tasks", "week", "events", "countdowns", "since", "slipping")
 val HOME_NAMES = mapOf(
+    "one" to "Today's one thing", "week" to "This week", "slipping" to "Improving or slipping", "checklist" to "Money day checklist",
     "brief" to "Morning brief and quote", "headsup" to "Heads up", "since" to "Since yesterday", "waiting" to "Waiting on others", "hints" to "Connect hints",
     "tasks" to "Priority tasks", "vitals" to "Steps, sleep and heart rate (small cards)", "calories" to "Calories and macros",
     "steps" to "Steps (wide card)", "sleep" to "Sleep (wide card)", "rhr" to "Resting heart rate (wide card)",
@@ -64,6 +65,8 @@ data class Settings(
     val nCountdowns: Boolean = false,
     val nFailed: Boolean = false,
     val nSources: Boolean = false,
+    /** Year plan, money-day checklist, day themes, tracked hashtags and saved ideas (see PlanCfg). */
+    val plan: String = PlanCfg.DEFAULT,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("theme", theme); put("appearance", appearance); put("homeWide", JSONArray(homeWide.toList())); put("macroSeed", true); put("carbsTarget", carbsTarget); put("fatTarget", fatTarget); put("tempUnit", tempUnit); put("distanceUnit", distanceUnit); put("weightUnit", weightUnit)
@@ -77,6 +80,8 @@ data class Settings(
         put("autoRefresh", autoRefresh); put("intervalMin", intervalMin); put("refreshOnLaunch", refreshOnLaunch)
         put("retainData", retainData); put("showErrors", showErrors)
         put("nOverdue", nOverdue); put("nCountdowns", nCountdowns); put("nFailed", nFailed); put("nSources", nSources)
+        put("planSeed", true)
+        put("plan", runCatching { JSONObject(plan) }.getOrElse { JSONObject(PlanCfg.DEFAULT) })
     }
 
     companion object {
@@ -90,7 +95,14 @@ data class Settings(
             fun tgt(k: String, seed: Int, d: Int, hi: Int): Int =
                 if (!o.has(k)) d else o.optInt(k, d).coerceIn(0, hi).let { if (it == 0 && !o.optBoolean("macroSeed", false)) seed else it }
             val saved = list("homeOrder")?.filter { it in HOME_CARDS }?.distinct()
-            val order = if (saved != null && "vitals" in saved) saved else b.homeOrder
+            // New cards: Today's one thing goes first, the rest come after Priority tasks.
+            val order0 = if (saved != null && "vitals" in saved) saved else b.homeOrder
+            val order = order0.let { o ->
+                var l = o
+                if ("one" !in l) l = listOf("one") + l
+                listOf("week", "slipping", "checklist").reversed().forEach { k -> if (k !in l) { val i = l.indexOf("tasks"); l = if (i >= 0) l.take(i + 1) + k + l.drop(i + 1) else l + k } }
+                l
+            }
             val tz = if (o.has("timezone")) o.optString("timezone") else b.timezone
             return Settings(
                 theme = str("theme", THEME_IDS, b.theme),
@@ -114,7 +126,8 @@ data class Settings(
                 weighInsPerWeek = int("weighInsPerWeek", b.weighInsPerWeek, 0, 21),
                 healthHidden = list("healthHidden")?.filter { it in HEALTH_CARDS }?.toSet() ?: b.healthHidden,
                 homeOrder = order + HOME_CARDS.filter { it !in order },
-                homeHidden = list("homeHidden")?.filter { it in HOME_CARDS }?.toSet() ?: b.homeHidden,
+                // Settings saved before the plan cards existed: keep the money-day list off Home (it lives on Life).
+                homeHidden = (list("homeHidden")?.filter { it in HOME_CARDS }?.toSet() ?: b.homeHidden) + (if (o.has("homeHidden") && !o.optBoolean("planSeed")) setOf("checklist") else emptySet()),
                 tabOrder = o.optJSONObject("tabOrder")?.let { to -> to.keys().asSequence().associateWith { k -> to.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList() } } ?: b.tabOrder,
                 autoRefresh = bool("autoRefresh", b.autoRefresh),
                 intervalMin = int("intervalMin", b.intervalMin, 15, 1440),
@@ -123,6 +136,7 @@ data class Settings(
                 showErrors = bool("showErrors", b.showErrors),
                 nOverdue = bool("nOverdue", b.nOverdue), nCountdowns = bool("nCountdowns", b.nCountdowns),
                 nFailed = bool("nFailed", b.nFailed), nSources = bool("nSources", b.nSources),
+                plan = o.optJSONObject("plan")?.toString() ?: b.plan,
             )
         }
     }

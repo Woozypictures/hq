@@ -1,0 +1,144 @@
+package uk.woozy.hq
+
+import android.content.Context
+import androidx.health.connect.client.records.SleepSessionRecord
+import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
+import androidx.health.connect.client.time.TimeRangeFilter
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.LocalDate
+import java.time.Period
+import java.time.YearMonth
+import java.time.ZoneId
+
+/**
+ * Your plans, kept in Settings so they sync to the tablet and the desktop like every other setting (newest change wins):
+ *   year: {theme, goals: [{name, start, target, current, unit, auto}]}   auto: weight, instagram, youtube or ""
+ *   checklist: {day, items: [text], done: {"2026-12": [text]}}         the monthly money-day list
+ *   days: {MON: "Office day", ...}                                      a theme per weekday for the week board
+ *   hashtags: [text]                                                    tracked for Trending
+ *   ideas: [{t, note, at}]                                              saved from Trending; the morning task files them in Notion
+ */
+object PlanCfg {
+    val DEFAULT: String = JSONObject()
+        .put("year", JSONObject().put("theme", "").put("goals", JSONArray()))
+        .put("checklist", JSONObject().put("day", 1).put("items", JSONArray(listOf(
+            "Move money to savings", "Check spending against the budget", "Pay anything not on direct debit",
+            "Update savings goals in Notion", "Submit meter readings", "Review subscriptions",
+        ))).put("done", JSONObject()))
+        .put("days", JSONObject())
+        .put("hashtags", JSONArray())
+        .put("ideas", JSONArray())
+        .toString()
+
+    fun of(s: Settings): JSONObject = runCatching { JSONObject(s.plan) }.getOrElse { JSONObject(DEFAULT) }
+
+    /** Returns settings with [edit] applied to a copy of the plan. */
+    fun edit(s: Settings, edit: (JSONObject) -> Unit): Settings { val o = of(s); edit(o); return s.copy(plan = o.toString()) }
+
+    fun month(d: LocalDate = LocalDate.now(Cfg.zone)) = YearMonth.from(d).toString()
+
+    fun checklist(s: Settings): Pair<List<String>, Set<String>> {
+        val c = of(s).optJSONObject("checklist") ?: JSONObject()
+        val items = c.optJSONArray("items").let { a -> if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() } }
+        val done = c.optJSONObject("done")?.optJSONArray(month()).let { a -> if (a == null) emptySet() else (0 until a.length()).map { a.optString(it) }.toSet() }
+        return items to done
+    }
+
+    fun toggle(s: Settings, item: String): Settings = edit(s) { o ->
+        val c = o.optJSONObject("checklist") ?: JSONObject().also { o.put("checklist", it) }
+        val done = c.optJSONObject("done") ?: JSONObject().also { c.put("done", it) }
+        val m = month()
+        val cur = done.optJSONArray(m).let { a -> if (a == null) mutableListOf() else (0 until a.length()).map { a.optString(it) }.toMutableList() }
+        if (item in cur) cur.remove(item) else cur.add(item)
+        // Keep the last 12 months of ticks only.
+        done.keys().asSequence().toList().sorted().dropLast(12).forEach { done.remove(it) }
+        done.put(m, JSONArray(cur))
+    }
+
+    fun dayTheme(s: Settings, d: LocalDate): String = of(s).optJSONObject("days")?.optString(d.dayOfWeek.name.take(3)).orEmpty()
+}
+
+/** One line of "Improving or slipping". [good] is +1 when higher is better, -1 when lower is better. */
+data class Trend(val name: String, val last3: Double, val prev3: Double, val unit: String, val good: Int) {
+    val change: Double get() = if (prev3 == 0.0) 0.0 else (last3 - prev3) / prev3 * 100
+    /** "improving", "steady" or "slipping": within 2% either way counts as steady. */
+    val verdict: String get() = when { kotlin.math.abs(change) < 2 -> "steady"; change * good > 0 -> "improving"; else -> "slipping" }
+}
+
+object Trends {
+    /** Last 3 whole months against the 3 before. Needs at least one value in each half. Index 6 is this month (left out). */
+    fun of(plan: JSONObject?, feed: JSONObject?): List<Trend> {
+        if (plan == null) return emptyList()
+        val out = ArrayList<Trend>()
+        fun arr(a: JSONArray?): List<Double?> = if (a == null) emptyList() else (0 until a.length()).map { if (a.isNull(it)) null else a.optDouble(it).takeIf { v -> !v.isNaN() } }
+        fun add(name: String, a: List<Double?>, unit: String, good: Int, zeroIsData: Boolean = false) {
+            if (a.size < 7) return
+            fun avg(l: List<Double?>) = l.filterNotNull().filter { zeroIsData || it > 0 }.takeIf { it.isNotEmpty() }?.average()
+            val p = avg(a.subList(0, 3)) ?: return
+            val l = avg(a.subList(3, 6)) ?: return
+            out += Trend(name, l, p, unit, good)
+        }
+        val fit = plan.optJSONObject("fit")
+        val hc = plan.optJSONObject("hc")
+        add("Steps a day", arr(hc?.optJSONArray("steps")), "", 1)
+        add("Sleep a night", arr(hc?.optJSONArray("sleep")), "min", 1)
+        add("Workouts a month", arr(fit?.optJSONArray("workouts_n")).map { it ?: 0.0 }, "", 1, zeroIsData = true)
+        add("Protein a day", arr(fit?.optJSONArray("protein")), "g", 1)
+        add("Weight", arr(fit?.optJSONArray("weight")), "kg", -1)
+        // Followers and subscribers at the end of each month, from the Metricool task (content_stats.monthly).
+        val mon = feed?.optJSONObject("content_stats")?.optJSONObject("monthly")
+        add("Instagram followers", arr(mon?.optJSONArray("instagram")), "", 1)
+        add("YouTube subscribers", arr(mon?.optJSONArray("youtube")), "", 1)
+        return out
+    }
+}
+
+/** Reads Woozy Fit's plan (dinners, this week's workouts, monthly figures) and six months of steps and sleep. */
+object PlanSrc {
+    private val URI = android.net.Uri.parse("content://uk.woozy.fit.summary")
+
+    suspend fun read(c: Context): JSONObject {
+        val out = JSONObject()
+        runCatching {
+            val b = c.contentResolver.call(URI, "plan", null, null)
+            b?.getString("json")?.let { out.put("fit", JSONObject(it)) }
+        }
+        runCatching { out.put("hc", monthly(c)) }
+        out.put("at", System.currentTimeMillis())
+        return out
+    }
+
+    /** Average steps a day and sleep a night for each of the last 6 months and this month, oldest first. */
+    private suspend fun monthly(c: Context): JSONObject {
+        val (hc, g) = HealthExtraSrc.client(c)
+        val zone = ZoneId.systemDefault()
+        val now = YearMonth.now(zone)
+        val months = (6 downTo 0).map { now.minusMonths(it.toLong()) }
+        val start = months.first().atDay(1)
+        val today = LocalDate.now(zone)
+        val steps = ArrayList<Any>(); val sleep = ArrayList<Any>()
+        val stepDays = HashMap<YearMonth, MutableList<Long>>()
+        if (HealthExtraSrc.has(g, StepsRecord::class)) {
+            hc.aggregateGroupByPeriod(AggregateGroupByPeriodRequest(setOf(StepsRecord.COUNT_TOTAL),
+                TimeRangeFilter.between(start.atStartOfDay(), today.plusDays(1).atStartOfDay()), Period.ofDays(1))).forEach { r ->
+                val v = r.result[StepsRecord.COUNT_TOTAL] ?: return@forEach
+                if (v > 0) stepDays.getOrPut(YearMonth.from(r.startTime.toLocalDate())) { mutableListOf() }.add(v)
+            }
+        }
+        val sleepDays = HashMap<YearMonth, MutableList<Long>>()
+        if (HealthExtraSrc.has(g, SleepSessionRecord::class)) {
+            hc.aggregateGroupByPeriod(AggregateGroupByPeriodRequest(setOf(SleepSessionRecord.SLEEP_DURATION_TOTAL),
+                TimeRangeFilter.between(start.minusDays(1).atTime(18, 0), today.atTime(18, 0)), Period.ofDays(1))).forEach { r ->
+                val m = r.result[SleepSessionRecord.SLEEP_DURATION_TOTAL]?.toMinutes() ?: return@forEach
+                if (m > 0) sleepDays.getOrPut(YearMonth.from(r.startTime.toLocalDate().plusDays(1))) { mutableListOf() }.add(m)
+            }
+        }
+        months.forEach { m ->
+            steps.add(stepDays[m]?.average()?.let { Math.round(it) } ?: JSONObject.NULL)
+            sleep.add(sleepDays[m]?.average()?.let { Math.round(it) } ?: JSONObject.NULL)
+        }
+        return JSONObject().put("months", JSONArray(months.map { it.toString() })).put("steps", JSONArray(steps)).put("sleep", JSONArray(sleep))
+    }
+}

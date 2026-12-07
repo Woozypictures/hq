@@ -67,6 +67,8 @@ data class Snapshot(
     val history: HealthHistory? = null,
     val fit: FitSummary? = null,
     val sport: SportData? = null,
+    /** Woozy Fit's plan (dinners, week's workouts, monthly figures) and Health Connect monthly steps and sleep. */
+    val plan: JSONObject? = null,
     val errors: List<String> = emptyList(),
 )
 
@@ -130,6 +132,7 @@ object Store {
         s.history?.let { put("history", it.toJson()) }
         s.fit?.let { put("fit", it.toJson()) }
         s.sport?.let { put("sport", it.toJson()) }
+        s.plan?.let { put("plan", it) }
         put("errors", JSONArray(s.errors))
     }
 
@@ -154,6 +157,7 @@ object Store {
         history = o.optJSONObject("history")?.let { HealthHistory.from(it) },
         fit = o.optJSONObject("fit")?.let { FitSummary.from(it) },
         sport = o.optJSONObject("sport")?.let { SportData.from(it) },
+        plan = o.optJSONObject("plan"),
         errors = o.optJSONArray("errors")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList(),
     )
 }
