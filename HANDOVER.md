@@ -277,3 +277,10 @@ Not checked: anything on a real phone or tablet.
 - Scheduled tasks updated: Metricool now writes posts, consistency, best_day, top_fix and monthly; the morning task writes one_thing and trending and files saved ideas into Notion Ideas with Status Idea.
 - Checked: Fit and HQ CI builds green; desktop JS syntax; desktop cards, checklist tick, dinner edit and Settings > Plans in Playwright against mock data (light theme); no em-dashes in the built page.
 - Not checked: nothing on a real device or the emulator for this batch; the new feed keys stay empty until the 06:14 and 06:43 runs on 8 Dec.
+
+## 7 Dec 2026 (late): Food page and food lists
+- Desktop Food page now follows Cronometer: diary on top with groups that fold, then Energy summary, Targets and Calories from, then every nutrient (General, Carbohydrates, Lipids, Vitamins, Minerals) with bars and nutrient balances. Clicking a diary row shows that food's numbers; clicking elsewhere or Esc goes back to the day. Clicking outside Log food closes it. Picking a food in Log food shows every nutrient for the amount.
+- Food lists: USDA FoodData Central (Foundation, SR Legacy, survey; 13,341 foods) and Open Food Facts UK (80,118 products scanned at least once; kcal fields holding kJ fixed or dropped). Built from Mahesh's own downloads with tools/fooddb. Fit loads them once in the background after the database opens; the desktop loads usda.txt and offuk.txt.
+- Fit now sends every nutrient per diary entry to the desktop (was macros only).
+- Checked: Fit CI green; desktop JS syntax; Playwright on mock data for folding, row selection, clicking off, closing Log food from outside, USDA and UK product search.
+- Not checked: on a phone. The first open after updating Fit loads about 93,000 foods in the background, which may take a little while before they show in search.
