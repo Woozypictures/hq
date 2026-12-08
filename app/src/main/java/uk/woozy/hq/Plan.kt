@@ -18,8 +18,16 @@ import java.time.ZoneId
  *   checklist: {day, items: [text], done: {"2026-12": [text]}}         the monthly money-day list
  *   days: {MON: "Office day", ...}                                      a theme per weekday for the week board
  *   hashtags: [text]                                                    tracked for Trending
+ *   paused: [text]                                                      hashtags paused (kept, but the morning task skips them)
  *   ideas: [{t, note, at}]                                              saved from Trending; the morning task files them in Notion
  */
+/** Pauses [tag] if it is tracked, or resumes it if it is paused. */
+fun togglePaused(p: JSONObject, tag: String) {
+    val a = p.optJSONArray("paused") ?: JSONArray().also { p.put("paused", it) }
+    val i = (0 until a.length()).firstOrNull { a.optString(it).equals(tag, true) }
+    if (i != null) a.remove(i) else a.put(tag)
+}
+
 object PlanCfg {
     val DEFAULT: String = JSONObject()
         .put("year", JSONObject().put("theme", "").put("goals", JSONArray()))

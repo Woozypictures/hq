@@ -50,7 +50,8 @@ object Links {
         "Portfolios" to n("926465794aad4a5197de71eb21e5f8f8"), "Archive" to n("595c786542d74f239295aebce0022e22"))
     val HEALTH_PAGES = listOf("Fitness" to n("835ca4fa122e41ef9956d58451935cb1"), "Habits" to n("7ce78dd4e707420c846c9be153232c34"))
     val CAREER_PAGES = listOf("CIMA" to n("697d8747766a419c83a05a500c5d2dbf"), "Goals" to n("8e5b030f904e4b8ab1cda6d8974719cf"), "Be Greater" to n("d06bec76307649c287d8db606ea4f487"))
-    val CREATE_PAGES = listOf("Content" to n("e5fc16e75b32433d995b3c9524d84c3c"), "Music" to n("7fecbd7641b04a1493871bfd467b73a4"),
+    /** Create sub-pages. The planner pages and Posts are HQ's own (no Notion link), then the Notion pages. */
+    val CREATE_PAGES = listOf("Ideas" to "", "Develop" to "", "Film" to "", "Calendar" to "", "Posts" to "", "Content" to n("e5fc16e75b32433d995b3c9524d84c3c"), "Music" to n("7fecbd7641b04a1493871bfd467b73a4"),
         "Moodboard" to n("a715bad2ea2349fda7b72b7368f66726"), "Reading" to n("abb746c59e624c53adc15daeea7ebefe"))
 }
 
@@ -115,7 +116,7 @@ object NotionSrc {
     private const val COUNTDOWNS_DS = "7ec5d191-6cfa-4977-953f-9889beef130a"
     private const val FEED_PAGE = "4144afc9-3b00-8116-889c-f5fc44bf53df"
 
-    private fun call(token: String, method: String, path: String, body: JSONObject? = null): JSONObject {
+    internal fun call(token: String, method: String, path: String, body: JSONObject? = null): JSONObject {
         notionGate.acquire()
         try {
             return JSONObject(http("https://api.notion.com/v1/$path", method, mapOf(
@@ -130,7 +131,7 @@ object NotionSrc {
         if (a == null) "" else (0 until a.length()).joinToString("") { a.getJSONObject(it).optString("plain_text") }
 
     /** Reads any property as display text, whatever its type. */
-    private fun prop(page: JSONObject, name: String): String {
+    internal fun prop(page: JSONObject, name: String): String {
         val p = page.optJSONObject("properties")?.optJSONObject(name) ?: return ""
         return when (val t = p.optString("type")) {
             "title", "rich_text" -> joinText(p.optJSONArray(t))
@@ -244,7 +245,7 @@ object NotionSrc {
     private const val FLAT_EXPENSES_DS = "6ae6ed32-3a30-433e-a575-0d0418d5028b"
     private const val FLAT_INCOME_DS = "2f5adcfe-4f55-4289-8078-addf08ff9d64"
 
-    private fun rows(token: String, ds: String, body: JSONObject = JSONObject()): List<JSONObject> {
+    internal fun rows(token: String, ds: String, body: JSONObject = JSONObject()): List<JSONObject> {
         val out = mutableListOf<JSONObject>()
         var cursor: String? = null
         do {
@@ -755,5 +756,54 @@ object FitDesk {
             pr.edit().putLong("fd_at", now).putInt("fd_hash", hash).apply()
         }
         return note
+    }
+}
+
+/** One video in the Notion Ideas database, the planner behind Create > Ideas, Develop, Film and Calendar. */
+data class Idea(
+    val id: String, val url: String, val title: String, val stage: String, val type: String, val priority: String, val platforms: List<String>,
+    val hook: String, val hooks: String, val notes: String, val links: String, val script: String, val caption: String, val shots: String,
+    val publish: String, val filming: String, val created: String, val saving: Boolean = false,
+)
+
+/** Reads and writes the Notion Ideas database. The desktop writes the same properties through the Notion connector. */
+object IdeasSrc {
+    const val DS = "65143f9d-bd2e-4026-a504-3b9cf8ee5152"
+    val STAGES = listOf("Idea", "Research/Planning", "Scripting", "Filming", "Filmed", "Editing", "Published", "Standby")
+    val PRIOS = listOf("High", "Medium", "Low")
+    val PLATS = listOf("YouTube", "Shorts", "Instagram", "TikTok")
+    /** Field key (shared with the desktop) to Notion property name. */
+    val PROP = mapOf("t" to "Video Title", "st" to "Status", "ty" to "Type", "pr" to "Priority", "pl" to "Platforms", "hook" to "Hook", "hooks" to "Other hooks",
+        "notes" to "Notes", "links" to "Links", "script" to "Script", "cap" to "Caption", "shots" to "Shots", "pub" to "Publish date", "film" to "Filming date")
+
+    fun list(token: String): List<Idea> = NotionSrc.rows(token, DS).mapNotNull { p ->
+        val t = NotionSrc.prop(p, "Video Title")
+        if (t.isBlank() || t.contains("TEMPLATE", true)) return@mapNotNull null
+        val pl = p.optJSONObject("properties")?.optJSONObject("Platforms")?.optJSONArray("multi_select")
+        Idea(p.optString("id").replace("-", ""), p.optString("url"), t, NotionSrc.prop(p, "Status").ifBlank { "Idea" }, NotionSrc.prop(p, "Type"), NotionSrc.prop(p, "Priority"),
+            if (pl == null) emptyList() else (0 until pl.length()).map { pl.getJSONObject(it).optString("name") },
+            NotionSrc.prop(p, "Hook"), NotionSrc.prop(p, "Other hooks"), NotionSrc.prop(p, "Notes"), NotionSrc.prop(p, "Links"), NotionSrc.prop(p, "Script"),
+            NotionSrc.prop(p, "Caption"), NotionSrc.prop(p, "Shots"), NotionSrc.prop(p, "Publish date").take(10), NotionSrc.prop(p, "Filming date").take(10), p.optString("created_time"))
+    }
+
+    private fun text(v: String) = JSONArray().also { a -> v.chunked(1900).forEach { a.put(JSONObject().put("type", "text").put("text", JSONObject().put("content", it))) } }
+
+    /** The Notion API value for one field. [v] is a String, or a List of names for platforms. */
+    fun value(field: String, v: Any?): JSONObject = when (field) {
+        "t" -> JSONObject().put("title", text(v as String))
+        "st", "pr", "ty" -> JSONObject().put("select", (v as? String)?.takeIf { it.isNotBlank() }?.let { JSONObject().put("name", it) } ?: JSONObject.NULL)
+        "pl" -> JSONObject().put("multi_select", JSONArray().also { a -> (v as? List<*>)?.forEach { a.put(JSONObject().put("name", it.toString())) } })
+        "pub", "film" -> JSONObject().put("date", (v as? String)?.takeIf { it.isNotBlank() }?.let { JSONObject().put("start", it) } ?: JSONObject.NULL)
+        else -> JSONObject().put("rich_text", text((v as? String) ?: ""))
+    }
+
+    fun update(token: String, id: String, field: String, v: Any?) {
+        NotionSrc.call(token, "PATCH", "pages/$id", JSONObject().put("properties", JSONObject().put(PROP.getValue(field), value(field, v))))
+    }
+
+    fun create(token: String, title: String, hook: String) {
+        val props = JSONObject().put("Video Title", value("t", title)).put("Status", value("st", "Idea"))
+        if (hook.isNotBlank()) props.put("Hook", value("hook", hook))
+        NotionSrc.call(token, "POST", "pages", JSONObject().put("parent", JSONObject().put("type", "data_source_id").put("data_source_id", DS)).put("properties", props))
     }
 }

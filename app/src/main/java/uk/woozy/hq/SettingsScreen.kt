@@ -548,6 +548,17 @@ fun SettingsScreen(
                 TextField("Hashtags to track", (0 until tags.length()).joinToString(", ") { tags.optString(it) }, "travelphotography, videoediting") { v ->
                     ed { o -> o.put("hashtags", JSONArray(v.split(',', ' ').map { it.trim().removePrefix("#") }.filter { it.isNotEmpty() }.distinct().take(12))) }
                 }
+                if (tags.length() > 0) {
+                    val paused = plan.optJSONArray("paused")?.let { a -> (0 until a.length()).map { a.optString(it).lowercase() } } ?: emptyList()
+                    T("Pause a hashtag", 13.sp, th.muted, weight = FontWeight.Medium, modifier = Modifier.padding(top = 8.dp))
+                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        (0 until tags.length()).map { tags.optString(it) }.forEach { t ->
+                            val off = t.lowercase() in paused
+                            HqChip((if (off) "Paused: #" else "#") + t, off) { ed { o -> togglePaused(o, t) } }
+                        }
+                    }
+                }
                 val ideas = plan.optJSONArray("ideas") ?: JSONArray()
                 if (ideas.length() > 0) {
                     T("Saved ideas. The morning task files these in your Notion Ideas list.", 13.sp, th.muted, Modifier.padding(top = 8.dp))

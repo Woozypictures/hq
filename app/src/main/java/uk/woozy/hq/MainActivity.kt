@@ -104,6 +104,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawBehind
@@ -521,7 +522,7 @@ class MainActivity : ComponentActivity() {
                             1 -> LifeTab(s, sub)
                             2 -> HealthTab(s, sub)
                             3 -> CareerTab(s, sub)
-                            else -> CreateTab(s, sub)
+                            else -> CreateTab(s, sub, isWide) { sub = it }
                         }
                     }
                 }
@@ -692,7 +693,9 @@ class MainActivity : ComponentActivity() {
 
     private fun orderOf(tab: String, def: List<String>): List<String> {
         val saved = if (tab == "home") cfg.homeOrder else cfg.tabOrder[tab] ?: emptyList()
-        return saved.filter { it in def }.distinct().let { it + def.filter { d -> d !in it } }
+        // New Create cards that lead the page (weekly headline, biggest changes) go first, not at the end.
+        val lead = if (tab == "create") listOf("headline", "changes") else emptyList()
+        return saved.filter { it in def }.distinct().let { o -> lead.filter { it !in o && saved.isNotEmpty() } + o + def.filter { d -> d !in o && (d !in lead || saved.isEmpty()) } }
     }
 
     private fun setOrder(tab: String, order: List<String>) {
@@ -962,21 +965,27 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun CreateTab(s: Snapshot, sub: String) {
+    private fun CreateTab(s: Snapshot, sub: String, isWide: Boolean, go: (String) -> Unit) {
         val th = LocalTh.current
         val tc = th.tab[4]
+        if (sub in PLANNER_PAGES) { PlannerPage(PlanCtx(tc, isWide, Store.token(this), lifecycleScope, ::toast, ::open, go), sub, s.feed); return }
         if (sub.isNotEmpty()) { Links.CREATE_PAGES.firstOrNull { it.first == sub }?.let { SubPageView(tc, it.first, it.second, s) }; return }
         val f = s.feed
         val yt = f?.optJSONObject("youtube")
         val ig = f?.optJSONObject("instagram")
         val ytHandle = yt?.optString("handle")?.takeIf { it.isNotEmpty() } ?: "@woozypictures"
         val igHandle = ig?.optString("handle")?.takeIf { it.isNotEmpty() } ?: "woozypictures"
-        Rearrange("create", listOf("youtube", "instagram", "perf", "stats", "trending", "pipeline", "content")) { k ->
+        Rearrange("create", listOf("headline", "changes", "youtube", "instagram", "working", "views", "bestday", "perf", "stats", "trending", "pipeline", "content")) { k ->
             when (k) {
+                "headline" -> HeadlineCard(s.feed, tc)
+                "changes" -> ChangesCard(s.feed)
+                "working" -> WorkingCard(s.feed) { go("Posts") }
+                "views" -> ViewsCard(s.feed, tc)
+                "bestday" -> BestDayCard(s.feed, tc)
                 "perf" -> PerformanceCard(s, tc)
                 "trending" -> TrendingCard(s, tc)
                 "stats" -> StatsCard(s, tc)
-                "pipeline" -> PipelineCard(s, tc)
+                "pipeline" -> PipelineCard(s, tc, go)
                 "youtube" -> Section("YouTube") {
                     if (yt == null) Panel { Muted("Stats arrive with the morning refresh") }
                     else if (th.flat) {
@@ -1330,12 +1339,12 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun PipelineCard(s: Snapshot, tc: Color) {
+    private fun PipelineCard(s: Snapshot, tc: Color, go: (String) -> Unit) {
         val c = s.feed?.optJSONObject("content") ?: return
         val prog = c.optJSONArray("in_progress").objs()
         val queue = c.optJSONArray("queue").objs()
         if (prog.isEmpty() && queue.isEmpty()) return
-        Section("Video pipeline", "Notion", { open(Links.CREATE_PAGES.first().second) }) {
+        Section("Video pipeline", null, { go("Film") }) {
             // Stage counts first, so a video stuck in one stage stands out.
             val stages = listOf("Research/Planning" to "Planning", "Scripting" to "Scripting", "Filming" to "Filming", "Editing" to "Editing")
             val counts = stages.map { (k, n) -> n to prog.count { it.optString("status").equals(k, true) || (k.startsWith("Research") && it.optString("status").startsWith("Research", true)) } } + ("Queued" to queue.size)
@@ -2089,7 +2098,7 @@ class MainActivity : ComponentActivity() {
                     val p = cons.optInt("posted"); val pl = cons.optInt("planned")
                     Tile("Posting consistency", if (pl > 0) "${(p * 100 / pl)}%" else "$p", "$p of $pl posts, ${cons.optInt("weeks", 4)} weeks", tc, Modifier.weight(1f))
                 }
-                if (best != null) {
+                if (best != null && c.optJSONObject("by_weekday") == null) {
                     val l = listOf("instagram" to "Instagram", "youtube" to "YouTube").mapNotNull { (k, n) -> best.optString(k).takeIf { it.isNotBlank() }?.let { "$n $it" } }
                     Tile("Best day to post", l.firstOrNull()?.substringAfter(' ') ?: "-", l.joinToString(", "), tc, Modifier.weight(1f))
                 }
@@ -2113,6 +2122,9 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    /** Which window the hashtag figures show on the Trending card (7, 30 or 90 days). */
+    private var trendWin by mutableStateOf("w30")
 
     /** What's taking off in your niche (morning task, vidIQ), and the hashtags you track. Save as idea goes to Notion Ideas. */
     @OptIn(ExperimentalLayoutApi::class)
@@ -2144,11 +2156,32 @@ class MainActivity : ComponentActivity() {
                 }
             }
             val tagStats = tr?.optJSONArray("hashtags").objs().associateBy { it.optString("tag").removePrefix("#").lowercase() }
+            val paused = PlanCfg.of(cfg).optJSONArray("paused").strs().map { it.lowercase() }
+            val hasW = tagStats.values.any { o -> listOf("w7", "w30", "w90").any { o.optString(it).isNotBlank() && o.optString(it) != "null" } }
+            if (tags.isNotEmpty() && hasW) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("w7" to "7 days", "w30" to "30 days", "w90" to "90 days").forEach { (k, n) -> HqChip(n, trendWin == k, tc) { trendWin = k } }
+            }
+            // Tap a hashtag to pause or resume tracking it (Settings > Plans has the same switch).
             if (tags.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 tags.forEach { tag ->
-                    val st = tagStats[tag.removePrefix("#").lowercase()]
-                    Box(Modifier.clip(RoundedCornerShape(50)).background(lerp(th.panel, tc, 0.14f)).padding(horizontal = 12.dp, vertical = 8.dp)) {
-                        T("#" + tag.removePrefix("#") + (st?.optString("views")?.takeIf { it.isNotBlank() }?.let { "  $it" } ?: ""), 13.sp, th.fg, weight = FontWeight.Medium)
+                    val tg = tag.removePrefix("#"); val st = tagStats[tg.lowercase()]; val off = tg.lowercase() in paused
+                    val v = (if (hasW) st?.optString(trendWin)?.takeIf { it.isNotBlank() && it != "null" } else null) ?: st?.optString("views")?.takeIf { it.isNotBlank() && it != "null" }
+                    Box(Modifier.clip(RoundedCornerShape(50)).background(lerp(th.panel, tc, 0.14f)).alpha(if (off) 0.55f else 1f)
+                        .tickable(onClickLabel = if (off) "Track #$tg again" else "Pause #$tg") { update(PlanCfg.edit(cfg) { p -> togglePaused(p, tg) }) }.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        T("#$tg" + (if (off) "  Paused" else v?.let { "  $it" } ?: ""), 13.sp, th.fg, weight = FontWeight.Medium)
+                    }
+                }
+            }
+            val creators = tr?.optJSONArray("creators").objs()
+            if (creators.isNotEmpty()) {
+                T("Creators to watch", 13.sp, th.muted, weight = FontWeight.SemiBold)
+                Panel {
+                    creators.take(5).forEach { o ->
+                        val u = o.optString("url").takeIf { it.startsWith("http") }
+                        Column(Modifier.fillMaxWidth().then(if (u != null) Modifier.tickable(onClickLabel = "Open ${o.optString("name")}") { open(u) } else Modifier).padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            T(o.optString("name") + (o.optString("handle").takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""), 15.sp, th.fg, weight = FontWeight.Medium, maxLines = 1)
+                            T(listOfNotNull(o.optString("platform").takeIf { it.isNotBlank() }, o.optString("followers").takeIf { it.isNotBlank() && it != "null" }?.let { "$it followers" }, o.optString("why").takeIf { it.isNotBlank() }).joinToString(" · "), 13.sp, th.muted, maxLines = 2)
+                        }
                     }
                 }
             }
@@ -2157,31 +2190,8 @@ class MainActivity : ComponentActivity() {
 
     // ---------- building blocks ----------
 
-    @Composable
-    private fun Section(title: String, link: String? = null, onLink: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-        val th = LocalTh.current
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            // The title itself is the link when there is somewhere to go. No side labels.
-            // A chevron after the title shows it opens something; plain titles have none.
-            Row(Modifier.fillMaxWidth().then(if (onLink != null) Modifier.tickable(onClickLabel = "Open $title") { onLink() } else Modifier).padding(vertical = if (onLink != null) 4.dp else 0.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                T(title, if (th.glass) 13.sp else if (th.flat) 20.sp else 18.sp, if (th.glass) th.muted else th.fg,
-                    weight = if (th.flat) FontWeight.SemiBold else FontWeight.Bold, caps = true, tracking = if (th.flat) (-0.2).sp else TextUnit.Unspecified)
-                if (onLink != null) Icon(Icons.Rounded.ChevronRight, null, tint = th.muted, modifier = Modifier.size(if (th.glass) 16.dp else 20.dp))
-            }
-            content()
-        }
-    }
 
-    @Composable
-    private fun Panel(content: @Composable ColumnScope.() -> Unit) {
-        Column(Modifier.fillMaxWidth().card(18.dp).padding(vertical = 4.dp), content = content)
-    }
 
-    @Composable
-    private fun Muted(t: String) {
-        Box(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) { T(t, 14.sp, LocalTh.current.muted) }
-    }
 
     @Composable
     private fun Flag(text: String) {
@@ -2208,14 +2218,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    @Composable
-    private fun Pill(label: String, onClick: () -> Unit) {
-        val th = LocalTh.current
-        Box(Modifier.clip(RoundedCornerShape(50)).background(if (th.glass) Color(0x1FFFFFFF) else lerp(th.panel, th.fg, 0.07f))
-            .pressable(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp)) {
-            T(label, 12.sp, if (th.glass) th.muted else th.fg, weight = FontWeight.SemiBold, caps = true)
-        }
-    }
 
     @OptIn(ExperimentalLayoutApi::class)
     @Composable
@@ -2294,22 +2296,6 @@ class MainActivity : ComponentActivity() {
 
     private fun fmtDate(iso: String): String = try { Fmt.dayMonth(LocalDate.parse(iso)) } catch (_: Exception) { iso }
 
-    @Composable
-    private fun Segments(pct: Float, tc: Color, height: Dp = 12.dp) {
-        val th = LocalTh.current
-        Canvas(Modifier.fillMaxWidth().height(height)) {
-            val n = 30
-            val slot = size.width / n
-            val filled = (pct * (n - 1)).toInt()
-            val on = if (th.glass) Color.White else tc
-            val off = if (th.glass) Color(0x40FFFFFF) else tc.copy(alpha = 0.16f)
-            val cap = if (th.glass) Color(0x66303030) else tc.copy(alpha = 0.40f)
-            for (i in 0 until n) {
-                val c = when { i == 0 -> cap; i <= filled -> on; else -> off }
-                drawRect(c, Offset(i * slot, 0f), Size(slot * 0.5f, size.height))
-            }
-        }
-    }
 
     @Composable
     private fun LifeBars(tc: Color) {
