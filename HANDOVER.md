@@ -294,3 +294,13 @@ Not checked: anything on a real phone or tablet.
 - Title shows the page (Overview, Fitness...) when the menu is open, in HQ and the desktop.
 - Checked: Fit and HQ CI green; desktop JS syntax; Playwright on mock data for selection, menu actions, meal save and pick, edit dialog, delete, search across the new lists.
 - Not checked: on a phone or tablet. Saved meals can only be made and used on the desktop so far; the phone does not show them yet.
+
+## 8 Dec 2026: Create planner, Posts audit and content cards (from the command centre review)
+- Notion Ideas database gained Hook, Other hooks, Priority, Platforms, Notes, Links, Script, Caption, Shots and Filming date, and a Filmed stage. Script is three parts (Hook, Main, Call to action) with on-screen text in [square brackets]; Shots is one per line, filmed ones start with "x ".
+- New Create pages in HQ (phone and tablet) and the desktop: Ideas (quick add, search, stage and priority filters, side panel on tablet and desktop, sheet on phone), Develop (hook, script parts, word count, on-screen text, caption), Film (tracker Need to film, Filmed, Editing, Posted; shot list beside the script; filming and posting days), Calendar (month, board, list) and Posts (search, platform filter, sort, per-post audit against your average). HQ writes Ideas with its own Notion token (IdeasSrc in Sources.kt); the desktop writes through the Notion connector outbox.
+- New Create cards: weekly headline, biggest changes this week (Mondays), what's working and what's not, views by day, best day to post (bars). Trending: hashtag pause (tap a tag, or Settings > Plans; kept in cfg.plan.paused), 7/30/90 day figures, creators to watch.
+- Desktop search (Ctrl+K) now also finds pages, ideas, posts and foods.
+- Section, Panel, Muted, Pill and Segments moved from MainActivity to Blocks.kt so Create.kt can share them.
+- Scheduled tasks: Metricool writes all_posts, by_weekday, working, not_working, headline and daily. The morning task skips paused hashtags, adds w7/w30/w90 and creators, flags filming days, lists Filmed videos, and writes week_changes on Mondays.
+- Checked: HQ CI green; desktop JS syntax; desktop Create overview, all five pages, calendar views and search in Playwright on mock data; Notion property write formats tested on the template row and put back.
+- Not checked: on a phone or tablet. The new feed keys stay empty until the 06:14 and 06:43 runs on 9 Dec. Writes from the planner have not been tried against the live database from the apps.
