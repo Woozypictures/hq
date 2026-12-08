@@ -1951,8 +1951,7 @@ class MainActivity : ComponentActivity() {
                 wos.forEach { w -> item((if (w.optString(1) == "done") "✓ " else "") + w.optString(0), w.optString(1) == "done") { openFit() } }
                 evs.take(3).forEach { e -> item((if (e.allDay) "" else Fmt.time(java.time.Instant.ofEpochMilli(e.start).atZone(Cfg.zone)) + " ") + e.title) }
                 due.take(4).forEach { t -> item(t.title) { open(t.url) } }
-                if (!dinner.isNullOrBlank()) item("Dinner: $dinner", true) { openFit() }
-                if (theme.isBlank() && wos.isEmpty() && evs.isEmpty() && due.isEmpty() && dinner.isNullOrBlank()) T("Free", 13.sp, th.muted)
+                if (theme.isBlank() && wos.isEmpty() && evs.isEmpty() && due.isEmpty()) T("Free", 13.sp, th.muted)
             }
         }
         Section("This week", null, { open(Links.TASKS) }) {

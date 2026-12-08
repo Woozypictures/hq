@@ -304,3 +304,14 @@ Not checked: anything on a real phone or tablet.
 - Scheduled tasks: Metricool writes all_posts, by_weekday, working, not_working, headline and daily. The morning task skips paused hashtags, adds w7/w30/w90 and creators, flags filming days, lists Filmed videos, and writes week_changes on Mondays.
 - Checked: HQ CI green; desktop JS syntax; desktop Create overview, all five pages, calendar views and search in Playwright on mock data; Notion property write formats tested on the template row and put back.
 - Not checked: on a phone or tablet. The new feed keys stay empty until the 06:14 and 06:43 runs on 9 Dec. Writes from the planner have not been tried against the live database from the apps.
+
+## 8 Dec 2026 (late): fixes from a real workout
+- Workout: no "Next:" or "N sets ticked / Undo" pop-ups (set deleted still offers Undo). Header shows only the progress bar, not "16 of 22 sets". The "Today 100 kg x 11, same weight, one more rep" line and its Use button are gone. Add warm-up is an icon in the tool row and in the three-dot menu.
+- Keypad: tapping anywhere that is not a weight or reps box closes it.
+- Rest notification: "Rest" with the countdown, then one line with the next exercise and its load.
+- Finish screen: the blue header scrolls away; time and stats first, then the record card with each record inside it, then sleep and energy (no helper text), then the rating. No workout details, no Save as a workout. Edit sets and Done side by side.
+- Training: swipe the week strip or use the arrows to go back 12 weeks (or ahead 10). Rearrange shows missed workouts from the last 14 days above today, so one can be dragged to today or later; nothing moves into the past.
+- History: no month totals row; each workout card shows only its date, name and summary line.
+- Sync pill: just the dot and how long ago (tap still syncs).
+- Dinners this week taken out of Fit, HQ's week board and the desktop for now. The data and ops stay. Parked as a Notion task for meal prep.
+- Checked: Fit and HQ CI; desktop JS syntax and Playwright. Not checked on the phone. No workout started to test.
