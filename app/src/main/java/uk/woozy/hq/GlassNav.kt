@@ -340,6 +340,31 @@ fun Modifier.frostedContent(on: Boolean): Modifier {
 }
 
 /**
+ * GymMane's top edge: the page itself fades out as it nears the top of the screen (a mask on the content, not a band
+ * painted over it), so the clock sits on the plain background and text melts away instead of fighting it.
+ */
+fun Modifier.topEdgeFade(): Modifier = androidx.compose.ui.composed {
+    val sb = androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    this.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            val end = sb.toPx() + 40.dp.toPx()
+            val clear = (sb.toPx() * 0.55f) / end
+            fun at(t: Float) = clear + (1f - clear) * t
+            drawRect(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    0f to Color.Transparent, clear to Color.Transparent,
+                    at(0.25f) to Color.Black.copy(alpha = 0.16f), at(0.5f) to Color.Black.copy(alpha = 0.5f),
+                    at(0.75f) to Color.Black.copy(alpha = 0.84f), 1f to Color.Black,
+                    startY = 0f, endY = end,
+                ),
+                size = androidx.compose.ui.geometry.Size(size.width, end),
+                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+            )
+        }
+}
+
+/**
  * Frosted band under the status bar, made of the same glass as the nav pill: fully frosted behind the clock and icons,
  * then easing away over a short fade so content melts out instead of being cut off.
  */

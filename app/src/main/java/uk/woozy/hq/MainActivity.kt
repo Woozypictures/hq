@@ -502,7 +502,7 @@ class MainActivity : ComponentActivity() {
         Column(Modifier.fillMaxSize().glassSource(backdrop).padding(start = if (isWide) sideW + 4.dp else 0.dp)) {
             val pages = when (tab) { 1 -> Links.LIFE_PAGES; 2 -> Links.HEALTH_PAGES; 3 -> Links.CAREER_PAGES; 4 -> Links.CREATE_PAGES; else -> emptyList() }
             @OptIn(ExperimentalMaterial3Api::class)
-            SmoothRefreshBox(isRefreshing = loading, onRefresh = { refresh(true) }, container = th.panel, accent = th.tab[0], modifier = Modifier.weight(1f).fillMaxWidth()) {
+            SmoothRefreshBox(isRefreshing = loading, onRefresh = { refresh(true) }, container = th.panel, accent = th.tab[0], modifier = Modifier.weight(1f).fillMaxWidth().topEdgeFade()) {
             Column(
                 Modifier.fillMaxSize().verticalScroll(scroll)
                     // Use the whole width beside the sidebar, up to 1600 dp, then centred (same as the desktop).
@@ -529,7 +529,6 @@ class MainActivity : ComponentActivity() {
             }
             }
         }
-        GlassTopFade(backdrop, th.bg, Modifier.align(Alignment.TopCenter))
         GlassBottomFade(th.bg, Modifier.align(Alignment.BottomCenter))
         var showToast by remember { mutableStateOf(false) }
         LaunchedEffect(toastTick) { if (toastTick > 0) { showToast = true; kotlinx.coroutines.delay(if (toastMsg.startsWith("Refreshed")) 2200 else 4000); showToast = false } }
