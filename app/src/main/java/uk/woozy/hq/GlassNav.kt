@@ -604,13 +604,16 @@ fun GlassPillNav(
                         )
                     },
             )
+            // The drag handler outlives recompositions, so it reads the current tab and callback through these.
+            val curSelected by androidx.compose.runtime.rememberUpdatedState(selected)
+            val curOnSelect by androidx.compose.runtime.rememberUpdatedState(onSelect)
             Row(
                 Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = pad).pointerInput(items.size, actSlot, itemW) {
                     detectHorizontalDragGestures(
                         onDragStart = { o -> dragX = with(density) { o.x.toDp() } + pad; dragSlot = ((o.x / (itemW + 0.001.dp).toPx()).toInt()).coerceIn(0, slots - 1) },
                         onDragEnd = {
                             val t = tabAt(dragSlot); dragX = null
-                            if (t != null && t != selected) { glowAt = dragSlot; glowTick++; onSelect(t) }
+                            if (t != null && t != curSelected) { glowAt = dragSlot; glowTick++; curOnSelect(t) }
                         },
                         onDragCancel = { dragX = null },
                     ) { change, dx ->
