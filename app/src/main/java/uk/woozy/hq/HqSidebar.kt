@@ -1,5 +1,6 @@
 package uk.woozy.hq
 
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.setValue
@@ -102,6 +103,8 @@ fun GlassSidebar(
     backdrop: GlassBackdrop,
     style: GlassStyle,
     modifier: Modifier = Modifier,
+    /** Count beside a tab (index) or one of its pages ("index/Page"); 0 hides it. */
+    badge: (String) -> Int = { 0 },
 ) {
     val haptic = LocalHapticFeedback.current
     val reduce = rememberReduceMotion()
@@ -171,15 +174,20 @@ fun GlassSidebar(
                                     .semantics { if (open && subPages(i).isNotEmpty() && on) stateDescription = if (i in folded) "Pages hidden" else "Pages shown" },
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
+                                // A tab's count includes its pages' counts while those pages are not on show.
+                                val subsShown = open && on && subPages(i).isNotEmpty() && i !in folded
+                                val n = badge("$i") + (if (subsShown) 0 else subPages(i).sumOf { badge("$i/$it") })
                                 Box(Modifier.width(54.dp), contentAlignment = Alignment.Center) {
-                                    Icon(item.icon, contentDescription = item.label, tint = tint, modifier = Modifier.size(26.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value })
+                                    Icon(item.icon, contentDescription = item.label + if (n > 0) ", $n" else "", tint = tint, modifier = Modifier.size(26.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value })
+                                    if (n > 0 && k < 1f) NavCount(n, style, Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 6.dp).graphicsLayer { alpha = 1f - k })
                                 }
                                 if (k > 0f) Text(item.label, maxLines = 1, overflow = TextOverflow.Clip,
                                     style = TextStyle(fontSize = 16.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, color = tint),
                                     modifier = Modifier.graphicsLayer { alpha = k; translationX = (1f - k) * -24f })
-                                if (k > 0f && on) {
+                                if (k > 0f && (on || n > 0)) {
                                     Spacer(Modifier.weight(1f))
-                                    Box(Modifier.padding(end = 14.dp).size(8.dp).graphicsLayer { alpha = k }.background(colours.getOrElse(i) { style.ink }, RoundedCornerShape(50)))
+                                    if (n > 0) NavCount(n, style, Modifier.padding(end = if (on) 10.dp else 14.dp).graphicsLayer { alpha = k })
+                                    if (on) Box(Modifier.padding(end = 14.dp).size(8.dp).graphicsLayer { alpha = k }.background(colours.getOrElse(i) { style.ink }, RoundedCornerShape(50)))
                                 }
                             }
                             // Sub-pages unfold under the selected tab when the menu is open.
@@ -199,8 +207,10 @@ fun GlassSidebar(
                                                 .padding(horizontal = 12.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
-                                            Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                            Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                                                 style = TextStyle(fontSize = 14.sp, fontWeight = if (subOn) FontWeight.SemiBold else FontWeight.Medium, color = if (subOn) style.ink else style.muted))
+                                            val sn = if (key.isEmpty()) 0 else badge("$i/$key")
+                                            if (sn > 0) NavCount(sn, style)
                                         }
                                     }
                                 }
@@ -218,5 +228,13 @@ fun GlassSidebar(
                     modifier = Modifier.graphicsLayer { alpha = k; translationX = (1f - k) * -24f })
             }
         }
+    }
+}
+
+/** A small count pill for the menu. */
+@Composable
+private fun NavCount(n: Int, style: GlassStyle, modifier: Modifier = Modifier) {
+    Box(modifier.height(18.dp).widthIn(min = 18.dp).background(style.ink.copy(alpha = 0.1f), RoundedCornerShape(50)).padding(horizontal = 5.dp), contentAlignment = Alignment.Center) {
+        Text(if (n > 99) "99+" else "$n", maxLines = 1, style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = style.ink, fontFeatureSettings = "tnum"))
     }
 }

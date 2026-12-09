@@ -535,6 +535,8 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(toastTick) { if (toastTick > 0) { showToast = true; kotlinx.coroutines.delay(if (toastMsg.startsWith("Refreshed")) 2200 else 4000); showToast = false } }
         val gs = remember(th) { glassStyle(th.dark, th.fg, th.muted) }
         GlassToast(toastMsg, showToast, backdrop, gs, Modifier.align(Alignment.BottomCenter).padding(bottom = navInset + 12.dp))
+        // Ideas load once in the background so the Develop and Film counts show before Create is opened.
+        LaunchedEffect(Unit) { Planner.load(PlanCtx(th.tab[4], isWide, Store.token(this@MainActivity), lifecycleScope, { }, { }, { })) }
         if (isWide) GlassSidebar(
             width = sideW, open = sideOpen, onToggle = { toggleSide(!sideOpen) },
             items = TAB_NAMES.mapIndexed { i, n -> GlassItem(n, TAB_ICONS[i]) }, colours = th.tab,
@@ -542,6 +544,7 @@ class MainActivity : ComponentActivity() {
             subPages = { i -> (when (i) { 1 -> Links.LIFE_PAGES; 2 -> Links.HEALTH_PAGES; 3 -> Links.CAREER_PAGES; 4 -> Links.CREATE_PAGES; else -> emptyList() }).map { it.first } },
             selectedSub = sub, onSub = { sub = it }, onSettings = { openSettings() },
             backdrop = backdrop, style = gs, modifier = Modifier.align(Alignment.CenterStart),
+            badge = { k -> navBadges(snap)[k] ?: 0 },
         ) else GlassPillNav(
             items = TAB_NAMES.mapIndexed { i, n -> GlassItem(n, TAB_ICONS[i]) },
             selected = tab, onSelect = { tab = it; sub = "" },
@@ -549,6 +552,23 @@ class MainActivity : ComponentActivity() {
             modifier = Modifier.align(Alignment.BottomCenter),
         )
         }
+    }
+
+    /** Counts beside menu items (same rules as the desktop's navBadges): what needs you, with no input from you.
+     *  Keys are the tab index, or "index/Page". */
+    private fun navBadges(s: Snapshot): Map<String, Int> {
+        val b = mutableMapOf<String, Int>(); val today = LocalDate.now(Cfg.zone).toString()
+        fun add(k: String, n: Int) { if (n > 0) b[k] = (b[k] ?: 0) + n }
+        add("0", s.tasks.orEmpty().count { it.due.isNotBlank() && it.due.take(10) <= today })
+        val feed = s.feed
+        val ren = feed?.optJSONObject("money")?.optJSONArray("renewals")
+        add("1/Apartment", if (ren == null) 0 else (0 until ren.length()).count { i -> ren.optJSONObject(i)?.let { !it.isNull("days_left") && it.optInt("days_left") in 0..30 } == true })
+        val fit = s.fit; add("2", if (fit?.workoutToday != null && !fit.workoutDone) 1 else 0)
+        val cima = feed?.optJSONArray("cima")
+        add("3/CIMA", if (cima == null) 0 else (0 until cima.length()).count { i -> cima.optJSONObject(i)?.let { it.optInt("days_to_start", 1) <= 0 && it.optString("date") >= today } == true })
+        val ideas = Planner.ideas.orEmpty()
+        add("4/Develop", ideas.count { it.stage == "Scripting" }); add("4/Film", ideas.count { it.stage == "Filming" })
+        return b
     }
 
     /** Same header as Woozy Fit's Home: weekday, big date, then the greeting (Home only) with a one-line note under it. */

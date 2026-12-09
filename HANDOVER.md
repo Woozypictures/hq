@@ -323,3 +323,10 @@ Not checked: anything on a real phone or tablet.
 - Fit's plan export adds last week's workouts, done_on (days with a logged session), days {date: {k, w}} for food and water, and water_target.
 - Checked: HQ and Fit CI; desktop JS syntax; Playwright on mock data (wide and phone widths, ticking a habit, picking a day). Not checked on the phone or tablet.
 - Watch: the Notion workspace hit its SQL query allowance tonight. The desktop's live Notion reads use that allowance too.
+
+## 9 Dec 2026 (afternoon): menu counts and one change for the week
+- Menu counts on the tablet sidebar (HQ and Fit's shared sidebar, new badge parameter) and the desktop: Home = tasks due today or overdue; Life > Apartment = renewals due in 30 days; Health = today's workout not done yet; Career > CIMA = exams where revision should have started; Create > Develop = ideas in Scripting, Create > Film = ideas in Filming. A tab shows its pages' counts while they are folded. The phone pill has no counts.
+- HQ loads the Ideas list once in the background so the Create counts show before Create is opened.
+- Morning task writes next_change {text, why} on Mondays; the "Biggest changes this week" card shows it at the top in a dark box.
+- Skipped on purpose (Mahesh's call): evening check-in, life wheel score, weekly review page, Waiting on you page, hours tile.
+- Checked: desktop JS syntax and Playwright on mock data (badges open and closed, next change box). CI below. Not checked on the tablet.

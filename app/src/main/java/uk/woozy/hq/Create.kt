@@ -719,7 +719,14 @@ internal fun HeadlineCard(feed: JSONObject?, tc: Color) {
 internal fun ChangesCard(feed: JSONObject?) {
     val w = feed?.optJSONArray("week_changes").objsC(); if (w.isEmpty()) return
     val th = LocalTh.current
+    // One change for the week ahead, backed by the numbers above (Mondays, from the morning task).
+    val next = feed?.optJSONObject("next_change")?.takeIf { it.optString("text").isNotBlank() }
     Section("Biggest changes this week") { Panel {
+        if (next != null) Column(Modifier.fillMaxWidth().padding(4.dp).clip(RoundedCornerShape(18.dp)).background(th.fg).padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            T("One change for this week", 12.sp, th.panel.copy(alpha = 0.75f), weight = FontWeight.SemiBold)
+            T(next.optString("text"), 16.sp, th.panel, weight = FontWeight.SemiBold)
+            next.optString("why").takeIf { it.isNotBlank() }?.let { T(it, 13.sp, th.panel.copy(alpha = 0.8f)) }
+        }
         w.take(3).forEach { o -> val d = o.optString("dir")
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 T(if (d == "up") "↑" else if (d == "down") "↓" else "→", 15.sp, if (d == "up") th.ok else if (d == "down") th.warn else th.muted, weight = FontWeight.Bold)
