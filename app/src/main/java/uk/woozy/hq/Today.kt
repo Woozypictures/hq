@@ -208,11 +208,11 @@ internal fun DayHero(d: java.time.LocalDate, s: Snapshot, cfg: Settings, wide: B
     val label = if (d == today) "Today" else d.format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMM", java.util.Locale.UK))
     val wo = s.plan?.optJSONObject("fit")?.optJSONObject("workouts")?.optJSONArray(d.toString())?.optJSONArray(0)?.optString(0)
         ?: if (d == today) s.fit?.workoutToday else null
-    Row(Modifier.fillMaxWidth().card(22.dp).padding(horizontal = 22.dp, vertical = 20.dp).semantics(mergeDescendants = true) { contentDescription = "$label: $pct percent done, $done of $total" },
+    Row(Modifier.riseIn("hq:hero", 0).fillMaxWidth().card(22.dp).padding(horizontal = 22.dp, vertical = 20.dp).semantics(mergeDescendants = true) { contentDescription = "$label: $pct percent done, $done of $total" },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         Box(contentAlignment = Alignment.Center) {
             Ring(null, if (wide) 112.dp else 88.dp, if (wide) 12.dp else 10.dp, th.fg, lerp(th.panel, th.fg, 0.08f), parts)
-            T("$pct%", if (wide) 26.sp else 22.sp, th.fg, weight = FontWeight.Bold)
+            RollingT("$pct%", if (wide) 26.sp else 22.sp, th.fg, weight = FontWeight.Bold)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             T(label + (wo?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""), 13.sp, th.muted, weight = FontWeight.Medium, maxLines = 1)
@@ -221,7 +221,7 @@ internal fun DayHero(d: java.time.LocalDate, s: Snapshot, cfg: Settings, wide: B
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.size(8.dp).clip(CircleShape).background(p.col))
                     T(p.name, 14.sp, th.fg, Modifier.weight(1f))
-                    T("${p.done}/${p.total}", 14.sp, th.muted, weight = FontWeight.Medium)
+                    RollingT("${p.done}/${p.total}", 14.sp, th.muted, weight = FontWeight.Medium)
                 }
             }
         }

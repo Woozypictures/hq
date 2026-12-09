@@ -1,5 +1,6 @@
 package uk.woozy.hq
 
+import androidx.compose.animation.togetherWith
 import android.Manifest
 import android.content.ClipboardManager
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -511,7 +512,17 @@ class MainActivity : ComponentActivity() {
                     .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp + navInset),
             ) {
                 // Quick but not abrupt: a short crossfade between tabs.
-                androidx.compose.animation.Crossfade(targetState = tab, animationSpec = androidx.compose.animation.core.tween(150), label = "tab") { t ->
+                // Same as Woozy Fit: the page slides towards the side you moved to, on a spring, with a fade.
+                androidx.compose.animation.AnimatedContent(
+                    targetState = tab,
+                    transitionSpec = {
+                        val dir = if (targetState > initialState) 1 else -1
+                        val sp = androidx.compose.animation.core.spring<androidx.compose.ui.unit.IntOffset>(dampingRatio = 0.86f, stiffness = 420f)
+                        (androidx.compose.animation.slideInHorizontally(sp) { w -> dir * w / 6 } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, delayMillis = 40)))
+                            .togetherWith(androidx.compose.animation.slideOutHorizontally(sp) { w -> -dir * w / 8 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160)))
+                    },
+                    label = "tab",
+                ) { t ->
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                         Header(s, t, if (isWide && sideOpen) sub.ifEmpty { "Overview" } else null)
                         val pg = when (t) { 1 -> Links.LIFE_PAGES; 2 -> Links.HEALTH_PAGES; 3 -> Links.CAREER_PAGES; 4 -> Links.CREATE_PAGES; else -> emptyList() }

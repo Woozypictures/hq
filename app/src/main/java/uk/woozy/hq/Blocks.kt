@@ -139,7 +139,7 @@ import java.util.Locale
     @Composable
     internal fun Section(title: String, link: String? = null, onLink: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
         val th = LocalTh.current
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.riseIn("sec:$title").fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // The title itself is the link when there is somewhere to go. No side labels.
             // A chevron after the title shows it opens something; plain titles have none.
             Row(Modifier.fillMaxWidth().then(if (onLink != null) Modifier.tickable(onClickLabel = "Open $title") { onLink() } else Modifier).padding(vertical = if (onLink != null) 4.dp else 0.dp),

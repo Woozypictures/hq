@@ -1,5 +1,8 @@
 package uk.woozy.hq
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.animation.togetherWith
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -235,5 +238,31 @@ internal fun Modifier.riseIn(id: String, index: Int = 0): Modifier {
         val v = p.value
         alpha = v.coerceIn(0f, 1f); translationY = (1f - v) * dy
         val sc = 0.97f + 0.03f * v; scaleX = sc; scaleY = sc
+    }
+}
+
+/** Woozy Fit's RollingNumber in HQ's text style: changed digits roll up (number grew) or down (shrank) on a spring. */
+@Composable
+internal fun RollingT(text: String, size: TextUnit, color: Color, modifier: Modifier = Modifier, weight: FontWeight = FontWeight.Normal) {
+    if (rememberReduceMotion()) { T(text, size, color, modifier, weight = weight); return }
+    var last by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(text) }
+    val up = (text.filter { it.isDigit() }.toLongOrNull() ?: 0L) >= (last.filter { it.isDigit() }.toLongOrNull() ?: 0L)
+    androidx.compose.runtime.SideEffect { last = text }
+    androidx.compose.foundation.layout.Row(modifier) {
+        val width = text.length
+        text.forEachIndexed { i, ch ->
+            androidx.compose.runtime.key(width - i) {
+                androidx.compose.animation.AnimatedContent(
+                    targetState = ch,
+                    transitionSpec = {
+                        val s = androidx.compose.animation.core.spring<androidx.compose.ui.unit.IntOffset>(dampingRatio = 0.72f, stiffness = 420f)
+                        if (!initialState.isDigit() || !targetState.isDigit()) androidx.compose.animation.fadeIn() togetherWith androidx.compose.animation.fadeOut()
+                        else (androidx.compose.animation.slideInVertically(s) { h -> if (up) h else -h } + androidx.compose.animation.fadeIn())
+                            .togetherWith(androidx.compose.animation.slideOutVertically(s) { h -> if (up) -h else h } + androidx.compose.animation.fadeOut())
+                    },
+                    label = "digit",
+                ) { c -> T(c.toString(), size, color, weight = weight) }
+            }
+        }
     }
 }
