@@ -334,3 +334,7 @@ Not checked: anything on a real phone or tablet.
 ## 9 Dec 2026 (evening): pill drag and top fade
 - GlassNav.kt matches Fit again: drag across the pill to change tab, springier icon pop, softer top fade. HQ keeps its own tabs.
 - Checked: CI green, diff read. Not checked on a phone.
+
+## 9 Dec 2026 (late night): motion parity with Fit
+- Cards rise in on first view and scroll away at the top; numbers roll (RollingT) and roll up from zero on first view; tabs slide on a spring instead of a crossfade. Desktop cards rise in on page change.
+- Checked: CI green, diff read. Not checked on a phone.
