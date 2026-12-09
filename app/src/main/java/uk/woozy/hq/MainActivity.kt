@@ -212,11 +212,24 @@ class MainActivity : ComponentActivity() {
                     var splash by remember { mutableStateOf(savedInstanceState == null) }
                     LaunchedEffect(Unit) { if (splash) { kotlinx.coroutines.delay(450); splash = false } }
                     Box(Modifier.fillMaxSize()) {
-                    if (settingsOpen) SettingsScreen(
-                        s = cfg, onChange = ::update, tokenSaved = tokenSaved, dob = Store.dob(this@MainActivity),
-                        snap = snap, diag = diag, errlog = errlog, start = settingsStart,
-                        versionText = versionText(), actions = actions(), onBack = { settingsOpen = false },
-                    ) else Screen()
+                    // Same as Woozy Fit: Settings pushes in from the right over the tabs (the pill goes with them) and
+                    // drops back on the way out.
+                    androidx.compose.animation.AnimatedContent(
+                        targetState = settingsOpen,
+                        transitionSpec = {
+                            val sp = androidx.compose.animation.core.spring<androidx.compose.ui.unit.IntOffset>(dampingRatio = 0.86f, stiffness = 420f)
+                            val dir = if (targetState) 1 else -1
+                            (androidx.compose.animation.slideInHorizontally(sp) { w -> dir * w / 6 } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, delayMillis = 40)))
+                                .togetherWith(androidx.compose.animation.slideOutHorizontally(sp) { w -> -dir * w / 8 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160)))
+                        },
+                        label = "settings",
+                    ) { open ->
+                        if (open) SettingsScreen(
+                            s = cfg, onChange = ::update, tokenSaved = tokenSaved, dob = Store.dob(this@MainActivity),
+                            snap = snap, diag = diag, errlog = errlog, start = settingsStart,
+                            versionText = versionText(), actions = actions(), onBack = { settingsOpen = false },
+                        ) else Screen()
+                    }
                     // Once: ask Android to let HQ's refresh job, widget and Health Connect reads run on time.
                     var batteryAsk by remember { mutableStateOf(false) }
                     LaunchedEffect(Unit) {
@@ -540,6 +553,8 @@ class MainActivity : ComponentActivity() {
             }
             }
         }
+        // Same as Woozy Fit: once the big header has scrolled off, a small centred title slides in at the top.
+        TabTopBar(if (tab == 0) LocalDate.now(Cfg.zone).format(DateTimeFormatter.ofPattern("EEEE d MMMM", UK)) else sub.ifEmpty { TAB_NAMES[tab] }, scroll, Modifier.align(Alignment.TopCenter).padding(start = if (isWide) sideW + 4.dp else 0.dp))
         GlassBottomFade(th.bg, Modifier.align(Alignment.BottomCenter))
         var showToast by remember { mutableStateOf(false) }
         LaunchedEffect(toastTick) { if (toastTick > 0) { showToast = true; kotlinx.coroutines.delay(if (toastMsg.startsWith("Refreshed")) 2200 else 4000); showToast = false } }

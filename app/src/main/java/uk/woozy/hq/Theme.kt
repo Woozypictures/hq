@@ -1,5 +1,8 @@
 package uk.woozy.hq
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -298,4 +301,23 @@ internal fun Modifier.scrollAway(depth: Float = 0.08f): Modifier {
                 transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.35f)
             }
         }
+}
+
+
+/** Woozy Fit's TabTopBar in HQ's style: a small centred title slides down once the page has scrolled past its header. */
+@Composable
+internal fun TabTopBar(title: String, scroll: androidx.compose.foundation.ScrollState, modifier: Modifier = Modifier) {
+    val th = LocalTh.current
+    val px = with(androidx.compose.ui.platform.LocalDensity.current) { 56.dp.toPx() }
+    androidx.compose.animation.AnimatedVisibility(
+        visible = scroll.value > px, modifier = modifier,
+        enter = androidx.compose.animation.slideInVertically(androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 500f)) { -it / 2 } + androidx.compose.animation.fadeIn(),
+        exit = androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(160)) { -it / 2 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)),
+    ) {
+        androidx.compose.foundation.layout.Box(
+            Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(th.bg, th.bg, th.bg.copy(alpha = 0f))))
+                .statusBarsPadding().padding(top = 6.dp, bottom = 16.dp),
+            contentAlignment = androidx.compose.ui.Alignment.Center,
+        ) { T(title, 16.sp, th.fg, weight = FontWeight.SemiBold, maxLines = 1) }
+    }
 }
