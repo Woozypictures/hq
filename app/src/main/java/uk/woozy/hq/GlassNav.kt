@@ -353,6 +353,53 @@ fun Modifier.dottedBackground(color: Color): Modifier = this.drawBehind {
 }
 
 /**
+ * Topographic page background: contour lines of a smooth made-up landscape, drawn faint and fixed while the page
+ * scrolls. The lines are traced once per screen size (marching squares on a 12 dp grid) and cached.
+ */
+fun Modifier.topoBackground(color: Color, seed: Int = 7): Modifier = this.drawWithCache {
+    val step = 12.dp.toPx()
+    val cols = (size.width / step).toInt() + 2
+    val rows = (size.height / step).toInt() + 2
+    val u = 1f / 160.dp.toPx()
+    val s1 = seed * 0.37f
+    // A gentle landscape: a few overlapping waves at different angles and sizes.
+    fun h(x: Float, y: Float): Float {
+        val a = x * u; val b = y * u
+        return (kotlin.math.sin(a * 1.3f + s1) * kotlin.math.cos(b * 1.1f - s1) +
+            0.6f * kotlin.math.sin((a + b) * 0.9f + 1.7f * s1) +
+            0.45f * kotlin.math.cos((a * 0.6f - b * 1.4f) + 2.3f) +
+            0.25f * kotlin.math.sin(a * 2.7f + b * 2.1f + s1) +
+            0.12f * kotlin.math.sin(a * 4.3f - b * 3.7f + 0.5f * s1)).toFloat()
+    }
+    val v = Array(rows) { r -> FloatArray(cols) { c -> h(c * step, r * step) } }
+    val lo = v.minOf { it.min() }; val hi = v.maxOf { it.max() }
+    val path = androidx.compose.ui.graphics.Path()
+    val levels = 18
+    for (k in 1 until levels) {
+        val t = lo + (hi - lo) * k / levels
+        for (r in 0 until rows - 1) for (c in 0 until cols - 1) {
+            val tl = v[r][c]; val tr = v[r][c + 1]; val br = v[r + 1][c + 1]; val bl = v[r + 1][c]
+            val idx = (if (tl > t) 8 else 0) or (if (tr > t) 4 else 0) or (if (br > t) 2 else 0) or (if (bl > t) 1 else 0)
+            if (idx == 0 || idx == 15) continue
+            val x0 = c * step; val y0 = r * step
+            fun f(p: Float, q: Float) = ((t - p) / (q - p)).coerceIn(0f, 1f)
+            val top = Offset(x0 + step * f(tl, tr), y0)
+            val right = Offset(x0 + step, y0 + step * f(tr, br))
+            val bottom = Offset(x0 + step * f(bl, br), y0 + step)
+            val left = Offset(x0, y0 + step * f(tl, bl))
+            fun seg(p: Offset, q: Offset) { path.moveTo(p.x, p.y); path.lineTo(q.x, q.y) }
+            when (idx) {
+                1, 14 -> seg(left, bottom); 2, 13 -> seg(bottom, right); 3, 12 -> seg(left, right)
+                4, 11 -> seg(top, right); 6, 9 -> seg(top, bottom); 7, 8 -> seg(left, top)
+                5 -> { seg(left, top); seg(bottom, right) }; 10 -> { seg(top, right); seg(left, bottom) }
+            }
+        }
+    }
+    val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+    onDrawBehind { drawPath(path, color, style = stroke) }
+}
+
+/**
  * GymMane's top edge: the page itself fades out as it nears the top of the screen (a mask on the content, not a band
  * painted over it), so the clock sits on the plain background and text melts away instead of fighting it.
  */
@@ -671,9 +718,20 @@ fun GlassPillNav(
             })
             Box(
                 Modifier.offset(x = x, y = pad + pinch).width((right - left + grow * 2).coerceAtLeast(itemW * 0.6f)).height(GlassNavHeight - (pad + pinch) * 2)
-                    .then(if (lift > 0.01f) Modifier.shadow(10.dp * lift, RoundedCornerShape(WoozyTokens.Radius.capsule), clip = false) else Modifier)
+                    // Held: the lens grows and catches more light (a white sheen and rim), with no shadow or darker
+                    // fill, since a shadow under a see-through capsule shows through it as grey blocks.
                     .clip(RoundedCornerShape(WoozyTokens.Radius.capsule))
-                    .background(style.capsule.copy(alpha = (style.capsule.alpha * (1f + 1.4f * lift)).coerceAtMost(1f)))
+                    .background(style.capsule)
+                    .drawBehind {
+                        if (lift > 0.01f) {
+                            drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f * lift), Color.White.copy(alpha = 0.06f * lift))))
+                            drawRoundRect(
+                                Color.White.copy(alpha = 0.55f * lift),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2),
+                                style = androidx.compose.ui.graphics.drawscope.Stroke(crispLine(1.dp.toPx())),
+                            )
+                        }
+                    }
                     .drawBehind {
                         // Capsule catches the same top light as the pill, so it reads as a pressed-in lens.
                         drawRoundRect(
