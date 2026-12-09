@@ -349,3 +349,4 @@ Not checked: anything on a real phone or tablet.
 - Page background is now topographic contour lines (marching squares on a smooth made-up landscape, muted at 16%, cached per screen size) in place of dots; desktop draws the same as an SVG.
 - Held tab bubble: no shadow or darker fill (they showed through as grey blocks); it grows with a white sheen and rim instead.
 - Checked: CI green, diff read. Not checked on a phone.
+- Topo lines now use the Willpowered site recipe (value noise, 3 octaves, scale 0.0028, 14 dp cells, levels 0.22 to 0.8 every 0.034, 0.9 dp lines) in the accent colour at 14%; desktop too.
