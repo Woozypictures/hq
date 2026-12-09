@@ -1,5 +1,7 @@
 package uk.woozy.hq
 
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.togetherWith
@@ -245,6 +247,11 @@ internal fun Modifier.riseIn(id: String, index: Int = 0): Modifier {
 @Composable
 internal fun RollingT(text: String, size: TextUnit, color: Color, modifier: Modifier = Modifier, weight: FontWeight = FontWeight.Normal) {
     if (rememberReduceMotion()) { T(text, size, color, modifier, weight = weight); return }
+    // Roll up from zero the first time this number shows in a session, as in Woozy Fit.
+    val site = androidx.compose.runtime.currentCompositeKeyHash
+    var intro by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(text.any { it in '1'..'9' } && rolledIn.add(site)) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { if (intro) { kotlinx.coroutines.delay(160); intro = false } }
+    val text = if (intro) text.map { if (it.isDigit()) '0' else it }.joinToString("") else text
     var last by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(text) }
     val up = (text.filter { it.isDigit() }.toLongOrNull() ?: 0L) >= (last.filter { it.isDigit() }.toLongOrNull() ?: 0L)
     androidx.compose.runtime.SideEffect { last = text }
@@ -265,4 +272,29 @@ internal fun RollingT(text: String, size: TextUnit, color: Color, modifier: Modi
             }
         }
     }
+}
+
+
+private val rolledIn = HashSet<Int>()
+
+/** Same as Woozy Fit: a card leaving the top of the screen shrinks a touch, drifts with the scroll and fades. */
+@Composable
+internal fun Modifier.scrollAway(depth: Float = 0.08f): Modifier {
+    if (rememberReduceMotion()) return this
+    val top = with(androidx.compose.ui.platform.LocalDensity.current) {
+        androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(this).toFloat() + 8.dp.toPx()
+    }
+    val p = androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    return this
+        .onGloballyPositioned { lc -> p.floatValue = ((top - lc.positionInWindow().y) / lc.size.height.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f) }
+        .graphicsLayer {
+            val v = p.floatValue
+            if (v > 0f) {
+                val sc = 1f - depth * v
+                scaleX = sc; scaleY = sc
+                translationY = v * size.height * 0.25f
+                alpha = 1f - ((v - 0.2f) / 0.75f).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.35f)
+            }
+        }
 }

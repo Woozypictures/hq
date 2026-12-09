@@ -208,7 +208,7 @@ internal fun DayHero(d: java.time.LocalDate, s: Snapshot, cfg: Settings, wide: B
     val label = if (d == today) "Today" else d.format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMM", java.util.Locale.UK))
     val wo = s.plan?.optJSONObject("fit")?.optJSONObject("workouts")?.optJSONArray(d.toString())?.optJSONArray(0)?.optString(0)
         ?: if (d == today) s.fit?.workoutToday else null
-    Row(Modifier.riseIn("hq:hero", 0).fillMaxWidth().card(22.dp).padding(horizontal = 22.dp, vertical = 20.dp).semantics(mergeDescendants = true) { contentDescription = "$label: $pct percent done, $done of $total" },
+    Row(Modifier.riseIn("hq:hero", 0).scrollAway().fillMaxWidth().card(22.dp).padding(horizontal = 22.dp, vertical = 20.dp).semantics(mergeDescendants = true) { contentDescription = "$label: $pct percent done, $done of $total" },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         Box(contentAlignment = Alignment.Center) {
             Ring(null, if (wide) 112.dp else 88.dp, if (wide) 12.dp else 10.dp, th.fg, lerp(th.panel, th.fg, 0.08f), parts)
