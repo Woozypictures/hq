@@ -344,3 +344,8 @@ Not checked: anything on a real phone or tablet.
 - Dotted page background (26 dp grid, muted at 18%) in Fit, HQ and the desktop.
 - Loading placeholders shimmer (a band of light sweeps across).
 - Checked: CI green, diff read. Not checked on a phone.
+
+## 9 Dec 2026 (night): topo background, held bubble
+- Page background is now topographic contour lines (marching squares on a smooth made-up landscape, muted at 16%, cached per screen size) in place of dots; desktop draws the same as an SVG.
+- Held tab bubble: no shadow or darker fill (they showed through as grey blocks); it grows with a white sheen and rim instead.
+- Checked: CI green, diff read. Not checked on a phone.
