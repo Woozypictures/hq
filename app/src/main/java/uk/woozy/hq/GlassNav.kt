@@ -339,6 +339,19 @@ fun Modifier.frostedContent(on: Boolean): Modifier {
     return this.graphicsLayer { renderEffect = if (px > 0.5f) BlurEffect(px, px, TileMode.Decal) else null }
 }
 
+/** GymMane's page background: a fine grid of dots (26 dp apart) under everything, fixed while the page scrolls. */
+fun Modifier.dottedBackground(color: Color): Modifier = this.drawBehind {
+    val gap = 26.dp.toPx()
+    val r = 1.1.dp.toPx()
+    val c = color
+    var y = gap
+    while (y < size.height) {
+        var x = gap
+        while (x < size.width) { drawCircle(c, r, Offset(x, y)); x += gap }
+        y += gap
+    }
+}
+
 /**
  * GymMane's top edge: the page itself fades out as it nears the top of the screen (a mask on the content, not a band
  * painted over it), so the clock sits on the plain background and text melts away instead of fighting it.
@@ -530,11 +543,24 @@ fun SmoothRefreshBox(
 /** Loading placeholder in the shape of the content: soft bars that pulse, instead of the word "Loading". */
 @Composable
 fun SkeletonBlock(color: Color, modifier: Modifier = Modifier, lines: Int = 3) {
+    // GymMane's shimmer: a soft band of light sweeps across the placeholder bars (1.3 s, eased), over and over.
+    val reduce = rememberReduceMotion()
     val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "skeleton")
-    val a by t.animateFloat(0.35f, 0.75f, androidx.compose.animation.core.infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse), label = "pulse")
+    val p by t.animateFloat(-1.6f, 1.6f, androidx.compose.animation.core.infiniteRepeatable(tween(1300, easing = androidx.compose.animation.core.CubicBezierEasing(0.37f, 0f, 0.63f, 1f))), label = "sweep")
+    val base = color.copy(alpha = color.alpha * 0.55f)
+    val shine = color.copy(alpha = (color.alpha * 1.25f).coerceAtMost(1f))
     Column(modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         repeat(lines) { i ->
-            Box(Modifier.fillMaxWidth(if (i == lines - 1) 0.55f else if (i % 2 == 0) 0.9f else 0.75f).height(14.dp).clip(RoundedCornerShape(7.dp)).background(color.copy(alpha = color.alpha * a)))
+            Box(
+                Modifier.fillMaxWidth(if (i == lines - 1) 0.55f else if (i % 2 == 0) 0.9f else 0.75f).height(14.dp).clip(RoundedCornerShape(7.dp))
+                    .drawBehind {
+                        if (reduce) { drawRect(base); return@drawBehind }
+                        // The band is placed against the screen-wide card width, so every bar shines in step.
+                        val w = size.width / (if (i == lines - 1) 0.55f else if (i % 2 == 0) 0.9f else 0.75f)
+                        val cx = w * (0.5f + p * 0.5f)
+                        drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(base, shine, base), startX = cx - w * 0.35f, endX = cx + w * 0.35f))
+                    },
+            )
         }
     }
 }
@@ -584,21 +610,47 @@ fun GlassPillNav(
             var dragX by remember { mutableStateOf<androidx.compose.ui.unit.Dp?>(null) }
             var dragSlot by remember { mutableStateOf(-1) }
             val density = androidx.compose.ui.platform.LocalDensity.current
-            // Stretchy capsule: the leading edge springs ahead and the trailing edge follows, so the capsule
-            // stretches toward the new tab and settles (iOS segmented feel). Same position and size at rest.
-            var lastSel by remember { mutableStateOf(selected) }
-            val goingRight = selected >= lastSel
-            androidx.compose.runtime.SideEffect { lastSel = selected }
-            val fast = androidx.compose.animation.core.spring<androidx.compose.ui.unit.Dp>(dampingRatio = 0.8f, stiffness = 620f)
-            val slow = androidx.compose.animation.core.spring<androidx.compose.ui.unit.Dp>(dampingRatio = 0.82f, stiffness = 300f)
+            // GymMane's liquid capsule: the leading edge shoots ahead with a little overshoot while the trailing edge
+            // eases after it, so the capsule stretches toward the new tab, pinches thinner mid-move and settles
+            // (460 ms). Picked up by a drag it grows, brightens and casts a shadow, and follows the finger.
             val dragging = dragX != null
-            val follow = androidx.compose.animation.core.spring<androidx.compose.ui.unit.Dp>(dampingRatio = 0.9f, stiffness = 1400f)
             val restL = pad + itemW * slotOf(selected)
-            val targetL = dragX?.let { (it - itemW / 2).coerceIn(pad, pad + itemW * (slots - 1)) } ?: restL
-            val left by animateDpAsState(targetL, if (reduce) tween(0) else if (dragging) follow else if (goingRight) slow else fast, label = "capL")
-            val right by animateDpAsState(targetL + itemW, if (reduce) tween(0) else if (dragging) follow else if (goingRight) fast else slow, label = "capR")
-            val lift by androidx.compose.animation.core.animateFloatAsState(if (dragging && !reduce) 1.08f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 500f), label = "capLift")
-            val x = left
+            val move = remember { androidx.compose.animation.core.Animatable(1f) }
+            val liftA = remember { androidx.compose.animation.core.Animatable(0f) }
+            val shown = remember { floatArrayOf(Float.NaN) }
+            var fromL by remember { mutableStateOf(restL) }
+            androidx.compose.runtime.LaunchedEffect(restL, dragging) {
+                if (dragging) return@LaunchedEffect
+                val now = shown[0]
+                fromL = if (now.isNaN()) restL else now.dp
+                move.snapTo(0f)
+                move.animateTo(1f, tween(if (reduce) 0 else 460, easing = androidx.compose.animation.core.LinearEasing))
+            }
+            androidx.compose.runtime.LaunchedEffect(dragging) {
+                liftA.animateTo(if (dragging && !reduce) 1f else 0f, tween(if (dragging) 260 else 380, easing = androidx.compose.animation.core.CubicBezierEasing(0.3f, 1.25f, 0.5f, 1f)))
+            }
+            val leadE = androidx.compose.animation.core.CubicBezierEasing(0.2f, 1.35f, 0.35f, 1f)
+            val trailE = androidx.compose.animation.core.CubicBezierEasing(0.45f, 0f, 0.2f, 1f)
+            val left: androidx.compose.ui.unit.Dp
+            val right: androidx.compose.ui.unit.Dp
+            var squash = 1f
+            val dx = dragX
+            if (dx != null) {
+                left = (dx - itemW / 2).coerceIn(pad, pad + itemW * (slots - 1)); right = left + itemW
+            } else {
+                val t = move.value
+                val toRight = restL >= fromL
+                val lead = leadE.transform(t); val trail = trailE.transform(t)
+                fun lerpDp(a: androidx.compose.ui.unit.Dp, b: androidx.compose.ui.unit.Dp, f: Float) = a + (b - a) * f
+                left = lerpDp(fromL, restL, if (toRight) trail else lead)
+                right = lerpDp(fromL + itemW, restL + itemW, if (toRight) lead else trail)
+                if (restL != fromL) squash = 1f - 0.14f * (1f - kotlin.math.abs(2 * t - 1))
+            }
+            shown[0] = left.value
+            val lift = liftA.value
+            val grow = 6.dp * lift
+            val pinch = 8.dp * (1f - squash) - 3.dp * lift
+            val x = left - grow
             // Press glow: a soft light that blooms from the touched slot across the glass.
             var glowAt by remember { mutableStateOf(-1) }
             var glowTick by remember { mutableStateOf(0) }
@@ -618,9 +670,10 @@ fun GlassPillNav(
                 }
             })
             Box(
-                Modifier.offset(x = x, y = pad).width((right - left).coerceAtLeast(itemW * 0.6f)).height(GlassNavHeight - pad * 2)
-                    .graphicsLayer { scaleX = lift; scaleY = lift }
-                    .clip(RoundedCornerShape(WoozyTokens.Radius.capsule)).background(style.capsule)
+                Modifier.offset(x = x, y = pad + pinch).width((right - left + grow * 2).coerceAtLeast(itemW * 0.6f)).height(GlassNavHeight - (pad + pinch) * 2)
+                    .then(if (lift > 0.01f) Modifier.shadow(10.dp * lift, RoundedCornerShape(WoozyTokens.Radius.capsule), clip = false) else Modifier)
+                    .clip(RoundedCornerShape(WoozyTokens.Radius.capsule))
+                    .background(style.capsule.copy(alpha = (style.capsule.alpha * (1f + 1.4f * lift)).coerceAtMost(1f)))
                     .drawBehind {
                         // Capsule catches the same top light as the pill, so it reads as a pressed-in lens.
                         drawRoundRect(
