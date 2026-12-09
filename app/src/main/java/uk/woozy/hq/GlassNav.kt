@@ -346,10 +346,11 @@ fun Modifier.frostedContent(on: Boolean): Modifier {
 @Composable
 fun GlassTopFade(backdrop: GlassBackdrop, bg: Color, modifier: Modifier = Modifier) {
     val sb = androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    // A long, soft fall-off (no hard band): strongest under the clock, gone well below it.
-    val fade = 44.dp
+    // Solid frosted glass under the clock so nothing fights the status bar, then a short eased fall-off.
+    val fade = 28.dp
     val h = sb + fade
-    val solid = (sb / h).coerceIn(0f, 1f) * 0.55f
+    val solid = (sb / h).coerceIn(0f, 1f)
+    fun at(t: Float) = solid + (1f - solid) * t
     val canBlur = Build.VERSION.SDK_INT >= 31
     val blurLayer = rememberGraphicsLayer()
     var pos by remember { mutableStateOf(Offset.Zero) }
@@ -360,13 +361,13 @@ fun GlassTopFade(backdrop: GlassBackdrop, bg: Color, modifier: Modifier = Modifi
             .drawWithContent {
                 drawContent()
                 drawRect(
-                    androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Black, solid to Color.Black.copy(alpha = 0.85f), (solid + 1f) / 2f to Color.Black.copy(alpha = 0.35f), 1f to Color.Transparent),
+                    androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Black, solid to Color.Black, at(0.3f) to Color.Black.copy(alpha = 0.7f), at(0.6f) to Color.Black.copy(alpha = 0.3f), at(0.85f) to Color.Black.copy(alpha = 0.08f), 1f to Color.Transparent),
                     blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
                 )
             }
             .drawBehind {
                 if (canBlur && size.width > 0f && size.height > 0f) drawBlurredBackdrop(blurLayer, backdrop, pos, 20.dp.toPx())
-                drawRect(bg.copy(alpha = if (canBlur) 0.72f else 0.9f))
+                drawRect(bg.copy(alpha = if (canBlur) 0.9f else 0.97f))
             },
     )
 }
@@ -415,6 +416,8 @@ data class GlassMenuItem(val label: String, val icon: ImageVector, val onClick: 
 fun GlassPopupMenu(
     visible: Boolean, items: List<GlassMenuItem>, onDismiss: () -> Unit,
     backdrop: GlassBackdrop, style: GlassStyle, bottomInset: androidx.compose.ui.unit.Dp,
+    /** Full width above the pill, growing out of a centred + (when the action sits in the middle of the pill). */
+    centred: Boolean = false,
 ) {
     val haptic = LocalHapticFeedback.current
     val reduce = rememberReduceMotion()
@@ -428,9 +431,10 @@ fun GlassPopupMenu(
             val grow = remember { androidx.compose.animation.core.Animatable(if (reduce) 1f else 0.6f) }
             androidx.compose.runtime.LaunchedEffect(Unit) { grow.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 520f)) }
             Column(
-                Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = bottomInset + 6.dp)
-                    .graphicsLayer { scaleX = grow.value; scaleY = grow.value; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 1f) }
-                    .width(236.dp)
+                Modifier.align(if (centred) Alignment.BottomCenter else Alignment.BottomEnd)
+                    .padding(start = if (centred) 16.dp else 0.dp, end = if (centred) 16.dp else 20.dp, bottom = bottomInset + 6.dp)
+                    .graphicsLayer { scaleX = grow.value; scaleY = grow.value; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(if (centred) 0.5f else 1f, 1f) }
+                    .then(if (centred) Modifier.fillMaxWidth() else Modifier.width(236.dp))
                     .solidGlass(style, RoundedCornerShape(26.dp))
                     .selectable(selected = false, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = {})
                     .padding(vertical = 6.dp),
