@@ -330,3 +330,7 @@ Not checked: anything on a real phone or tablet.
 - Morning task writes next_change {text, why} on Mondays; the "Biggest changes this week" card shows it at the top in a dark box.
 - Skipped on purpose (Mahesh's call): evening check-in, life wheel score, weekly review page, Waiting on you page, hours tile.
 - Checked: desktop JS syntax and Playwright on mock data (badges open and closed, next change box). CI below. Not checked on the tablet.
+
+## 9 Dec 2026 (evening): pill drag and top fade
+- GlassNav.kt matches Fit again: drag across the pill to change tab, springier icon pop, softer top fade. HQ keeps its own tabs.
+- Checked: CI green, diff read. Not checked on a phone.
