@@ -353,40 +353,44 @@ fun Modifier.dottedBackground(color: Color): Modifier = this.drawBehind {
 }
 
 /**
- * Topographic page background: contour lines of a smooth made-up landscape, drawn faint and fixed while the page
- * scrolls. The lines are traced once per screen size (marching squares on a 12 dp grid) and cached.
+ * Topographic page background, the same as the Willpowered site: contour lines traced by marching squares (14 dp
+ * cells) over three octaves of smooth value noise (scale 0.0028 per dp, seed 7), levels 0.22 to 0.8 every 0.034,
+ * thin and faint, fixed while the page scrolls. Traced once per screen size and cached.
  */
+private fun topoHash(x: Int, y: Int, s: Int): Float {
+    var h = x * 374761393 + y * 668265263 + s * 1442695041
+    h = (h xor (h ushr 13)) * 1274126177
+    return ((h xor (h ushr 16)).toLong() and 0xffffffffL).toFloat() / 4294967295f
+}
+private fun topoNoise(x: Float, y: Float, s: Int): Float {
+    val xi = kotlin.math.floor(x).toInt(); val yi = kotlin.math.floor(y).toInt()
+    val xf = x - xi; val yf = y - yi
+    val u = xf * xf * (3 - 2 * xf); val v = yf * yf * (3 - 2 * yf)
+    val a = topoHash(xi, yi, s); val b = topoHash(xi + 1, yi, s); val c = topoHash(xi, yi + 1, s); val e = topoHash(xi + 1, yi + 1, s)
+    return a + (b - a) * u + (c - a) * v + (a - b - c + e) * u * v
+}
+private fun topoField(x: Float, y: Float, s: Int) =
+    0.56f * topoNoise(x, y, s) + 0.30f * topoNoise(x * 2.1f, y * 2.1f, s + 7) + 0.14f * topoNoise(x * 4.3f, y * 4.3f, s + 13)
+
 fun Modifier.topoBackground(color: Color, seed: Int = 7): Modifier = this.drawWithCache {
-    val step = 12.dp.toPx()
-    val cols = (size.width / step).toInt() + 2
-    val rows = (size.height / step).toInt() + 2
-    val u = 1f / 160.dp.toPx()
-    val s1 = seed * 0.37f
-    // A gentle landscape: a few overlapping waves at different angles and sizes.
-    fun h(x: Float, y: Float): Float {
-        val a = x * u; val b = y * u
-        return (kotlin.math.sin(a * 1.3f + s1) * kotlin.math.cos(b * 1.1f - s1) +
-            0.6f * kotlin.math.sin((a + b) * 0.9f + 1.7f * s1) +
-            0.45f * kotlin.math.cos((a * 0.6f - b * 1.4f) + 2.3f) +
-            0.25f * kotlin.math.sin(a * 2.7f + b * 2.1f + s1) +
-            0.12f * kotlin.math.sin(a * 4.3f - b * 3.7f + 0.5f * s1)).toFloat()
-    }
-    val v = Array(rows) { r -> FloatArray(cols) { c -> h(c * step, r * step) } }
-    val lo = v.minOf { it.min() }; val hi = v.maxOf { it.max() }
+    val cell = 14.dp.toPx()
+    val scale = 0.0028f / density
+    val cols = (size.width / cell).toInt() + 2
+    val rows = (size.height / cell).toInt() + 2
+    val g = Array(rows + 1) { r -> FloatArray(cols + 1) { c -> topoField(c * cell * scale, r * cell * scale, seed) } }
     val path = androidx.compose.ui.graphics.Path()
-    val levels = 18
-    for (k in 1 until levels) {
-        val t = lo + (hi - lo) * k / levels
-        for (r in 0 until rows - 1) for (c in 0 until cols - 1) {
-            val tl = v[r][c]; val tr = v[r][c + 1]; val br = v[r + 1][c + 1]; val bl = v[r + 1][c]
+    var t = 0.22f
+    while (t < 0.8f) {
+        for (r in 0 until rows) for (c in 0 until cols) {
+            val tl = g[r][c]; val tr = g[r][c + 1]; val br = g[r + 1][c + 1]; val bl = g[r + 1][c]
             val idx = (if (tl > t) 8 else 0) or (if (tr > t) 4 else 0) or (if (br > t) 2 else 0) or (if (bl > t) 1 else 0)
             if (idx == 0 || idx == 15) continue
-            val x0 = c * step; val y0 = r * step
-            fun f(p: Float, q: Float) = ((t - p) / (q - p)).coerceIn(0f, 1f)
-            val top = Offset(x0 + step * f(tl, tr), y0)
-            val right = Offset(x0 + step, y0 + step * f(tr, br))
-            val bottom = Offset(x0 + step * f(bl, br), y0 + step)
-            val left = Offset(x0, y0 + step * f(tl, bl))
+            val x0 = c * cell; val y0 = r * cell
+            fun f(p: Float, q: Float) = if (q == p) 0.5f else ((t - p) / (q - p)).coerceIn(0f, 1f)
+            val top = Offset(x0 + cell * f(tl, tr), y0)
+            val right = Offset(x0 + cell, y0 + cell * f(tr, br))
+            val bottom = Offset(x0 + cell * f(bl, br), y0 + cell)
+            val left = Offset(x0, y0 + cell * f(tl, bl))
             fun seg(p: Offset, q: Offset) { path.moveTo(p.x, p.y); path.lineTo(q.x, q.y) }
             when (idx) {
                 1, 14 -> seg(left, bottom); 2, 13 -> seg(bottom, right); 3, 12 -> seg(left, right)
@@ -394,8 +398,9 @@ fun Modifier.topoBackground(color: Color, seed: Int = 7): Modifier = this.drawWi
                 5 -> { seg(left, top); seg(bottom, right) }; 10 -> { seg(top, right); seg(left, bottom) }
             }
         }
+        t += 0.034f
     }
-    val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+    val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.9.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
     onDrawBehind { drawPath(path, color, style = stroke) }
 }
 
