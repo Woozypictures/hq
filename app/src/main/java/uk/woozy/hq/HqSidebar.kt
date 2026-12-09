@@ -1,5 +1,9 @@
 package uk.woozy.hq
 
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -104,6 +108,8 @@ fun GlassSidebar(
     val density = LocalDensity.current
     // 0 when a rail, 1 when open: labels fade and slide in after the panel starts to widen.
     val k by animateFloatAsState(if (open) 1f else 0f, if (reduce) tween(0) else tween(if (open) 260 else 120, delayMillis = if (open) 70 else 0), label = "sideK")
+    // Tabs whose pages are folded away (tap the open tab again to fold or unfold).
+    var folded by remember { mutableStateOf(setOf<Int>()) }
     val rowTops = remember { mutableStateMapOf<Int, Float>() }
     val rowHeights = remember { mutableStateMapOf<Int, Float>() }
     val capY = remember { Animatable(0f) }
@@ -158,9 +164,11 @@ fun GlassSidebar(
                                 Modifier.fillMaxWidth().height(56.dp)
                                     .onGloballyPositioned { rowHeights[i] = it.size.height.toFloat() }
                                     .clickable(MutableInteractionSource(), null) {
-                                        if (!on) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        onSelect(i)
-                                    },
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        if (on && open && subPages(i).isNotEmpty()) folded = if (i in folded) folded - i else folded + i
+                                        else { folded = folded - i; onSelect(i) }
+                                    }
+                                    .semantics { if (open && subPages(i).isNotEmpty() && on) stateDescription = if (i in folded) "Pages hidden" else "Pages shown" },
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Box(Modifier.width(54.dp), contentAlignment = Alignment.Center) {
@@ -177,7 +185,7 @@ fun GlassSidebar(
                             // Sub-pages unfold under the selected tab when the menu is open.
                             val subs = subPages(i)
                             AnimatedVisibility(
-                                visible = open && on && subs.isNotEmpty(),
+                                visible = open && on && subs.isNotEmpty() && i !in folded,
                                 enter = expandVertically(spring(dampingRatio = 0.86f, stiffness = 420f)) + fadeIn(tween(200, 60)),
                                 exit = shrinkVertically(spring(dampingRatio = 0.9f, stiffness = 600f)) + fadeOut(tween(90)),
                             ) {
