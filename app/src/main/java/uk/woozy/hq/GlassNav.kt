@@ -343,9 +343,10 @@ fun Modifier.frostedContent(on: Boolean): Modifier {
  * GymMane's top edge: the page itself fades out as it nears the top of the screen (a mask on the content, not a band
  * painted over it), so the clock sits on the plain background and text melts away instead of fighting it.
  */
-fun Modifier.topEdgeFade(): Modifier = androidx.compose.ui.composed {
+@Composable
+fun Modifier.topEdgeFade(): Modifier {
     val sb = androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    this.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+    return this.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
         .drawWithContent {
             drawContent()
             val end = sb.toPx() + 40.dp.toPx()
