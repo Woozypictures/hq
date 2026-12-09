@@ -298,11 +298,11 @@ internal fun ScheduleCard(d: java.time.LocalDate, s: Snapshot, onOpen: () -> Uni
 
 /** Water, food and steps for today, from Woozy Fit and Health Connect. */
 @Composable
-internal fun TrackersCard(s: Snapshot, stepsGoal: Int, onFit: () -> Unit) {
+internal fun TrackersCard(s: Snapshot, stepsGoal: Int, otherDay: Boolean, onFit: () -> Unit) {
     val th = LocalTh.current
     val fit = s.fit
     val wt = s.plan?.optJSONObject("fit")?.optInt("water_target", 2000)?.takeIf { it > 0 } ?: 2000
-    Section("Trackers", "Open", onFit) { Panel {
+    Section(if (otherDay) "Trackers today" else "Trackers", "Open", onFit) { Panel {
         val glasses = ((fit?.waterMl ?: 0.0) / 250).toInt(); val target = maxOf(1, wt / 250)
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row { T("Water", 15.sp, th.fg, Modifier.weight(1f), weight = FontWeight.Medium); T("$glasses of $target glasses", 13.sp, th.muted) }

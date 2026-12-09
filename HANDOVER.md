@@ -315,3 +315,11 @@ Not checked: anything on a real phone or tablet.
 - Sync pill: just the dot and how long ago (tap still syncs).
 - Dinners this week taken out of Fit, HQ's week board and the desktop for now. The data and ops stay. Parked as a Notion task for meal prep.
 - Checked: Fit and HQ CI; desktop JS syntax and Playwright. Not checked on the phone. No workout started to test.
+
+## 9 Dec 2026: Home day view (from the planner reel)
+- Home on HQ (phone and tablet) and the desktop now opens with a day hero: a ring split by part, "X of Y done", and Workout, Food and water, and Habits counts. Below it, a week strip with a ring per day (arrows go back or forward a week; tap a day to see it).
+- New Home cards, first in the default order and added to the front of saved orders: Day schedule (calendar events plus the planned workout), Trackers (water glasses, food, protein, steps; always today), Habits (tick per day, dots for the last 7 days).
+- Habits live in cfg.plan.habits {items, done{date: [text]}} and sync like other settings; edit them in Settings > Plans. Defaults come from the old Notion H A B I T S columns that Fit does not already track.
+- Fit's plan export adds last week's workouts, done_on (days with a logged session), days {date: {k, w}} for food and water, and water_target.
+- Checked: HQ and Fit CI; desktop JS syntax; Playwright on mock data (wide and phone widths, ticking a habit, picking a day). Not checked on the phone or tablet.
+- Watch: the Notion workspace hit its SQL query allowance tonight. The desktop's live Notion reads use that allowance too.

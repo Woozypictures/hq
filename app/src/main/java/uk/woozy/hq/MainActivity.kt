@@ -862,7 +862,7 @@ class MainActivity : ComponentActivity() {
         }) { key ->
             when (key) {
                 "schedule" -> ScheduleCard(homeDay, s) { openCalendar() }
-                "trackers" -> TrackersCard(s, stepsGoal) { openFit() }
+                "trackers" -> TrackersCard(s, stepsGoal, homeDay != java.time.LocalDate.now()) { openFit() }
                 "habits" -> HabitsCard(homeDay, cfg, { h -> update(PlanCfg.toggleHabit(cfg, homeDay.toString(), h)) }) { openSettings("planning") }
                 "tasks" -> Section("Priority tasks", "All tasks", { open(Links.TASKS) }) { TasksPanel(s, s.tasks?.take(6), "Nothing to do. Nice.", "lane") }
                 "one" -> OneThingCard(s)
