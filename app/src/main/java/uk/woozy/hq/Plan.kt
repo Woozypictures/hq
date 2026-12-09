@@ -18,6 +18,7 @@ import java.time.ZoneId
  *   checklist: {day, items: [text], done: {"2026-12": [text]}}         the monthly money-day list
  *   days: {MON: "Office day", ...}                                      a theme per weekday for the week board
  *   hashtags: [text]                                                    tracked for Trending
+ *   habits: {items: [text], done: {"2026-12-09": [text]}}               daily habits for Home (ticked per day)
  *   paused: [text]                                                      hashtags paused (kept, but the morning task skips them)
  *   ideas: [{t, note, at}]                                              saved from Trending; the morning task files them in Notion
  */
@@ -52,6 +53,34 @@ object PlanCfg {
         val items = c.optJSONArray("items").let { a -> if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() } }
         val done = c.optJSONObject("done")?.optJSONArray(month()).let { a -> if (a == null) emptySet() else (0 until a.length()).map { a.optString(it) }.toSet() }
         return items to done
+    }
+
+    /** Daily habits (her planner's Habits card): items, and the ones ticked on each day (last 60 days kept). */
+    val DEFAULT_HABITS = listOf("Wake up by 9:30", "Take vitamins", "CIMA study", "Phone management", "Update finances")
+
+    fun habits(s: Settings): List<String> {
+        val h = of(s).optJSONObject("habits") ?: return DEFAULT_HABITS
+        val a = h.optJSONArray("items") ?: return DEFAULT_HABITS
+        return (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() }
+    }
+
+    fun habitsDone(s: Settings, date: String): Set<String> =
+        of(s).optJSONObject("habits")?.optJSONObject("done")?.optJSONArray(date).let { a -> if (a == null) emptySet() else (0 until a.length()).map { a.optString(it) }.toSet() }
+
+    fun toggleHabit(s: Settings, date: String, item: String): Settings = edit(s) { o ->
+        val h = o.optJSONObject("habits") ?: JSONObject().put("items", JSONArray(DEFAULT_HABITS)).also { o.put("habits", it) }
+        if (!h.has("items")) h.put("items", JSONArray(DEFAULT_HABITS))
+        val done = h.optJSONObject("done") ?: JSONObject().also { h.put("done", it) }
+        val cur = done.optJSONArray(date).let { a -> if (a == null) mutableListOf() else (0 until a.length()).map { a.optString(it) }.toMutableList() }
+        if (item in cur) cur.remove(item) else cur.add(item)
+        done.put(date, JSONArray(cur))
+        val cut = LocalDate.now(Cfg.zone).minusDays(60).toString()
+        done.keys().asSequence().toList().filter { it < cut }.forEach { done.remove(it) }
+    }
+
+    fun setHabits(s: Settings, items: List<String>): Settings = edit(s) { o ->
+        val h = o.optJSONObject("habits") ?: JSONObject().also { o.put("habits", it) }
+        h.put("items", JSONArray(items.map { it.trim() }.filter { it.isNotEmpty() }.distinct()))
     }
 
     fun toggle(s: Settings, item: String): Settings = edit(s) { o ->

@@ -1,0 +1,352 @@
+package uk.woozy.hq
+
+import org.json.JSONArray
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.alpha
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+import android.Manifest
+import android.content.ClipboardManager
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.shape.CircleShape
+import android.content.ContentUris
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.CalendarContract
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.material3.Icon
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.IntrinsicSize
+import kotlin.math.roundToInt
+import kotlin.math.roundToLong
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.zIndex
+import kotlinx.coroutines.withTimeoutOrNull
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.PermissionController
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+import java.text.NumberFormat
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+import java.time.temporal.TemporalAdjusters
+import java.util.Locale
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.PathEffect
+
+// ===== Home's day view, laid out like the planner Mahesh liked: a hero with how much of the day is done, a week strip
+// with a ring per day, then the day's schedule, trackers and habits. The desktop draws the same thing (today.js).
+
+private fun nfmt(v: Double): String = java.text.NumberFormat.getIntegerInstance(java.util.Locale.UK).format(Math.round(v))
+
+/** One part of the day's score, for the hero's breakdown. */
+internal data class DayPart(val name: String, val done: Int, val total: Int, val col: Color)
+
+/** What counts towards "done" on [d]: the workout, food and water, and habits. */
+internal fun dayParts(d: java.time.LocalDate, s: Snapshot, cfg: Settings, cols: List<Color>): List<DayPart> {
+    val k = d.toString(); val today = java.time.LocalDate.now()
+    val fit = s.plan?.optJSONObject("fit")
+    val out = mutableListOf<DayPart>()
+    // Workout: what Woozy Fit planned that day (skipped ones do not count), done if ticked or a session was logged.
+    val wo = fit?.optJSONObject("workouts")?.optJSONArray(k)
+    val planned = if (wo == null) 0 else (0 until wo.length()).count { wo.optJSONArray(it)?.optString(1) != "skipped" }
+    val doneOn = fit?.optJSONArray("done_on")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
+    var woDone = if (wo == null) 0 else (0 until wo.length()).count { wo.optJSONArray(it)?.optString(1) == "done" }
+    if (d == today && s.fit?.workoutDone == true) woDone = maxOf(woDone, 1)
+    if (k in doneOn) woDone = maxOf(woDone, 1)
+    val woTotal = maxOf(planned, woDone)
+    if (woTotal > 0) out += DayPart("Workout", minOf(woDone, woTotal), woTotal, cols[0])
+    // Food and water: something logged, and the water target reached. Only for today and earlier.
+    if (!d.isAfter(today)) {
+        val log = fit?.optJSONObject("days")?.optJSONObject(k)
+        val kcal = if (d == today) s.fit?.kcal ?: log?.optDouble("k") else log?.optDouble("k")
+        val water = if (d == today) s.fit?.waterMl ?: log?.optDouble("w") else log?.optDouble("w")
+        val wt = fit?.optInt("water_target", 2000)?.takeIf { it > 0 } ?: 2000
+        out += DayPart("Food and water", (if ((kcal ?: 0.0) > 0) 1 else 0) + (if ((water ?: 0.0) >= wt) 1 else 0), 2, cols[1])
+    }
+    val items = PlanCfg.habits(cfg)
+    if (items.isNotEmpty()) out += DayPart("Habits", PlanCfg.habitsDone(cfg, k).count { it in items }, items.size, cols[2])
+    return out
+}
+
+/** Fraction of the day done, or null when nothing counts that day. */
+internal fun dayFraction(parts: List<DayPart>): Float? { val t = parts.sumOf { it.total }; return if (t == 0) null else parts.sumOf { it.done }.toFloat() / t }
+
+@Composable
+private fun Ring(frac: Float?, size: androidx.compose.ui.unit.Dp, stroke: androidx.compose.ui.unit.Dp, col: Color, track: Color, parts: List<DayPart>? = null) {
+    Canvas(Modifier.size(size)) {
+        val sw = stroke.toPx(); val inset = sw / 2
+        val box = androidx.compose.ui.geometry.Size(this.size.width - sw, this.size.height - sw)
+        drawArc(track, 0f, 360f, false, Offset(inset, inset), box, style = Stroke(sw))
+        if (parts != null) {
+            // One coloured arc per part, in order, each as long as its share of what got done.
+            val total = parts.sumOf { it.total }.toFloat().takeIf { it > 0 } ?: return@Canvas
+            var a = -90f
+            parts.forEach { p -> val sweep = 360f * p.done / total; if (sweep > 0) drawArc(p.col, a, sweep, false, Offset(inset, inset), box, style = Stroke(sw, cap = androidx.compose.ui.graphics.StrokeCap.Butt)); a += 360f * p.total / total }
+        } else if (frac != null && frac > 0) drawArc(col, -90f, 360f * frac, false, Offset(inset, inset), box, style = Stroke(sw, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+    }
+}
+
+/** The hero: how much of the day is done, with each part's count, and a ring split by part. */
+@Composable
+internal fun DayHero(d: java.time.LocalDate, s: Snapshot, cfg: Settings, wide: Boolean) {
+    val th = LocalTh.current
+    val parts = dayParts(d, s, cfg, th.tab.drop(1))
+    val total = parts.sumOf { it.total }; val done = parts.sumOf { it.done }
+    val pct = if (total == 0) 0 else (done * 100f / total).roundToInt()
+    val today = java.time.LocalDate.now()
+    val label = if (d == today) "Today" else d.format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMM", java.util.Locale.UK))
+    val wo = s.plan?.optJSONObject("fit")?.optJSONObject("workouts")?.optJSONArray(d.toString())?.optJSONArray(0)?.optString(0)
+        ?: if (d == today) s.fit?.workoutToday else null
+    Row(Modifier.fillMaxWidth().card(22.dp).padding(horizontal = 22.dp, vertical = 20.dp).semantics(mergeDescendants = true) { contentDescription = "$label: $pct percent done, $done of $total" },
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+        Box(contentAlignment = Alignment.Center) {
+            Ring(null, if (wide) 112.dp else 88.dp, if (wide) 12.dp else 10.dp, th.fg, lerp(th.panel, th.fg, 0.08f), parts)
+            T("$pct%", if (wide) 26.sp else 22.sp, th.fg, weight = FontWeight.Bold)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            T(label + (wo?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""), 13.sp, th.muted, weight = FontWeight.Medium, maxLines = 1)
+            T(if (total == 0) "Nothing to tick off" else "$done of $total done", if (wide) 22.sp else 18.sp, th.fg, weight = FontWeight.SemiBold)
+            parts.forEach { p ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(p.col))
+                    T(p.name, 14.sp, th.fg, Modifier.weight(1f))
+                    T("${p.done}/${p.total}", 14.sp, th.muted, weight = FontWeight.Medium)
+                }
+            }
+        }
+    }
+}
+
+/** Seven days with a ring each; tap a day to see it below. Arrows move a week. */
+@Composable
+internal fun DayStrip(sel: java.time.LocalDate, s: Snapshot, cfg: Settings, onPick: (java.time.LocalDate) -> Unit) {
+    val th = LocalTh.current
+    val today = java.time.LocalDate.now()
+    val monday = sel.with(java.time.DayOfWeek.MONDAY)
+    val fmt = java.time.format.DateTimeFormatter.ofPattern("d MMM", java.util.Locale.UK)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            T("‹", 20.sp, th.fg, Modifier.size(40.dp).clip(CircleShape).tickable(onClickLabel = "Previous week") { onPick(sel.minusWeeks(1)) }.padding(top = 6.dp), center = true)
+            T(monday.format(fmt) + " - " + monday.plusDays(6).format(fmt), 13.sp, th.muted, weight = FontWeight.Medium)
+            T("›", 20.sp, th.fg, Modifier.size(40.dp).clip(CircleShape).tickable(onClickLabel = "Next week") { onPick(sel.plusWeeks(1)) }.padding(top = 6.dp), center = true)
+            if (sel != today) HqChip("Today", false, th.tab[0]) { onPick(today) }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            (0..6).forEach { i ->
+                val d = monday.plusDays(i.toLong()); val on = d == sel
+                val f = if (d.isAfter(today)) null else dayFraction(dayParts(d, s, cfg, th.tab.drop(1)))
+                Column(
+                    Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(if (on) th.fg else if (th.glass) Color(0x14FFFFFF) else th.panel)
+                        .then(if (on || th.glass) Modifier else Modifier.border(1.dp, th.hair, RoundedCornerShape(16.dp)))
+                        .tickable(onClickLabel = d.format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM", java.util.Locale.UK))) { onPick(d) }
+                        .padding(vertical = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    T(d.format(java.time.format.DateTimeFormatter.ofPattern("EEE", java.util.Locale.UK)), 11.sp, if (on) th.panel else th.muted, weight = FontWeight.SemiBold)
+                    Box(contentAlignment = Alignment.Center) {
+                        Ring(f, 30.dp, 3.dp, if (on) th.panel else th.tab[0], if (on) th.panel.copy(alpha = 0.3f) else lerp(th.panel, th.fg, 0.08f))
+                        T("${d.dayOfMonth}", 12.sp, if (on) th.panel else th.fg, weight = if (d == today) FontWeight.Bold else FontWeight.Medium)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The day's timed list: calendar events, then the workout. */
+@Composable
+internal fun ScheduleCard(d: java.time.LocalDate, s: Snapshot, onOpen: () -> Unit) {
+    val th = LocalTh.current
+    val zone = java.time.ZoneId.systemDefault()
+    val evs = s.events.orEmpty().filter { e -> java.time.Instant.ofEpochMilli(e.start).atZone(zone).toLocalDate() == d }.sortedBy { it.start }
+    val wo = s.plan?.optJSONObject("fit")?.optJSONObject("workouts")?.optJSONArray(d.toString())
+    val now = System.currentTimeMillis()
+    val title = (if (d == java.time.LocalDate.now()) "Today" else d.format(java.time.format.DateTimeFormatter.ofPattern("EEEE", java.util.Locale.UK))) + "'s schedule"
+    Section(title, "Open", onOpen) { Panel {
+        if (evs.isEmpty() && (wo == null || wo.length() == 0)) Muted("Nothing on")
+        evs.forEach { e ->
+            val past = !e.allDay && e.end in 1 until now
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                T(if (e.allDay) "All day" else java.time.Instant.ofEpochMilli(e.start).atZone(zone).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")), 13.sp, th.muted, Modifier.width(52.dp))
+                T(e.title, 15.sp, if (past) th.muted else th.fg, Modifier.weight(1f), weight = FontWeight.Medium, maxLines = 2)
+                if (past) Icon(Icons.Rounded.CheckCircle, contentDescription = "Done", tint = th.muted, modifier = Modifier.size(18.dp))
+            }
+        }
+        if (wo != null) (0 until wo.length()).forEach { i ->
+            val w = wo.optJSONArray(i) ?: return@forEach
+            if (w.optString(1) == "skipped") return@forEach
+            val done = w.optString(1) == "done"
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                T("Gym", 13.sp, th.muted, Modifier.width(52.dp))
+                T(w.optString(0), 15.sp, if (done) th.muted else th.fg, Modifier.weight(1f), weight = FontWeight.Medium, maxLines = 2)
+                if (done) Icon(Icons.Rounded.CheckCircle, contentDescription = "Done", tint = th.ok, modifier = Modifier.size(18.dp))
+            }
+        }
+    } }
+}
+
+/** Water, food and steps for today, from Woozy Fit and Health Connect. */
+@Composable
+internal fun TrackersCard(s: Snapshot, stepsGoal: Int, onFit: () -> Unit) {
+    val th = LocalTh.current
+    val fit = s.fit
+    val wt = s.plan?.optJSONObject("fit")?.optInt("water_target", 2000)?.takeIf { it > 0 } ?: 2000
+    Section("Trackers", "Open", onFit) { Panel {
+        val glasses = ((fit?.waterMl ?: 0.0) / 250).toInt(); val target = maxOf(1, wt / 250)
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row { T("Water", 15.sp, th.fg, Modifier.weight(1f), weight = FontWeight.Medium); T("$glasses of $target glasses", 13.sp, th.muted) }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                repeat(minOf(target, 12)) { i -> Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(if (i < glasses) th.tab[2] else lerp(th.panel, th.fg, 0.08f))) }
+            }
+        }
+        val bar: @Composable (String, Double?, Double?, String) -> Unit = { name, v, goal, unit ->
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row {
+                    T(name, 15.sp, th.fg, Modifier.weight(1f), weight = FontWeight.Medium)
+                    T((v?.let { nfmt(it) } ?: "-") + (goal?.takeIf { it > 0 }?.let { " of ${nfmt(it)}" } ?: "") + unit, 13.sp, th.muted)
+                }
+                Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(lerp(th.panel, th.fg, 0.08f))) {
+                    val f = if (v != null && goal != null && goal > 0) (v / goal).toFloat().coerceIn(0f, 1f) else 0f
+                    Box(Modifier.fillMaxWidth(f).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(th.tab[2]))
+                }
+            }
+        }
+        bar("Food", fit?.kcal, fit?.kcalTarget, " kcal")
+        bar("Protein", fit?.proteinG, fit?.proteinTarget, " g")
+        bar("Steps", s.health?.steps?.toDouble(), stepsGoal.toDouble(), "")
+    } }
+}
+
+/** Habits for the chosen day: tap to tick. The dots are the last seven days, oldest first. */
+@Composable
+internal fun HabitsCard(d: java.time.LocalDate, cfg: Settings, onToggle: (String) -> Unit, onEdit: () -> Unit) {
+    val th = LocalTh.current
+    val items = PlanCfg.habits(cfg)
+    val done = PlanCfg.habitsDone(cfg, d.toString())
+    val week = (6 downTo 0).map { d.minusDays(it.toLong()) }.map { PlanCfg.habitsDone(cfg, it.toString()) }
+    Section("Habits", "Edit", onEdit) { Panel {
+        if (items.isEmpty()) Muted("Add habits in Settings > Plans")
+        items.forEach { h ->
+            val on = h in done
+            Row(Modifier.fillMaxWidth().tickable(onClickLabel = if (on) "Untick $h" else "Tick $h") { onToggle(h) }.padding(horizontal = 16.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(if (on) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked, contentDescription = null, tint = if (on) th.tab[3] else th.muted, modifier = Modifier.size(22.dp))
+                T(h, 15.sp, th.fg, Modifier.weight(1f), weight = FontWeight.Medium, maxLines = 2)
+                Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.semantics { contentDescription = "${week.count { h in it }} of the last 7 days" }) {
+                    week.forEach { w -> Box(Modifier.size(6.dp).clip(CircleShape).background(if (h in w) th.tab[3] else lerp(th.panel, th.fg, 0.12f))) }
+                }
+            }
+        }
+    } }
+}

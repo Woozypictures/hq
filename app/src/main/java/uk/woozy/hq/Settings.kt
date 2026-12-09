@@ -11,11 +11,11 @@ import java.time.temporal.TemporalAccessor
 import java.util.Locale
 import kotlin.math.roundToInt
 
-val HOME_CARDS = listOf("one", "brief", "headsup", "tasks", "week", "slipping", "checklist", "since", "waiting", "hints", "vitals", "calories", "events", "countdowns", "feed", "steps", "sleep", "rhr")
+val HOME_CARDS = listOf("schedule", "trackers", "habits", "one", "brief", "headsup", "tasks", "week", "slipping", "checklist", "since", "waiting", "hints", "vitals", "calories", "events", "countdowns", "feed", "steps", "sleep", "rhr")
 /** The quick-glance Home: the morning view without the cards other widgets and tabs already cover. */
-val GLANCE_ORDER = listOf("one", "brief", "headsup", "tasks", "week", "events", "countdowns", "since", "slipping")
+val GLANCE_ORDER = listOf("schedule", "trackers", "habits", "one", "brief", "headsup", "tasks", "week", "events", "countdowns", "since", "slipping")
 val HOME_NAMES = mapOf(
-    "one" to "Today's one thing", "week" to "This week", "slipping" to "Improving or slipping", "checklist" to "Money day checklist",
+    "schedule" to "Day schedule", "trackers" to "Trackers", "habits" to "Habits", "one" to "Today's one thing", "week" to "This week", "slipping" to "Improving or slipping", "checklist" to "Money day checklist",
     "brief" to "Morning brief and quote", "headsup" to "Heads up", "since" to "Since yesterday", "waiting" to "Waiting on others", "hints" to "Connect hints",
     "tasks" to "Priority tasks", "vitals" to "Steps, sleep and heart rate (small cards)", "calories" to "Calories and macros",
     "steps" to "Steps (wide card)", "sleep" to "Sleep (wide card)", "rhr" to "Resting heart rate (wide card)",

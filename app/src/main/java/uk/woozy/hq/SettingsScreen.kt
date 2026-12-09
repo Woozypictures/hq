@@ -498,6 +498,10 @@ fun SettingsScreen(
             Section("planning", "Plans") {
                 val plan = PlanCfg.of(s)
                 fun ed(f: (JSONObject) -> Unit) = onChange(PlanCfg.edit(s) { f(it) })
+                T("HABITS", 12.sp, th.muted, weight = FontWeight.SemiBold, tracking = 1.sp)
+                TextField("Daily habits", PlanCfg.habits(s).joinToString(", "), "Wake up by 9:30, Take vitamins") { v -> onChange(PlanCfg.setHabits(s, v.split(',').take(12))) }
+                T("Ticked on Home. Workout, food and water count by themselves from Woozy Fit.", 12.sp, th.muted)
+                Spacer(Modifier.height(12.dp))
                 val year = plan.optJSONObject("year") ?: JSONObject()
                 T("YEAR PLAN", 12.sp, th.muted, weight = FontWeight.SemiBold, tracking = 1.sp)
                 TextField("Theme for the year", year.optString("theme"), "For example: fewer, better videos") { v -> ed { it.optJSONObject("year")?.put("theme", v) ?: it.put("year", JSONObject().put("theme", v).put("goals", JSONArray())) } }
@@ -659,7 +663,7 @@ val SETTING_PAGES = listOf(
     SettingPage("Your app", "general", Icons.Rounded.Palette, "Appearance", "Light or dark, colours, units, date and time", "display theme dark light colour color scheme units temperature celsius fahrenheit weight kg lb stone distance currency date format time 24 hour week starts timezone"),
     SettingPage("Your app", "notifications", Icons.Rounded.Notifications, "Notifications", "Overdue tasks, countdowns, problems", "notify alerts overdue tasks countdowns failed refresh sources"),
     SettingPage("Home and extras", "dashboard", Icons.Rounded.SwapVert, "Home", "Which cards show on Home, and their order", "home cards order rearrange hide show wide steps sleep heart rate glance reset preview"),
-    SettingPage("Home and extras", "planning", Icons.Rounded.Flag, "Plans", "Year goals, money day, day themes, hashtags", "plan plans year goals theme money day checklist monthly bills savings week day themes hashtags trending ideas"),
+    SettingPage("Home and extras", "planning", Icons.Rounded.Flag, "Plans", "Habits, year goals, money day, day themes, hashtags", "habits plan plans year goals theme money day checklist monthly bills savings week day themes hashtags trending ideas"),
     SettingPage("You and targets", "profile", Icons.Rounded.Person, "Profile and targets", "Name, picture, steps, sleep, health cards", "name picture avatar steps sleep calories protein carbs fat fibre water weigh-ins health cards targets goals"),
     SettingPage("Data and help", "connections", Icons.Rounded.Link, "Data and connections", "Notion token, birthday, refresh", "notion token birthday dob life bar calendar health connect permissions refresh background interval launch errors"),
     SettingPage("Data and help", "advanced", Icons.Rounded.Info, "About and advanced", "Version, sources, export, licence", "about version sources errors export import preferences clipboard cache github releases licence font socials"),

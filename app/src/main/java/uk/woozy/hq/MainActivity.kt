@@ -694,7 +694,7 @@ class MainActivity : ComponentActivity() {
     private fun orderOf(tab: String, def: List<String>): List<String> {
         val saved = if (tab == "home") cfg.homeOrder else cfg.tabOrder[tab] ?: emptyList()
         // New Create cards that lead the page (weekly headline, biggest changes) go first, not at the end.
-        val lead = if (tab == "create") listOf("headline", "changes") else emptyList()
+        val lead = if (tab == "create") listOf("headline", "changes") else if (tab == "home") listOf("schedule", "trackers", "habits") else emptyList()
         return saved.filter { it in def }.distinct().let { o -> lead.filter { it !in o && saved.isNotEmpty() } + o + def.filter { d -> d !in o && (d !in lead || saved.isEmpty()) } }
     }
 
@@ -828,6 +828,9 @@ class MainActivity : ComponentActivity() {
         Pill("Open page in Notion") { open(url) }
     }
 
+    /** The day Home shows below the hero (today unless another day is picked in the strip). */
+    private var homeDay by mutableStateOf(java.time.LocalDate.now())
+
     @Composable
     private fun HomeTab(s: Snapshot, go: (Int) -> Unit) {
         val th = LocalTh.current
@@ -846,6 +849,11 @@ class MainActivity : ComponentActivity() {
         val hidden = cfg.homeHidden + (if (small.isEmpty()) setOf("vitals") else emptySet()) +
             three.filter { it !in cfg.homeWide }.toSet() + (if (s.countdowns.isNullOrEmpty()) setOf("countdowns") else emptySet())
         val names = mapOf("steps" to "Steps", "sleep" to "Sleep", "rhr" to "Heart rate")
+        // The day at the top (her planner's layout): how much is done, then a week strip to pick a day.
+        DayHero(homeDay, s, cfg, wide())
+        Spacer(Modifier.height(14.dp))
+        DayStrip(homeDay, s, cfg) { homeDay = it }
+        Spacer(Modifier.height(18.dp))
         Rearrange("home", HOME_CARDS, hidden, extra = { k ->
             if (k == "vitals") Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 small.forEach { Pill("${names[it]} wide") { update(cfg.copy(homeWide = cfg.homeWide + it)) } }
@@ -853,6 +861,9 @@ class MainActivity : ComponentActivity() {
             if (k in three) Pill("Make ${names[k]} small") { update(cfg.copy(homeWide = cfg.homeWide - k)) }
         }) { key ->
             when (key) {
+                "schedule" -> ScheduleCard(homeDay, s) { openCalendar() }
+                "trackers" -> TrackersCard(s, stepsGoal) { openFit() }
+                "habits" -> HabitsCard(homeDay, cfg, { h -> update(PlanCfg.toggleHabit(cfg, homeDay.toString(), h)) }) { openSettings("planning") }
                 "tasks" -> Section("Priority tasks", "All tasks", { open(Links.TASKS) }) { TasksPanel(s, s.tasks?.take(6), "Nothing to do. Nice.", "lane") }
                 "one" -> OneThingCard(s)
                 "week" -> WeekCard(s)
