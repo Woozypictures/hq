@@ -1,5 +1,6 @@
 package uk.woozy.hq
 
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -214,4 +215,25 @@ internal fun resolveTheme(id: String, appearance: String, systemDark: Boolean): 
     if (id == "woozy") return if (appearance == "dark" || (appearance == "system" && systemDark)) WOOZY_DARK else WOOZY
     if (id == "everfit") return if (appearance == "dark" || (appearance == "system" && systemDark)) EVERFIT_DARK else EVERFIT
     return if (!base.dark && (appearance == "dark" || (appearance == "system" && systemDark))) darkOf(base) else base
+}
+
+private val risen = HashSet<String>()
+
+/** Same entrance as Woozy Fit's cards: the first time a card shows in a session it rises into place on a spring. */
+@Composable
+internal fun Modifier.riseIn(id: String, index: Int = 0): Modifier {
+    val reduce = rememberReduceMotion()
+    val first = androidx.compose.runtime.remember(id) { !reduce && risen.add(id) }
+    if (!first) return this
+    val p = androidx.compose.runtime.remember(id) { androidx.compose.animation.core.Animatable(0f) }
+    androidx.compose.runtime.LaunchedEffect(id) {
+        kotlinx.coroutines.delay(45L * index.coerceAtMost(8))
+        p.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = 260f))
+    }
+    val dy = with(androidx.compose.ui.platform.LocalDensity.current) { 28.dp.toPx() }
+    return this.graphicsLayer {
+        val v = p.value
+        alpha = v.coerceIn(0f, 1f); translationY = (1f - v) * dy
+        val sc = 0.97f + 0.03f * v; scaleX = sc; scaleY = sc
+    }
 }

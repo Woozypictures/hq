@@ -1538,7 +1538,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun HCard(title: String, onClick: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
         val th = LocalTh.current
-        Column(Modifier.fillMaxWidth().card(18.dp).then(if (onClick != null) Modifier.pressable(onClick = onClick) else Modifier).padding(16.dp)) {
+        Column(Modifier.riseIn("hcard:$title").fillMaxWidth().card(18.dp).then(if (onClick != null) Modifier.pressable(onClick = onClick) else Modifier).padding(16.dp)) {
             // Same hierarchy as Woozy Fit's cards: a quiet label, then the figure.
             if (th.flat) T(title, 14.sp, th.muted) else T(title, 12.sp, th.muted, weight = FontWeight.SemiBold, caps = true)
             Spacer(Modifier.height(if (th.flat) 6.dp else 4.dp))
