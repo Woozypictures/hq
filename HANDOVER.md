@@ -362,3 +362,8 @@ Not checked: anything on a real phone or tablet.
 - Settings options with up to three choices use DragSegments: tap or hold and slide, ticking per segment.
 - Desktop republished: topo at 0.07, fading down, slow drift unless reduced motion is set.
 - Checked: CI green, diff read. Not checked on a device.
+
+## 10 Dec 2026 (early): parity with Fit
+- GlassNav.kt recopied: topEdgeFade and topo ease in and out instead of snapping; topo alpha param. Topo back up to 0.12.
+- Desktop topo back up to 0.12, reaching half way down.
+- Checked: CI, diff read. Not checked on a device.

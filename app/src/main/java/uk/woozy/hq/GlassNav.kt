@@ -379,7 +379,7 @@ private fun topoField(x: Float, y: Float, s: Int) =
  * path with a shift only, so it costs one cheap redraw per frame and stops when reduce motion is on.
  */
 @Composable
-fun Modifier.topoBackground(color: Color, seed: Int = 7, reach: Float = 0.42f): Modifier {
+fun Modifier.topoBackground(color: Color, alpha: () -> Float = { 1f }, seed: Int = 7, reach: Float = 0.5f): Modifier {
     val reduce = rememberReduceMotion()
     val drift = if (reduce) null else androidx.compose.animation.core.rememberInfiniteTransition(label = "topo")
         .animateFloat(0f, (2 * Math.PI).toFloat(), androidx.compose.animation.core.infiniteRepeatable(tween(40_000, easing = androidx.compose.animation.core.LinearEasing)), label = "drift")
@@ -419,10 +419,12 @@ fun Modifier.topoBackground(color: Color, seed: Int = 7, reach: Float = 0.42f): 
     )
     val amp = 10.dp.toPx()
     onDrawBehind {
+        val shown = alpha()
+        if (shown <= 0.001f) return@onDrawBehind
         val a = drift?.value ?: 0f
         clipRect(bottom = size.height * reach) {
             translate(-margin + kotlin.math.sin(a) * amp, -margin + kotlin.math.cos(a) * amp * 0.6f) {
-                drawPath(path, fadeBrush, style = stroke)
+                drawPath(path, fadeBrush, alpha = shown, style = stroke)
             }
         }
     }
@@ -434,19 +436,24 @@ fun Modifier.topoBackground(color: Color, seed: Int = 7, reach: Float = 0.42f): 
  * painted over it), so the clock sits on the plain background and text melts away instead of fighting it.
  */
 @Composable
-fun Modifier.topEdgeFade(): Modifier {
+fun Modifier.topEdgeFade(on: Boolean = true): Modifier {
     val sb = androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    // Eases in and out rather than snapping, so a back swipe between a page with a full-bleed header and one
+    // without it never flashes the fade across the header.
+    val amount by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0f, tween(260), label = "edge")
     return this.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
         .drawWithContent {
             drawContent()
+            if (amount <= 0.001f) return@drawWithContent
+            fun k(a: Float) = Color.Black.copy(alpha = 1f - amount * (1f - a))
             val end = sb.toPx() + 40.dp.toPx()
             val clear = (sb.toPx() * 0.55f) / end
             fun at(t: Float) = clear + (1f - clear) * t
             drawRect(
                 androidx.compose.ui.graphics.Brush.verticalGradient(
-                    0f to Color.Transparent, clear to Color.Transparent,
-                    at(0.25f) to Color.Black.copy(alpha = 0.16f), at(0.5f) to Color.Black.copy(alpha = 0.5f),
-                    at(0.75f) to Color.Black.copy(alpha = 0.84f), 1f to Color.Black,
+                    0f to k(0f), clear to k(0f),
+                    at(0.25f) to k(0.16f), at(0.5f) to k(0.5f),
+                    at(0.75f) to k(0.84f), 1f to Color.Black,
                     startY = 0f, endY = end,
                 ),
                 size = androidx.compose.ui.geometry.Size(size.width, end),
