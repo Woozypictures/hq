@@ -355,3 +355,10 @@ Not checked: anything on a real phone or tablet.
 - Settings slides in over the tabs and the pill leaves with them; it drops back on the way out.
 - Small centred title bar (date on Home, page name elsewhere) slides in once the header scrolls off.
 - Checked: CI green, diff read. Not checked on a phone.
+
+## 10 Dec 2026: background and toggles, parity with Fit
+- GlassNav.kt recopied from Fit: lighter topo (0.07) that fades down the screen and drifts slowly, off with reduce motion.
+- TabTopBar: solid page colour behind the title, short fade below. scrollAway no longer moves cards down.
+- Settings options with up to three choices use DragSegments: tap or hold and slide, ticking per segment.
+- Desktop republished: topo at 0.07, fading down, slow drift unless reduced motion is set.
+- Checked: CI green, diff read. Not checked on a device.
