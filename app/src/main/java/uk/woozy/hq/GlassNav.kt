@@ -374,12 +374,12 @@ private fun topoField(x: Float, y: Float, s: Int) =
     0.56f * topoNoise(x, y, s) + 0.30f * topoNoise(x * 2.1f, y * 2.1f, s + 7) + 0.14f * topoNoise(x * 4.3f, y * 4.3f, s + 13)
 
 /**
- * [reach] is how far down the screen the lines show before they fade out (0 to 1), so they sit behind the page's
- * header area and never under lists. The lines drift very slowly (a 40 second loop, a few dp), drawn from the cached
+ * [reach] is how far down the screen the lines go (0 to 1); they cover the whole background by default and grow
+ * fainter towards the bottom. The lines drift very slowly (a 40 second loop, a few dp), drawn from the cached
  * path with a shift only, so it costs one cheap redraw per frame and stops when reduce motion is on.
  */
 @Composable
-fun Modifier.topoBackground(color: Color, alpha: () -> Float = { 1f }, seed: Int = 7, reach: Float = 0.5f): Modifier {
+fun Modifier.topoBackground(color: Color, alpha: () -> Float = { 1f }, seed: Int = 7, reach: Float = 1f): Modifier {
     val reduce = rememberReduceMotion()
     val drift = if (reduce) null else androidx.compose.animation.core.rememberInfiniteTransition(label = "topo")
         .animateFloat(0f, (2 * Math.PI).toFloat(), androidx.compose.animation.core.infiniteRepeatable(tween(40_000, easing = androidx.compose.animation.core.LinearEasing)), label = "drift")
@@ -414,7 +414,7 @@ fun Modifier.topoBackground(color: Color, alpha: () -> Float = { 1f }, seed: Int
     }
     val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.9.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
     val fadeBrush = androidx.compose.ui.graphics.Brush.verticalGradient(
-        0f to color, 0.55f to color.copy(alpha = color.alpha * 0.6f), 1f to Color.Transparent,
+        0f to color, 0.45f to color.copy(alpha = color.alpha * 0.45f), 1f to color.copy(alpha = color.alpha * 0.12f),
         startY = 0f, endY = size.height * reach,
     )
     val amp = 10.dp.toPx()

@@ -1,5 +1,6 @@
 package uk.woozy.hq
 
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.animation.togetherWith
 import android.Manifest
 import android.content.ClipboardManager
@@ -562,6 +563,9 @@ class MainActivity : ComponentActivity() {
         GlassToast(toastMsg, showToast, backdrop, gs, Modifier.align(Alignment.BottomCenter).padding(bottom = navInset + 12.dp))
         // Ideas load once in the background so the Develop and Film counts show before Create is opened.
         LaunchedEffect(Unit) { Planner.load(PlanCtx(th.tab[4], isWide, Store.token(this@MainActivity), lifecycleScope, { }, { }, { })) }
+        var pillTab by remember { mutableStateOf(tab) }
+        LaunchedEffect(tab) { pillTab = tab }
+        val navScope = rememberCoroutineScope()
         if (isWide) GlassSidebar(
             width = sideW, open = sideOpen, onToggle = { toggleSide(!sideOpen) },
             items = TAB_NAMES.mapIndexed { i, n -> GlassItem(n, TAB_ICONS[i]) }, colours = th.tab,
@@ -572,7 +576,8 @@ class MainActivity : ComponentActivity() {
             badge = { k -> navBadges(snap)[k] ?: 0 },
         ) else GlassPillNav(
             items = TAB_NAMES.mapIndexed { i, n -> GlassItem(n, TAB_ICONS[i]) },
-            selected = tab, onSelect = { tab = it; sub = "" },
+            // As in Fit: the capsule glides the moment you tap and the page follows a beat later.
+            selected = pillTab, onSelect = { i -> pillTab = i; navScope.launch { kotlinx.coroutines.delay(150); tab = i; sub = "" } },
             backdrop = backdrop, style = gs,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
