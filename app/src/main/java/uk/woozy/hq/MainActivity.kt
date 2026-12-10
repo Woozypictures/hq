@@ -44,6 +44,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -771,7 +772,15 @@ class MainActivity : ComponentActivity() {
                 .animatePlacement(editing && !dragging)
                 .liftWhileDragging(dragging) { if (grid.key == key) grid.offset else androidx.compose.ui.geometry.Offset.Zero }
                 .zIndex(if (dragging) 1f else 0f)
-                .then(if (!editing) Modifier.onLongPress { homeEditing = true; haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) } else Modifier),
+                .then(if (!editing) Modifier.onLongPress { homeEditing = true; haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) } else Modifier)
+                // TalkBack (and tests) can do the same without a long press or a drag.
+                .semantics {
+                    customActions = if (!editing) listOf(androidx.compose.ui.semantics.CustomAccessibilityAction("Rearrange cards") { homeEditing = true; true })
+                    else listOf(
+                        androidx.compose.ui.semantics.CustomAccessibilityAction("Move up") { moveBy(tab, def, key, -1); true },
+                        androidx.compose.ui.semantics.CustomAccessibilityAction("Move down") { moveBy(tab, def, key, 1); true },
+                    )
+                },
         ) {
             content()
             if (editing) Box(
@@ -807,6 +816,16 @@ class MainActivity : ComponentActivity() {
         // New Create cards that lead the page (weekly headline, biggest changes) go first, not at the end.
         val lead = if (tab == "create") listOf("headline", "changes") else if (tab == "home") listOf("schedule", "trackers", "habits") else emptyList()
         return saved.filter { it in def }.distinct().let { o -> lead.filter { it !in o && saved.isNotEmpty() } + o + def.filter { d -> d !in o && (d !in lead || saved.isEmpty()) } }
+    }
+
+    /** Moves [key] one place up (-1) or down (+1) in the tab's saved order. */
+    private fun moveBy(tab: String, def: List<String>, key: String, by: Int) {
+        val order = orderOf(tab, def).toMutableList()
+        val a = order.indexOf(key)
+        val b = a + by
+        if (a < 0 || b !in order.indices) return
+        order.removeAt(a); order.add(b, key)
+        setOrder(tab, order)
     }
 
     private fun setOrder(tab: String, order: List<String>) {

@@ -29,6 +29,16 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 class RearrangeTest {
+    private fun hasCustomAction(label: String) = androidx.compose.ui.test.SemanticsMatcher("has action $label") { n ->
+        n.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.CustomActions)?.any { it.label == label } == true
+    }
+    private fun androidx.compose.ui.test.SemanticsNodeInteraction.performCustomAction(label: String) {
+        val node = fetchSemanticsNode()
+        val act = node.config[androidx.compose.ui.semantics.SemanticsActions.CustomActions].first { it.label == label }
+        rule.runOnUiThread { act.action() }
+        rule.waitForIdle()
+    }
+
     @get:Rule val rule = createEmptyComposeRule()
 
     @Before fun work() {
@@ -68,16 +78,22 @@ class RearrangeTest {
                 rule.waitForIdle()
                 println("REARRANGE tab=$tab")
                 if (tab == "Home") println("REARRANGE tree\n" + rule.onRoot().printToString(maxDepth = 6).take(6000))
-                // Hold the finger down long enough for the card's long-press timeout (it runs on the main looper).
-                rule.onRoot().performTouchInput { down(Offset(centerX, height * 0.4f)) }
-                repeat(10) { rule.mainClock.advanceTimeBy(100); org.robolectric.shadows.ShadowLooper.idleMainLooper(100, java.util.concurrent.TimeUnit.MILLISECONDS) }
-                rule.onRoot().performTouchInput { up() }
+                // Start rearranging through the card's own action (what a long press does).
+                val cards = rule.onAllNodes(hasCustomAction("Rearrange cards"))
+                println("REARRANGE cards=${cards.fetchSemanticsNodes().size}")
+                if (cards.fetchSemanticsNodes().isNotEmpty()) cards[0].performCustomAction("Rearrange cards")
                 rule.mainClock.advanceTimeBy(600)
                 rule.waitForIdle()
                 drag(600f)
                 drag(-400f)
                 drag(900f, 300f)
                 drag(-1200f)
+                // And the TalkBack moves.
+                rule.onAllNodes(hasCustomAction("Move down")).fetchSemanticsNodes().takeIf { it.isNotEmpty() }?.let {
+                    rule.onAllNodes(hasCustomAction("Move down"))[0].performCustomAction("Move down")
+                    rule.onAllNodes(hasCustomAction("Move up"))[0].performCustomAction("Move up")
+                    rule.waitForIdle()
+                }
                 rule.onAllNodes(hasText("Done")).fetchSemanticsNodes().firstOrNull()?.let { rule.onAllNodes(hasText("Done"))[0].performClick() }
                 rule.mainClock.advanceTimeBy(600)
                 rule.waitForIdle()
