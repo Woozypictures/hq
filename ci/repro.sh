@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# Runs inside the emulator job. Never fails the job on one bad screen: every step is best effort and logged.
+set -u
+mkdir -p out
+log() { echo "== $*" | tee -a out/log.txt; }
+
+# Let the emulator settle first. Last run, a "Pixel Launcher isn't responding" dialog sat over every screen,
+# so the screen reader dump found nothing to tap. Hide system error dialogs and close any that are open.
+adb wait-for-device
+until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 2; done
+sleep 25
+adb shell settings put global hide_error_dialogs 1
+adb shell settings put secure show_first_crash_dialog_dev_option 0
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1
+adb shell input keyevent 82; adb shell input keyevent 3; sleep 5
+# Links in the demo data would open Chrome's first-run screen and strand the run there.
+adb shell pm disable-user --user 0 com.android.chrome >/dev/null 2>&1
+adb install -r fit.apk >>out/log.txt 2>&1
+adb install -r hq.apk >>out/log.txt 2>&1
+adb shell pm grant uk.woozy.hq android.permission.POST_NOTIFICATIONS 2>/dev/null || true
+adb shell dumpsys package uk.woozy.hq | grep -i "READ_SUMMARY" >>out/log.txt 2>&1
+
+shot() { sleep 2; adb exec-out screencap -p > "out/$1.png"; log "shot $1"; }
+
+# Taps the first on-screen element whose text (or description) equals $1, ignoring case.
+tap() {
+  for attempt in 1 2 3; do
+    adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1
+    adb shell rm -f /sdcard/ui.xml
+    res=$(adb shell uiautomator dump /sdcard/ui.xml 2>&1 | tr -d '\r')
+    case "$res" in *"dumped to"*) ;; *) log "dump failed ($1): $res"; res=$(adb shell uiautomator dump --compressed /sdcard/ui.xml 2>&1 | tr -d '\r'); log "compressed dump: $res";; esac
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1 || : > /tmp/ui.xml
+    xy=$(python3 - "$1" <<'PY'
+import re, sys
+want = sys.argv[1].lower()
+xml = open('/tmp/ui.xml', encoding='utf-8', errors='ignore').read()
+nodes = []
+for m in re.finditer(r'<node [^>]*>', xml):
+    n = m.group(0)
+    t = (re.search(r' text="([^"]*)"', n) or [None, ''])[1].lower()
+    d = (re.search(r' content-desc="([^"]*)"', n) or [None, ''])[1].lower()
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+    if b: nodes.append((t, d, tuple(map(int, b.groups()))))
+# Exact label first, then a label that starts with it (a tab announced as "Health, tab 3 of 5", say).
+# Among matches, prefer the navigation: the bottom pill on a phone or the left sidebar on a tablet,
+# so a task called "Health" in a list is not tapped instead of the Health tab.
+W = max((x[2][2] for x in nodes), default=1); H = max((x[2][3] for x in nodes), default=1)
+def in_nav(x):
+    x1, y1, x2, y2 = x[2]
+    return y1 > H * 0.82 or x2 < W * 0.08   # bottom pill, or the narrow sidebar rail
+exact = [x for x in nodes if want in (x[0], x[1])]
+loose = [x for x in nodes if x[0].startswith(want) or x[1].startswith(want)]
+pool = exact or loose
+hit = next((x for x in pool if in_nav(x)), None) or (pool[0] if pool else None)
+if hit:
+    x1, y1, x2, y2 = hit[2]
+    print((x1 + x2) // 2, (y1 + y2) // 2)
+PY
+    sleep 2
+  done
+  return 1
+}
+
+# Reproduces "move a card": long-press a card on each tab, drag its handle down and up, and record any crash.
+read W H <<<"$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | tr 'x' ' ')"
+log "screen $W x $H"
+alive() { adb shell pidof uk.woozy.hq >/dev/null 2>&1; }
+handles() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  python3 - <<'PY'
+import re
+xml = open('/tmp/ui.xml', encoding='utf-8', errors='ignore').read()
+for m in re.finditer(r'<node [^>]*content-desc="Drag to move"[^>]*>', xml):
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', m.group(0))
+    if b:
+        x1, y1, x2, y2 = map(int, b.groups()); print((x1 + x2) // 2, (y1 + y2) // 2)
+PY
+}
+adb logcat -c
+adb shell am start -n uk.woozy.hq/.MainActivity --ez demo true >/dev/null
+sleep 12
+tap "Not now" >/dev/null 2>&1 || true
+for t in Home Health Life Career Create; do
+  tap "$t" >/dev/null 2>&1; sleep 3
+  log "tab $t: long-press"
+  adb shell input swipe $((W/2)) $((H*45/100)) $((W/2)) $((H*45/100)) 1300; sleep 2
+  shot "$t-1-editing"
+  hs=$(handles); log "handles: $(echo $hs | tr '\n' ' ')"
+  set -- $hs
+  if [ $# -ge 2 ]; then
+    log "drag down"; adb shell input swipe $1 $2 $1 $(( $2 + H/3 )) 1800; sleep 2; shot "$t-2-dragged-down"
+    alive || { log "CRASHED after drag down on $t"; break; }
+    hs=$(handles); set -- $hs
+    [ $# -ge 2 ] && { log "drag up"; adb shell input swipe $1 $2 $1 $(( $2 - H/4 )) 1200; sleep 2; shot "$t-3-dragged-up"; }
+    alive || { log "CRASHED after drag up on $t"; break; }
+    hs=$(handles); set -- $hs
+    [ $# -ge 2 ] && { log "fast drag"; adb shell input swipe $1 $2 $(( $1 + W/3 )) $(( $2 + H/2 )) 400; sleep 2; }
+    alive || { log "CRASHED after fast drag on $t"; break; }
+  fi
+  tap "Done" >/dev/null 2>&1; sleep 2
+  alive || { log "CRASHED after Done on $t"; break; }
+done
+adb logcat -d -b crash > out/crash.txt 2>&1
+adb logcat -d | grep -B2 -A60 "FATAL EXCEPTION" > out/fatal.txt 2>&1
+log "crash buffer lines: $(wc -l < out/crash.txt)"
