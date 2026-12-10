@@ -61,6 +61,10 @@ class RearrangeTest {
         rule.waitForIdle()
     }
 
+    /** Tablet in landscape: two or three columns (Masonry) and the sidebar. */
+    @Test @Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+    fun movingCardsOnATabletDoesNotCrash() = movingCardsOnEveryTabDoesNotCrash()
+
     @Test fun movingCardsOnEveryTabDoesNotCrash() {
         val intent = Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
         ActivityScenario.launch<MainActivity>(intent).use { sc ->
