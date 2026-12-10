@@ -66,10 +66,28 @@ class RearrangeTest {
         ActivityScenario.launch<MainActivity>(intent).use { sc ->
             rule.mainClock.advanceTimeBy(1500)
             rule.waitForIdle()
-            // With no Notion token HQ opens on Settings; go back to the tabs.
+            // With no Notion token HQ opens on Settings. One back lands on Settings' Home cards list: move those too.
             sc.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             rule.mainClock.advanceTimeBy(1000)
             rule.waitForIdle()
+            val reorder = rule.onAllNodes(hasContentDescription("Reorder", substring = true), useUnmergedTree = true)
+            println("REARRANGE settings handles=${reorder.fetchSemanticsNodes().size}")
+            if (reorder.fetchSemanticsNodes().size >= 3) {
+                for ((i, dy) in listOf(0 to 500f, 2 to -300f, 1 to 900f, 0 to -150f)) {
+                    rule.onAllNodes(hasContentDescription("Reorder", substring = true), useUnmergedTree = true)[i].performTouchInput {
+                        down(center); repeat(15) { moveBy(Offset(0f, dy / 15f)); advanceEventTime(16) }; up()
+                    }
+                    rule.mainClock.advanceTimeBy(500); rule.waitForIdle()
+                    println("REARRANGE settings drag $i by $dy ok")
+                }
+            }
+            // Then back to the tabs.
+            repeat(3) {
+                if (rule.onAllNodes(hasContentDescription("Back"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
+                    sc.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+                    rule.mainClock.advanceTimeBy(1000); rule.waitForIdle()
+                }
+            }
             for (tab in listOf("Home", "Life", "Health", "Career", "Create")) {
                 rule.onAllNodes(hasContentDescription(tab, substring = true) or hasText(tab)).fetchSemanticsNodes().firstOrNull()?.let {
                     rule.onAllNodes(hasContentDescription(tab, substring = true) or hasText(tab))[0].performClick()
