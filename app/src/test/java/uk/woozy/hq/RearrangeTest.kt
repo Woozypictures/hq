@@ -77,7 +77,7 @@ class RearrangeTest {
                 rule.mainClock.advanceTimeBy(600)
                 rule.waitForIdle()
                 println("REARRANGE tab=$tab")
-                if (tab == "Home") println("REARRANGE tree\n" + rule.onRoot().printToString(maxDepth = 6).take(6000))
+                if (tab == "Home") println("REARRANGE tree\n" + rule.onRoot(useUnmergedTree = true).printToString(maxDepth = 30).lines().filter { "Text =" in it || "ContentDescription" in it || "Actions" in it }.take(120).joinToString("\n"))
                 // Start rearranging through the card's own action (what a long press does).
                 val cards = rule.onAllNodes(hasCustomAction("Rearrange cards"), useUnmergedTree = true)
                 println("REARRANGE cards=${cards.fetchSemanticsNodes().size}")
