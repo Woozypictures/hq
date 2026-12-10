@@ -1,5 +1,13 @@
 package uk.woozy.hq
 
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.outlined.Brush
+import androidx.compose.material.icons.outlined.Work
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.animation.togetherWith
 import android.Manifest
@@ -148,6 +156,14 @@ private val TAB_ICONS = listOf(
     icon("M7,14c-1.66,0 -3,1.34 -3,3 0,1.31 -1.16,2 -2,2 0.92,1.22 2.49,2 4,2 2.21,0 4,-1.79 4,-4 0,-1.66 -1.34,-3 -3,-3zM20.71,4.63l-1.34,-1.34c-0.39,-0.39 -1.02,-0.39 -1.41,0L9,12.25 11.75,15l8.96,-8.96c0.39,-0.39 0.39,-1.02 0,-1.41z"),
 )
 private val TAB_NAMES = listOf("Home", "Life", "Health", "Career", "Create")
+// Outlined when not picked, filled when picked (as in Woozy Fit).
+private val TAB_OUTLINES = listOf(
+    androidx.compose.material.icons.Icons.Outlined.Dashboard,
+    androidx.compose.material.icons.Icons.Outlined.Person,
+    androidx.compose.material.icons.Icons.Outlined.FavoriteBorder,
+    androidx.compose.material.icons.Icons.Outlined.Work,
+    androidx.compose.material.icons.Icons.Outlined.Brush,
+)
 private const val REPO_URL = "https://github.com/Woozypictures/hq"
 
 class MainActivity : ComponentActivity() {
@@ -208,7 +224,18 @@ class MainActivity : ComponentActivity() {
             else lightColorScheme(background = th.bg, surface = Color.White)
             MaterialTheme(colorScheme = scheme) {
                 CompositionLocalProvider(LocalTh provides th, androidx.compose.foundation.LocalIndication provides NoIndication) {
-                    BackHandler(settingsOpen) { settingsOpen = false }
+                    // Predictive back: Settings shrinks and slides a touch with the swipe, then closes; let go early and it
+                    // settles back.
+                    var peek by remember { mutableFloatStateOf(0f) }
+                    LaunchedEffect(settingsOpen) { if (settingsOpen) peek = 0f }
+                    androidx.activity.compose.PredictiveBackHandler(settingsOpen) { progress ->
+                        try {
+                            progress.collect { e -> peek = e.progress }
+                            settingsOpen = false
+                        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                            peek = 0f
+                        }
+                    }
                     // Cold start: the same short name screen as Woozy Fit, then it fades into the app.
                     var splash by remember { mutableStateOf(savedInstanceState == null) }
                     LaunchedEffect(Unit) { if (splash) { kotlinx.coroutines.delay(450); splash = false } }
@@ -225,11 +252,17 @@ class MainActivity : ComponentActivity() {
                         },
                         label = "settings",
                     ) { open ->
-                        if (open) SettingsScreen(
-                            s = cfg, onChange = ::update, tokenSaved = tokenSaved, dob = Store.dob(this@MainActivity),
-                            snap = snap, diag = diag, errlog = errlog, start = settingsStart,
-                            versionText = versionText(), actions = actions(), onBack = { settingsOpen = false },
-                        ) else Screen()
+                        if (open) Box(Modifier.graphicsLayer {
+                            val k = peek.coerceIn(0f, 1f)
+                            scaleX = 1f - 0.06f * k; scaleY = 1f - 0.06f * k
+                            translationX = 24.dp.toPx() * k; alpha = 1f - 0.2f * k
+                        }) {
+                            SettingsScreen(
+                                s = cfg, onChange = ::update, tokenSaved = tokenSaved, dob = Store.dob(this@MainActivity),
+                                snap = snap, diag = diag, errlog = errlog, start = settingsStart,
+                                versionText = versionText(), actions = actions(), onBack = { settingsOpen = false },
+                            )
+                        } else Screen()
                     }
                     // Once: ask Android to let HQ's refresh job, widget and Health Connect reads run on time.
                     var batteryAsk by remember { mutableStateOf(false) }
@@ -566,20 +599,48 @@ class MainActivity : ComponentActivity() {
         var pillTab by remember { mutableStateOf(tab) }
         LaunchedEffect(tab) { pillTab = tab }
         val navScope = rememberCoroutineScope()
+        val reduceNav = rememberReduceMotion()
+        val counts = navBadges(snap)
+        val tabPages: (Int) -> List<String> = { i -> (when (i) { 1 -> Links.LIFE_PAGES; 2 -> Links.HEALTH_PAGES; 3 -> Links.CAREER_PAGES; 4 -> Links.CREATE_PAGES; else -> emptyList() }).map { it.first } }
+        val navItems = TAB_NAMES.mapIndexed { i, n ->
+            val k = counts["$i"] ?: 0
+            GlassItem(n, TAB_OUTLINES[i], TAB_ICONS[i], badge = k > 0, badgeLabel = "$k new", shortcuts = true)
+        }
+        // The tab you are on, tapped again: out of a section back to the whole tab, else back to the top.
+        val reselect: (Int) -> Unit = { _ ->
+            if (sub.isNotEmpty()) sub = ""
+            else navScope.launch { if (reduceNav) scroll.scrollTo(0) else scroll.animateScrollTo(0, androidx.compose.animation.core.tween(360, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
+        }
+        var holdTab by remember { mutableStateOf<Pair<Int, Float>?>(null) }
         if (isWide) GlassSidebar(
             width = sideW, open = sideOpen, onToggle = { toggleSide(!sideOpen) },
-            items = TAB_NAMES.mapIndexed { i, n -> GlassItem(n, TAB_ICONS[i]) }, colours = th.tab,
-            selected = tab, onSelect = { tab = it; sub = "" },
+            items = navItems, colours = th.tab,
+            selected = tab, onSelect = { i -> if (i == tab) reselect(i) else { tab = i; sub = "" } },
             subPages = { i -> (when (i) { 1 -> Links.LIFE_PAGES; 2 -> Links.HEALTH_PAGES; 3 -> Links.CAREER_PAGES; 4 -> Links.CREATE_PAGES; else -> emptyList() }).map { it.first } },
             selectedSub = sub, onSub = { sub = it }, onSettings = { openSettings() },
             backdrop = backdrop, style = gs, modifier = Modifier.align(Alignment.CenterStart),
             badge = { k -> navBadges(snap)[k] ?: 0 },
         ) else GlassPillNav(
-            items = TAB_NAMES.mapIndexed { i, n -> GlassItem(n, TAB_ICONS[i]) },
+            items = navItems,
             // As in Fit: the capsule glides the moment you tap and the page follows a beat later.
             selected = pillTab, onSelect = { i -> pillTab = i; navScope.launch { kotlinx.coroutines.delay(150); tab = i; sub = "" } },
             backdrop = backdrop, style = gs,
             modifier = Modifier.align(Alignment.BottomCenter),
+            onReselect = reselect,
+            onHold = { i, at -> holdTab = i to at },
+            holdOpen = holdTab != null,
+        )
+        // Hold a tab: straight to one of its sections (Home: refresh and Settings).
+        if (!isWide) GlassPopupMenu(
+            visible = holdTab != null, onDismiss = { holdTab = null }, backdrop = backdrop, style = gs, bottomInset = navInset,
+            anchor = holdTab?.second,
+            items = holdTab?.first?.let { i ->
+                val pages = tabPages(i)
+                if (pages.isEmpty()) listOf(
+                    GlassMenuItem("Refresh", androidx.compose.material.icons.Icons.Rounded.Refresh) { holdTab = null; refresh(true) },
+                    GlassMenuItem("Settings", androidx.compose.material.icons.Icons.Rounded.Settings) { holdTab = null; openSettings() },
+                ) else pages.take(4).map { p -> GlassMenuItem(p, TAB_ICONS[i]) { holdTab = null; tab = i; sub = p } }
+            }.orEmpty(),
         )
         }
     }

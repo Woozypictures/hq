@@ -1,5 +1,8 @@
 package uk.woozy.hq
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.role
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -541,6 +544,8 @@ fun GlassPopupMenu(
     backdrop: GlassBackdrop, style: GlassStyle, bottomInset: androidx.compose.ui.unit.Dp,
     /** Full width above the pill, growing out of a centred + (when the action sits in the middle of the pill). */
     centred: Boolean = false,
+    /** A held tab's centre across the pill (0 to 1): the bubble sits over it and grows out of it. */
+    anchor: Float? = null,
 ) {
     val haptic = LocalHapticFeedback.current
     val reduce = rememberReduceMotion()
@@ -553,11 +558,18 @@ fun GlassPopupMenu(
             // The bubble grows out of the + in the bottom-right corner, on a spring.
             val grow = remember { androidx.compose.animation.core.Animatable(if (reduce) 1f else 0.6f) }
             androidx.compose.runtime.LaunchedEffect(Unit) { grow.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 520f)) }
+            val bubbleW = 236.dp
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+            // Over a held tab: centred on it, kept 12 dp inside the screen, growing from the point nearest the tab.
+            val ax = anchor?.let { a -> 16.dp + (maxWidth - 32.dp) * a }
+            val left = ax?.let { (it - bubbleW / 2).coerceIn(12.dp, maxWidth - bubbleW - 12.dp) }
+            val originX = if (ax != null && left != null) ((ax - left) / bubbleW).coerceIn(0f, 1f) else if (centred) 0.5f else 1f
             Column(
-                Modifier.align(if (centred) Alignment.BottomCenter else Alignment.BottomEnd)
-                    .padding(start = if (centred) 16.dp else 0.dp, end = if (centred) 16.dp else 20.dp, bottom = bottomInset + 6.dp)
-                    .graphicsLayer { scaleX = grow.value; scaleY = grow.value; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(if (centred) 0.5f else 1f, 1f) }
-                    .then(if (centred) Modifier.fillMaxWidth() else Modifier.width(236.dp))
+                Modifier.align(if (left != null) Alignment.BottomStart else if (centred) Alignment.BottomCenter else Alignment.BottomEnd)
+                    .then(if (left != null) Modifier.offset(x = left) else Modifier)
+                    .padding(start = if (centred && left == null) 16.dp else 0.dp, end = if (left != null) 0.dp else if (centred) 16.dp else 20.dp, bottom = bottomInset + 6.dp)
+                    .graphicsLayer { scaleX = grow.value; scaleY = grow.value; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(originX, 1f) }
+                    .then(if (centred && left == null) Modifier.fillMaxWidth() else Modifier.width(bubbleW))
                     .solidGlass(style, RoundedCornerShape(26.dp))
                     .selectable(selected = false, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = {})
                     .padding(vertical = 6.dp),
@@ -576,6 +588,7 @@ fun GlassPopupMenu(
                         Icon(item.icon, contentDescription = null, tint = style.ink, modifier = Modifier.size(22.dp))
                     }
                 }
+            }
             }
         }
     }
@@ -649,7 +662,18 @@ fun SkeletonBlock(color: Color, modifier: Modifier = Modifier, lines: Int = 3) {
     }
 }
 
-data class GlassItem(val label: String, val icon: ImageVector)
+/**
+ * One tab. [icon] shows when it is not picked (outlined), [iconOn] when it is (filled). [badge] draws a small dot,
+ * read out as [badgeLabel]. [shortcuts] says whether holding the tab offers shortcuts (see GlassPillNav onHold).
+ */
+data class GlassItem(
+    val label: String,
+    val icon: ImageVector,
+    val iconOn: ImageVector = icon,
+    val badge: Boolean = false,
+    val badgeLabel: String? = null,
+    val shortcuts: Boolean = false,
+)
 
 /**
  * The floating pill. Sits [GlassNavLift] above the gesture area, centred, with a separate inset capsule that
@@ -672,8 +696,17 @@ fun GlassPillNav(
     actionAt: Int = -1,
     actionColor: Color? = null,
     actionInk: Color = Color.White,
+    /** The picked tab tapped again (scroll to the top, or back to the tab's main page). */
+    onReselect: (Int) -> Unit = {},
+    /** A tab held: its index and where its centre sits across the pill (0 to 1), for the shortcut bubble. */
+    onHold: ((Int, Float) -> Unit)? = null,
+    /** True while a shortcut bubble is open, so a drag along the pill does nothing until it closes. */
+    holdOpen: Boolean = false,
+    /** True while the action's menu is open: the + turns into an x. */
+    actionOpen: Boolean = false,
 ) {
     val haptic = LocalHapticFeedback.current
+    val curHoldOpen by androidx.compose.runtime.rememberUpdatedState(holdOpen)
     Row(
         modifier = modifier.fillMaxWidth().windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.navigationBars)
             .padding(start = 16.dp, end = 16.dp, bottom = GlassNavLift),
@@ -784,13 +817,14 @@ fun GlassPillNav(
             Row(
                 Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = pad).pointerInput(items.size, actSlot, itemW) {
                     detectHorizontalDragGestures(
-                        onDragStart = { o -> dragX = with(density) { o.x.toDp() } + pad; dragSlot = ((o.x / (itemW + 0.001.dp).toPx()).toInt()).coerceIn(0, slots - 1) },
+                        onDragStart = { o -> if (!curHoldOpen) { dragX = with(density) { o.x.toDp() } + pad; dragSlot = ((o.x / (itemW + 0.001.dp).toPx()).toInt()).coerceIn(0, slots - 1) } },
                         onDragEnd = {
                             val t = tabAt(dragSlot); dragX = null
                             if (t != null && t != curSelected) { glowAt = dragSlot; glowTick++; curOnSelect(t) }
                         },
                         onDragCancel = { dragX = null },
                     ) { change, dx ->
+                        if (dragX == null) return@detectHorizontalDragGestures
                         change.consume()
                         val nx = ((dragX ?: pad) + with(density) { dx.toDp() }).coerceIn(pad, pad + itemW * slots)
                         dragX = nx
@@ -805,15 +839,21 @@ fun GlassPillNav(
                         Box(
                             Modifier.weight(1f).fillMaxHeight().selectable(selected = false, role = Role.Button, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); glowAt = slot; glowTick++; onAction()
-                            }.semantics { contentDescription = actionLabel },
+                            }.semantics { contentDescription = if (actionOpen) "Close" else actionLabel },
                             contentAlignment = Alignment.Center,
                         ) {
                             if (centre) {
                                 // Round accent button (GymMane's play button), with a small bounce on press.
                                 val bounce = remember { androidx.compose.animation.core.Animatable(1f) }
                                 androidx.compose.runtime.LaunchedEffect(glowTick) { if (glowAt == slot && !reduce) { bounce.snapTo(0.86f); bounce.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 420f)) } }
+                                // While its menu is open the + turns a quarter-and-a-half into an x (GymMane's grow-into-menu).
+                                val turn by androidx.compose.animation.core.animateFloatAsState(
+                                    if (actionOpen) 45f else 0f,
+                                    if (reduce) androidx.compose.animation.core.snap() else androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 500f),
+                                    label = "turn",
+                                )
                                 Box(Modifier.size(GlassNavHeight - 18.dp).graphicsLayer { scaleX = bounce.value; scaleY = bounce.value }.clip(CircleShape).background(actionColor!!), contentAlignment = Alignment.Center) {
-                                    Icon(actionIcon!!, contentDescription = null, tint = actionInk, modifier = Modifier.size(26.dp))
+                                    Icon(actionIcon!!, contentDescription = null, tint = actionInk, modifier = Modifier.size(26.dp).graphicsLayer { rotationZ = turn })
                                 }
                             } else Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                                 Icon(actionIcon!!, contentDescription = null, tint = style.muted, modifier = Modifier.size(24.dp))
@@ -826,12 +866,29 @@ fun GlassPillNav(
                     val i = tabAt(slot) ?: continue
                     val item = items[i]
                     val on = if (dragging) slot == dragSlot else i == selected
+                    val tap = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        glowAt = slot; glowTick++
+                        if (i == selected) onReselect(i) else onSelect(i)
+                    }
+                    val hold = onHold?.takeIf { item.shortcuts }
                     Column(
-                        Modifier.weight(1f).fillMaxHeight().selectable(selected = i == selected, role = Role.Tab, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {
-                            if (i != selected) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            glowAt = slot; glowTick++
-                            onSelect(i)
-                        },
+                        Modifier.weight(1f).fillMaxHeight()
+                            .semantics {
+                                role = Role.Tab
+                                this.selected = i == selected
+                                contentDescription = item.label + (item.badgeLabel?.takeIf { item.badge }?.let { ", $it" } ?: "")
+                            }
+                            .then(
+                                // Hold (without moving) for the tab's shortcuts; a quick tap switches tab; moving first
+                                // is the drag along the pill.
+                                if (hold != null) Modifier.combinedClickable(
+                                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null,
+                                    onLongClickLabel = "Shortcuts",
+                                    onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); hold(i, (slot + 0.5f) / slots) },
+                                    onClick = tap,
+                                ) else Modifier.selectable(selected = i == selected, role = Role.Tab, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = tap),
+                            ),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                     ) {
                         val pop = remember { androidx.compose.animation.core.Animatable(1f) }
@@ -839,7 +896,16 @@ fun GlassPillNav(
                             if (on && !reduce) { pop.snapTo(0.82f); pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.42f, stiffness = 420f)) }
                         }
                         val iconTint by androidx.compose.animation.animateColorAsState(if (on) style.ink else style.muted, tween(160), label = "tint")
-                        Icon(item.icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(24.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value })
+                        // Outlined when not picked, filled when picked, cross-faded as it pops; a dot when there is news.
+                        val fill by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0f, tween(if (reduce) 0 else 180), label = "fill")
+                        Box(Modifier.size(24.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value }) {
+                            Icon(item.icon, contentDescription = null, tint = iconTint, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 1f - fill })
+                            Icon(item.iconOn, contentDescription = null, tint = iconTint, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = fill })
+                            if (item.badge) Box(
+                                Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-2).dp).size(9.dp).clip(CircleShape)
+                                    .background(style.tint.copy(alpha = 1f)).padding(1.5.dp).clip(CircleShape).background(actionColor ?: style.ink),
+                            )
+                        }
                         Spacer(Modifier.height(3.dp))
                         Text(
                             item.label, maxLines = 1, overflow = TextOverflow.Clip,

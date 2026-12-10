@@ -178,7 +178,9 @@ fun GlassSidebar(
                                 val subsShown = open && on && subPages(i).isNotEmpty() && i !in folded
                                 val n = badge("$i") + (if (subsShown) 0 else subPages(i).sumOf { badge("$i/$it") })
                                 Box(Modifier.width(54.dp), contentAlignment = Alignment.Center) {
-                                    Icon(item.icon, contentDescription = item.label + if (n > 0) ", $n" else "", tint = tint, modifier = Modifier.size(26.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value })
+                                    // Filled when picked, outlined when not; a dot for news (same as the pill).
+                                    Icon(if (on) item.iconOn else item.icon, contentDescription = item.label + (if (n > 0) ", $n" else "") + (item.badgeLabel?.takeIf { item.badge }?.let { ", $it" } ?: ""), tint = tint, modifier = Modifier.size(26.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value })
+                                    if (item.badge && n == 0) Box(Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 12.dp).size(8.dp).background(style.ink, RoundedCornerShape(50)))
                                     if (n > 0 && k < 1f) NavCount(n, style, Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 6.dp).graphicsLayer { alpha = 1f - k })
                                 }
                                 if (k > 0f) Text(item.label, maxLines = 1, overflow = TextOverflow.Clip,
