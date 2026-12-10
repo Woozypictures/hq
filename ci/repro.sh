@@ -56,8 +56,12 @@ if hit:
     x1, y1, x2, y2 = hit[2]
     print((x1 + x2) // 2, (y1 + y2) // 2)
 PY
+)
+    if [ -n "$xy" ]; then adb shell input tap $xy; log "tap $1 at $xy"; return 0; fi
     sleep 2
   done
+  log "tap $1: not found; on screen: $(grep -o ' text="[^"]\+"' /tmp/ui.xml | head -12 | tr '\n' ' ')"
+  cp /tmp/ui.xml "out/ui-miss-$(echo "$1" | tr ' ' '_').xml" 2>/dev/null
   return 1
 }
 
