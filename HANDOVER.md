@@ -367,3 +367,9 @@ Not checked: anything on a real phone or tablet.
 - GlassNav.kt recopied: topEdgeFade and topo ease in and out instead of snapping; topo alpha param. Topo back up to 0.12.
 - Desktop topo back up to 0.12, reaching half way down.
 - Checked: CI, diff read. Not checked on a device.
+
+## 10 Dec 2026 (late morning): parity with Fit
+- GlassNav.kt recopied: topo over the whole background, fading towards the bottom.
+- Pill: the capsule moves on tap and the tab switches 150 ms later, as in Fit.
+- Desktop topo now full height with the same fade. Republished.
+- Checked: CI green, diff read. Not checked on a device.
