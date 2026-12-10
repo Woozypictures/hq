@@ -373,3 +373,12 @@ Not checked: anything on a real phone or tablet.
 - Pill: the capsule moves on tap and the tab switches 150 ms later, as in Fit.
 - Desktop topo now full height with the same fade. Republished.
 - Checked: CI green, diff read. Not checked on a device.
+
+## 10 Dec 2026 (evening): navigation upgrade, parity with Fit
+- GlassNav.kt recopied (outlined and filled icons, badge dots, hold for shortcuts, reselect). HqSidebar shows the filled icon when picked and a dot for badges.
+- Tap the tab you are on: out of a section back to the whole tab, else scroll to the top.
+- Badge dots on the pill come from the existing navBadges counts (the same counts the sidebar shows).
+- Hold a tab: its sections (first four); Home offers Refresh and Settings.
+- Predictive back: manifest flag on; Settings shrinks and slides a touch with the swipe (PredictiveBackHandler), and settles back if you let go early.
+- Desktop: clicking the tab you are on scrolls to the top (smooth unless reduced motion); outlined icons for tabs not picked. Republished.
+- Checked: CI green, diff read. Not checked on a device.
