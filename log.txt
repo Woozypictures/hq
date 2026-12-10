@@ -1,0 +1,51 @@
+Performing Incremental Install
+Performing Streamed Install
+adb: failed to install fit.apk: 
+Exception occurred while executing 'install':
+java.lang.IllegalArgumentException: Size must be positive
+	at com.android.server.pm.PackageManagerShellCommand.makeInstallParams(PackageManagerShellCommand.java:3275)
+	at com.android.server.pm.PackageManagerShellCommand.runInstall(PackageManagerShellCommand.java:1523)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:236)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6350)
+	at android.os.Binder.shellCommand(Binder.java:1068)
+	at android.os.Binder.onTransact(Binder.java:888)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4352)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6334)
+	at android.os.Binder.execTransactInternal(Binder.java:1344)
+	at android.os.Binder.execTransact(Binder.java:1275)
+
+Performing Streamed Install
+Success
+  Permission [uk.woozy.fit.permission.READ_SUMMARY] (6d83cf1):
+    perm=PermissionInfo{990d6 uk.woozy.fit.permission.READ_SUMMARY}
+      uk.woozy.fit.permission.READ_SUMMARY: prot=signature
+      uk.woozy.fit.permission.READ_SUMMARY
+      uk.woozy.fit.permission.READ_SUMMARY: granted=true
+== screen 1080 x 2400
+== dump failed (Not now): adb: device offline
+== compressed dump: adb: device offline
+== dump failed (Not now): adb: device 'emulator-5554' not found
+== compressed dump: adb: device 'emulator-5554' not found
+== dump failed (Not now): adb: device 'emulator-5554' not found
+== compressed dump: adb: device 'emulator-5554' not found
+== tap Not now: not found; on screen: 
+== dump failed (Home): adb: device 'emulator-5554' not found
+== compressed dump: adb: device 'emulator-5554' not found
+== dump failed (Home): adb: device 'emulator-5554' not found
+== compressed dump: adb: device 'emulator-5554' not found
+== dump failed (Home): adb: device 'emulator-5554' not found
+== compressed dump: adb: device 'emulator-5554' not found
+== tap Home: not found; on screen: 
+== tab Home: long-press
+== shot Home-1-editing
+== handles:  
+== dump failed (Done): adb: device 'emulator-5554' not found
+== compressed dump: adb: device 'emulator-5554' not found
+== dump failed (Done): adb: device 'emulator-5554' not found
+== compressed dump: adb: device 'emulator-5554' not found
+== dump failed (Done): adb: device 'emulator-5554' not found
+== compressed dump: adb: device 'emulator-5554' not found
+== tap Done: not found; on screen: 
+== CRASHED after Done on Home
