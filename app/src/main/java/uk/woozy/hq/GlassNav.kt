@@ -680,6 +680,7 @@ data class GlassItem(
  * slides behind the selected item. Call it as an overlay at the bottom of a Box that holds the screen.
  * [trailing] is an optional extra glass control placed to the right of the pill (Fit's quick add).
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun GlassPillNav(
     items: List<GlassItem>,
