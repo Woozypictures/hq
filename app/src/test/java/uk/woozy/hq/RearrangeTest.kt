@@ -30,7 +30,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 class RearrangeTest {
     private fun hasCustomAction(label: String) = androidx.compose.ui.test.SemanticsMatcher("has action $label") { n ->
-        n.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.CustomActions)?.any { it.label == label } == true
+        n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsActions.CustomActions) { null }?.any { a -> a.label == label } == true
     }
     private fun androidx.compose.ui.test.SemanticsNodeInteraction.performCustomAction(label: String) {
         val node = fetchSemanticsNode()
