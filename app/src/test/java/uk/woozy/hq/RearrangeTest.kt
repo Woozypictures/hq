@@ -27,6 +27,7 @@ import org.robolectric.annotation.GraphicsMode
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w411dp-h891dp-xxhdpi")
 class RearrangeTest {
     @get:Rule val rule = createEmptyComposeRule()
 
@@ -52,8 +53,12 @@ class RearrangeTest {
 
     @Test fun movingCardsOnEveryTabDoesNotCrash() {
         val intent = Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
-        ActivityScenario.launch<MainActivity>(intent).use {
+        ActivityScenario.launch<MainActivity>(intent).use { sc ->
             rule.mainClock.advanceTimeBy(1500)
+            rule.waitForIdle()
+            // With no Notion token HQ opens on Settings; go back to the tabs.
+            sc.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            rule.mainClock.advanceTimeBy(1000)
             rule.waitForIdle()
             for (tab in listOf("Home", "Life", "Health", "Career", "Create")) {
                 rule.onAllNodes(hasContentDescription(tab, substring = true) or hasText(tab)).fetchSemanticsNodes().firstOrNull()?.let {
