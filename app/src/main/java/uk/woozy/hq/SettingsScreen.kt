@@ -427,7 +427,8 @@ fun SettingsScreen(
                 var dragKey by remember { mutableStateOf<String?>(null) }
                 var off by remember { mutableStateOf(0f) }
                 val rowH = with(LocalDensity.current) { 56.dp.toPx() }
-                keys.forEach { k ->
+                // Keyed by card, so a row keeps its drag (and its handle's gesture) when the list reorders under it.
+                keys.forEach { k -> androidx.compose.runtime.key(k) {
                     val dragging = dragKey == k
                     Row(
                         Modifier.fillMaxWidth().height(56.dp).graphicsLayer { if (dragging) { translationY = off; shadowElevation = 16f } }.zIndex(if (dragging) 1f else 0f)
@@ -475,7 +476,7 @@ fun SettingsScreen(
                             colors = SwitchDefaults.colors(checkedTrackColor = if (th.glass) Color(0x99FFFFFF) else th.tab[0], checkedThumbColor = if (th.glass) Color(0xFF2E2E2E) else Color.White),
                         )
                     }
-                }
+                } }
                 Spacer(Modifier.height(8.dp))
                 T("Steps, sleep and heart rate", 13.sp, th.muted, weight = FontWeight.Medium)
                 T("Small cards share one row. Switch one to wide for a full-width card (you can also do this from Home by long-pressing).", 12.sp, th.muted)

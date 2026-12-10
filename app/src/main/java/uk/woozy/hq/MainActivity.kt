@@ -730,7 +730,9 @@ class MainActivity : ComponentActivity() {
 
     /** Drop: the card springs back into its slot, then lands. */
     private fun settleDrag() {
-        lifecycleScope.launch {
+        // The spring back needs a frame clock. lifecycleScope has none, so the animation threw and the app
+        // crashed on every drop; AndroidUiDispatcher.Main comes with one.
+        lifecycleScope.launch(androidx.compose.ui.platform.AndroidUiDispatcher.Main) {
             grid.settle()
             window.decorView.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_PRESS)
         }
@@ -764,13 +766,18 @@ class MainActivity : ComponentActivity() {
     private fun Draggable(tab: String, def: List<String>, key: String, visible: List<String>, content: @Composable () -> Unit) {
         val editing = homeEditing
         val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-        val dragging = grid.key == key
+        // The drag handler outlives recompositions, so it reads the tab's current cards through these.
+        val curDef by androidx.compose.runtime.rememberUpdatedState(def)
+        val curVisible by androidx.compose.runtime.rememberUpdatedState(visible)
+        // Cards on different tabs can share a name (tasks), so the drag works on tab:key.
+        val gk = "$tab:$key"
+        val dragging = grid.key == gk
         // No wiggle: cards stay still, the one you pick up lifts and tilts and follows the finger anywhere, across
         // columns too, and the others glide aside on springs.
         Box(
-            Modifier.gridSlot(grid, key)
+            Modifier.gridSlot(grid, gk)
                 .animatePlacement(editing && !dragging)
-                .liftWhileDragging(dragging) { if (grid.key == key) grid.offset else androidx.compose.ui.geometry.Offset.Zero }
+                .liftWhileDragging(dragging) { if (grid.key == gk) grid.offset else androidx.compose.ui.geometry.Offset.Zero }
                 .zIndex(if (dragging) 1f else 0f)
                 .then(if (!editing) Modifier.onLongPress { homeEditing = true; haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) } else Modifier)
                 // TalkBack (and tests) can do the same without a long press or a drag.
@@ -786,20 +793,20 @@ class MainActivity : ComponentActivity() {
             if (editing) Box(
                 Modifier.align(Alignment.TopEnd).padding(8.dp).size(44.dp).clip(RoundedCornerShape(50)).background(LocalTh.current.panel.copy(alpha = 0.92f)).pointerInput(key) {
                     detectDragGestures(
-                        onDragStart = { grid.start(key); haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) },
+                        onDragStart = { grid.start(gk); haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) },
                         onDragEnd = { settleDrag() },
                         onDragCancel = { settleDrag() },
                     ) { change, drag ->
                         change.consume()
+                        if (grid.key != gk) return@detectDragGestures
                         grid.offset += drag
-                        val other = grid.target(orderOf(tab, def).filter { it in visible })
-                        if (other != null) {
-                            val order = orderOf(tab, def).toMutableList()
-                            val a = order.indexOf(key); val b = order.indexOf(other)
-                            order.removeAt(a); order.add(b, key)
-                            setOrder(tab, order)
-                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                        }
+                        val order = orderOf(tab, curDef).toMutableList()
+                        val other = grid.target(order.filter { it in curVisible }.map { "$tab:$it" })?.removePrefix("$tab:") ?: return@detectDragGestures
+                        val a = order.indexOf(key); val b = order.indexOf(other)
+                        if (a < 0 || b < 0 || a == b) return@detectDragGestures
+                        order.removeAt(a); order.add(b, key)
+                        setOrder(tab, order)
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                     }
                 },
                 contentAlignment = Alignment.Center,
