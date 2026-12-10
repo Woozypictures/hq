@@ -130,16 +130,9 @@ fun SettingsScreen(
             T(title, 13.sp, th.muted, weight = FontWeight.Medium)
             Spacer(Modifier.height(6.dp))
             if (options.size <= 3) {
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(if (th.glass) Color(0x1FFFFFFF) else lerp(th.panel, th.fg, 0.10f)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    options.forEach { (v, l) ->
-                        val on = v == cur
-                        Box(
-                            Modifier.weight(1f).heightIn(min = 40.dp).clip(RoundedCornerShape(50))
-                                .background(if (on) (if (th.glass) Color(0x55FFFFFF) else th.tab[0]) else Color.Transparent)
-                                .tickable(role = Role.RadioButton) { pick(v) }.semantics { selected = on },
-                            contentAlignment = Alignment.Center,
-                        ) { T(l, 14.sp, if (on && !th.glass) th.onTab else if (on) th.fg else th.muted, weight = FontWeight.SemiBold) }
-                    }
+                val idx = options.indexOfFirst { it.first == cur }.coerceAtLeast(0)
+                DragSegments(options.size, idx, { pick(options[it].first) }, if (th.glass) Color(0x1FFFFFFF) else lerp(th.panel, th.fg, 0.10f), if (th.glass) Color(0x55FFFFFF) else th.tab[0]) { i, on ->
+                    T(options[i].second, 14.sp, if (on && !th.glass) th.onTab else if (on) th.fg else th.muted, weight = FontWeight.SemiBold)
                 }
             } else {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

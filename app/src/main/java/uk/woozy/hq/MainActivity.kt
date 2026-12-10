@@ -513,7 +513,7 @@ class MainActivity : ComponentActivity() {
         val navInset = if (isWide) navBar else navBar + GlassNavHeight + GlassNavLift
         val sideW = if (isWide) sidebarWidth(sideOpen) else 0.dp
         Box(Modifier.fillMaxSize().background(th.bg)) {
-        Column(Modifier.fillMaxSize().glassSource(backdrop).topoBackground(th.tab[0].copy(alpha = 0.14f)).padding(start = if (isWide) sideW + 4.dp else 0.dp)) {
+        Column(Modifier.fillMaxSize().glassSource(backdrop).topoBackground(th.tab[0].copy(alpha = 0.07f)).padding(start = if (isWide) sideW + 4.dp else 0.dp)) {
             val pages = when (tab) { 1 -> Links.LIFE_PAGES; 2 -> Links.HEALTH_PAGES; 3 -> Links.CAREER_PAGES; 4 -> Links.CREATE_PAGES; else -> emptyList() }
             @OptIn(ExperimentalMaterial3Api::class)
             SmoothRefreshBox(isRefreshing = loading, onRefresh = { refresh(true) }, container = th.panel, accent = th.tab[0], modifier = Modifier.weight(1f).fillMaxWidth().topEdgeFade()) {

@@ -1,5 +1,6 @@
 package uk.woozy.hq
 
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -372,11 +373,22 @@ private fun topoNoise(x: Float, y: Float, s: Int): Float {
 private fun topoField(x: Float, y: Float, s: Int) =
     0.56f * topoNoise(x, y, s) + 0.30f * topoNoise(x * 2.1f, y * 2.1f, s + 7) + 0.14f * topoNoise(x * 4.3f, y * 4.3f, s + 13)
 
-fun Modifier.topoBackground(color: Color, seed: Int = 7): Modifier = this.drawWithCache {
+/**
+ * [reach] is how far down the screen the lines show before they fade out (0 to 1), so they sit behind the page's
+ * header area and never under lists. The lines drift very slowly (a 40 second loop, a few dp), drawn from the cached
+ * path with a shift only, so it costs one cheap redraw per frame and stops when reduce motion is on.
+ */
+@Composable
+fun Modifier.topoBackground(color: Color, seed: Int = 7, reach: Float = 0.42f): Modifier {
+    val reduce = rememberReduceMotion()
+    val drift = if (reduce) null else androidx.compose.animation.core.rememberInfiniteTransition(label = "topo")
+        .animateFloat(0f, (2 * Math.PI).toFloat(), androidx.compose.animation.core.infiniteRepeatable(tween(40_000, easing = androidx.compose.animation.core.LinearEasing)), label = "drift")
+    return this.drawWithCache {
+    val margin = 24.dp.toPx()
     val cell = 14.dp.toPx()
     val scale = 0.0028f / density
-    val cols = (size.width / cell).toInt() + 2
-    val rows = (size.height / cell).toInt() + 2
+    val cols = ((size.width + margin * 2) / cell).toInt() + 2
+    val rows = ((size.height * reach + margin * 2) / cell).toInt() + 2
     val g = Array(rows + 1) { r -> FloatArray(cols + 1) { c -> topoField(c * cell * scale, r * cell * scale, seed) } }
     val path = androidx.compose.ui.graphics.Path()
     var t = 0.22f
@@ -401,7 +413,20 @@ fun Modifier.topoBackground(color: Color, seed: Int = 7): Modifier = this.drawWi
         t += 0.034f
     }
     val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.9.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
-    onDrawBehind { drawPath(path, color, style = stroke) }
+    val fadeBrush = androidx.compose.ui.graphics.Brush.verticalGradient(
+        0f to color, 0.55f to color.copy(alpha = color.alpha * 0.6f), 1f to Color.Transparent,
+        startY = 0f, endY = size.height * reach,
+    )
+    val amp = 10.dp.toPx()
+    onDrawBehind {
+        val a = drift?.value ?: 0f
+        clipRect(bottom = size.height * reach) {
+            translate(-margin + kotlin.math.sin(a) * amp, -margin + kotlin.math.cos(a) * amp * 0.6f) {
+                drawPath(path, fadeBrush, style = stroke)
+            }
+        }
+    }
+    }
 }
 
 /**
@@ -1002,7 +1027,6 @@ private class BelowAnchorPosition(private val gapPx: Int) : androidx.compose.ui.
 @Composable
 fun GlassDropdownMenu(expanded: Boolean, onDismissRequest: () -> Unit, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     if (!expanded) return
-    // HQ's theme (LocalTh) in place of Woozy Fit's HqTheme; everything else in this file matches Fit's copy exactly.
     val c = LocalTh.current
     val style = remember(c) { glassStyle(c.dark, c.fg, c.muted) }
     val reduce = rememberReduceMotion()

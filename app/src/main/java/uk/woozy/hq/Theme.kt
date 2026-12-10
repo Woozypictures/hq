@@ -1,5 +1,14 @@
 package uk.woozy.hq
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.offset
+import kotlinx.coroutines.launch
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -296,9 +305,9 @@ internal fun Modifier.scrollAway(depth: Float = 0.08f): Modifier {
             if (v > 0f) {
                 val sc = 1f - depth * v
                 scaleX = sc; scaleY = sc
-                translationY = v * size.height * 0.25f
-                alpha = 1f - ((v - 0.2f) / 0.75f).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
-                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.35f)
+                // Shrinks towards its top edge and fades as it leaves, without moving down into the card below.
+                alpha = 1f - (v / 0.8f).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
             }
         }
 }
@@ -314,10 +323,78 @@ internal fun TabTopBar(title: String, scroll: androidx.compose.foundation.Scroll
         enter = androidx.compose.animation.slideInVertically(androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 500f)) { -it / 2 } + androidx.compose.animation.fadeIn(),
         exit = androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(160)) { -it / 2 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)),
     ) {
+        // Solid page colour behind the clock and title so nothing scrolls through it, then a short soft fade.
+        androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth()) {
+            androidx.compose.foundation.layout.Box(
+                Modifier.fillMaxWidth().background(th.bg).statusBarsPadding().padding(top = 6.dp, bottom = 10.dp),
+                contentAlignment = androidx.compose.ui.Alignment.Center,
+            ) { T(title, 16.sp, th.fg, weight = FontWeight.SemiBold, maxLines = 1) }
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(20.dp).background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(th.bg, th.bg.copy(alpha = 0f)))))
+        }
+    }
+}
+
+
+/**
+ * Woozy Fit's DragSegments: a row of segments with one thumb, worked like the nav pill. Tap a segment, or hold the
+ * thumb and slide it; it follows the finger, ticks as it crosses each segment and springs into place on release.
+ */
+@Composable
+internal fun DragSegments(
+    count: Int,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    track: Color,
+    thumb: Color,
+    modifier: Modifier = Modifier,
+    label: @Composable (index: Int, on: Boolean) -> Unit,
+) {
+    val view = androidx.compose.ui.platform.LocalView.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val pos = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(selected.toFloat()) }
+    var dragging by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val curSelected by androidx.compose.runtime.rememberUpdatedState(selected)
+    val curOnSelect by androidx.compose.runtime.rememberUpdatedState(onSelect)
+    val spec = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.8f, stiffness = 520f)
+    androidx.compose.runtime.LaunchedEffect(selected) { if (!dragging) pos.animateTo(selected.toFloat(), spec) }
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(50)).background(track).padding(4.dp),
+    ) {
+        val seg = maxWidth / count
+        val segPx = with(androidx.compose.ui.platform.LocalDensity.current) { seg.toPx() }
+        val shown = kotlin.math.round(pos.value).toInt().coerceIn(0, count - 1)
         androidx.compose.foundation.layout.Box(
-            Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(th.bg, th.bg, th.bg.copy(alpha = 0f))))
-                .statusBarsPadding().padding(top = 6.dp, bottom = 16.dp),
-            contentAlignment = androidx.compose.ui.Alignment.Center,
-        ) { T(title, 16.sp, th.fg, weight = FontWeight.SemiBold, maxLines = 1) }
+            Modifier.offset(x = seg * pos.value).width(seg).fillMaxHeight().clip(RoundedCornerShape(50)).background(thumb),
+        )
+        androidx.compose.foundation.layout.Row(
+            Modifier.fillMaxSize().pointerInput(count, segPx) {
+                var last = -1
+                androidx.compose.foundation.gestures.detectHorizontalDragGestures(
+                    onDragStart = { dragging = true; last = kotlin.math.round(pos.value).toInt() },
+                    onDragEnd = {
+                        val to = kotlin.math.round(pos.value).toInt().coerceIn(0, count - 1)
+                        dragging = false
+                        scope.launch { pos.animateTo(to.toFloat(), spec) }
+                        if (to != curSelected) curOnSelect(to)
+                    },
+                    onDragCancel = { dragging = false; scope.launch { pos.animateTo(curSelected.toFloat(), spec) } },
+                ) { change, dx ->
+                    change.consume()
+                    val next = (pos.value + dx / segPx).coerceIn(0f, (count - 1).toFloat())
+                    scope.launch { pos.snapTo(next) }
+                    val idx = kotlin.math.round(next).toInt()
+                    if (idx != last) { last = idx; crispTick(view) }
+                }
+            },
+        ) {
+            for (i in 0 until count) {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(50))
+                        .tickable(role = androidx.compose.ui.semantics.Role.RadioButton) { if (i != selected) onSelect(i) }
+                        .semantics { this.selected = i == selected },
+                    contentAlignment = androidx.compose.ui.Alignment.Center,
+                ) { label(i, i == shown) }
+            }
+        }
     }
 }
