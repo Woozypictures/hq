@@ -68,7 +68,10 @@ class RearrangeTest {
                 rule.waitForIdle()
                 println("REARRANGE tab=$tab")
                 if (tab == "Home") println("REARRANGE tree\n" + rule.onRoot().printToString(maxDepth = 6).take(6000))
-                rule.onRoot().performTouchInput { longClick(Offset(centerX, height * 0.4f)) }
+                // Hold the finger down long enough for the card's long-press timeout (it runs on the main looper).
+                rule.onRoot().performTouchInput { down(Offset(centerX, height * 0.4f)) }
+                repeat(10) { rule.mainClock.advanceTimeBy(100); org.robolectric.shadows.ShadowLooper.idleMainLooper(100, java.util.concurrent.TimeUnit.MILLISECONDS) }
+                rule.onRoot().performTouchInput { up() }
                 rule.mainClock.advanceTimeBy(600)
                 rule.waitForIdle()
                 drag(600f)
