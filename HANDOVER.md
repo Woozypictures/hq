@@ -382,3 +382,11 @@ Not checked: anything on a real phone or tablet.
 - Predictive back: manifest flag on; Settings shrinks and slides a touch with the swipe (PredictiveBackHandler), and settles back if you let go early.
 - Desktop: clicking the tab you are on scrolls to the top (smooth unless reduced motion); outlined icons for tabs not picked. Republished.
 - Checked: CI green, diff read. Not checked on a device.
+
+## 10 Dec 2026 (night): moving a card crashed HQ
+- Cause: dropping a card ran its spring back (GridDrag.settle, Compose animate) in lifecycleScope, which has no frame clock, so it threw IllegalStateException ("A MonotonicFrameClock is not available") on every drop. Now launched on AndroidUiDispatcher.Main.
+- Also fixed while there: the drag handler read the tab's cards from its first frame (now rememberUpdatedState); grid keys are tab:card, since Home and Health both have "tasks"; index guards before a swap; Settings' Home cards list is keyed per card, so a drag in it no longer stops after the first swap.
+- New: TalkBack actions on every card: Rearrange cards, then Move up and Move down.
+- New regression test app/src/test/.../RearrangeTest.kt (Robolectric, Compose UI test, phone and tablet sizes): opens HQ, starts rearranging on every tab, drags handles down, up and across, and uses the TalkBack moves. CI now runs :app:testDebugUnitTest before the release build. It reproduced the crash before the fix and passes after.
+- ci/repro.sh and the repro workflow (emulator) were tried first; the emulator went offline on start, so the Robolectric test is the one to rely on.
+- Checked: CI green with both tests passing. Not checked on a device.
