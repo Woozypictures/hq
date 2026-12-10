@@ -1,5 +1,6 @@
 package uk.woozy.hq
 
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.fillMaxSize
@@ -369,7 +370,7 @@ internal fun DragSegments(
         androidx.compose.foundation.layout.Row(
             Modifier.fillMaxSize().pointerInput(count, segPx) {
                 var last = -1
-                androidx.compose.foundation.gestures.detectHorizontalDragGestures(
+                detectHorizontalDragGestures(
                     onDragStart = { dragging = true; last = kotlin.math.round(pos.value).toInt() },
                     onDragEnd = {
                         val to = kotlin.math.round(pos.value).toInt().coerceIn(0, count - 1)
