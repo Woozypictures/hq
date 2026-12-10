@@ -9,6 +9,7 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.printToString
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.testing.WorkManagerTestInitHelper
@@ -61,6 +62,7 @@ class RearrangeTest {
                 rule.mainClock.advanceTimeBy(600)
                 rule.waitForIdle()
                 println("REARRANGE tab=$tab")
+                if (tab == "Home") println("REARRANGE tree\n" + rule.onRoot().printToString(maxDepth = 6).take(6000))
                 rule.onRoot().performTouchInput { longClick(Offset(centerX, height * 0.4f)) }
                 rule.mainClock.advanceTimeBy(600)
                 rule.waitForIdle()
