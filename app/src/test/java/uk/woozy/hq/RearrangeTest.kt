@@ -38,6 +38,7 @@ class RearrangeTest {
 
     private fun drag(dy: Float, dx: Float = 0f) {
         val handles = rule.onAllNodes(hasContentDescription("Drag to move")).fetchSemanticsNodes()
+        println("REARRANGE handles=${handles.size} drag dy=$dy dx=$dx")
         if (handles.isEmpty()) return
         rule.onAllNodes(hasContentDescription("Drag to move"))[0].performTouchInput {
             down(center)
@@ -59,6 +60,7 @@ class RearrangeTest {
                 }
                 rule.mainClock.advanceTimeBy(600)
                 rule.waitForIdle()
+                println("REARRANGE tab=$tab")
                 rule.onRoot().performTouchInput { longClick(Offset(centerX, height * 0.4f)) }
                 rule.mainClock.advanceTimeBy(600)
                 rule.waitForIdle()
