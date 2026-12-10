@@ -49,10 +49,10 @@ class RearrangeTest {
     }
 
     private fun drag(dy: Float, dx: Float = 0f) {
-        val handles = rule.onAllNodes(hasContentDescription("Drag to move")).fetchSemanticsNodes()
+        val handles = rule.onAllNodes(hasContentDescription("Drag to move"), useUnmergedTree = true).fetchSemanticsNodes()
         println("REARRANGE handles=${handles.size} drag dy=$dy dx=$dx")
         if (handles.isEmpty()) return
-        rule.onAllNodes(hasContentDescription("Drag to move"))[0].performTouchInput {
+        rule.onAllNodes(hasContentDescription("Drag to move"), useUnmergedTree = true)[0].performTouchInput {
             down(center)
             repeat(12) { moveBy(Offset(dx / 12f, dy / 12f)); advanceEventTime(16) }
             up()
@@ -79,7 +79,7 @@ class RearrangeTest {
                 println("REARRANGE tab=$tab")
                 if (tab == "Home") println("REARRANGE tree\n" + rule.onRoot().printToString(maxDepth = 6).take(6000))
                 // Start rearranging through the card's own action (what a long press does).
-                val cards = rule.onAllNodes(hasCustomAction("Rearrange cards"))
+                val cards = rule.onAllNodes(hasCustomAction("Rearrange cards"), useUnmergedTree = true)
                 println("REARRANGE cards=${cards.fetchSemanticsNodes().size}")
                 if (cards.fetchSemanticsNodes().isNotEmpty()) cards[0].performCustomAction("Rearrange cards")
                 rule.mainClock.advanceTimeBy(600)
@@ -89,9 +89,9 @@ class RearrangeTest {
                 drag(900f, 300f)
                 drag(-1200f)
                 // And the TalkBack moves.
-                rule.onAllNodes(hasCustomAction("Move down")).fetchSemanticsNodes().takeIf { it.isNotEmpty() }?.let {
-                    rule.onAllNodes(hasCustomAction("Move down"))[0].performCustomAction("Move down")
-                    rule.onAllNodes(hasCustomAction("Move up"))[0].performCustomAction("Move up")
+                rule.onAllNodes(hasCustomAction("Move down"), useUnmergedTree = true).fetchSemanticsNodes().takeIf { it.isNotEmpty() }?.let {
+                    rule.onAllNodes(hasCustomAction("Move down"), useUnmergedTree = true)[0].performCustomAction("Move down")
+                    rule.onAllNodes(hasCustomAction("Move up"), useUnmergedTree = true)[0].performCustomAction("Move up")
                     rule.waitForIdle()
                 }
                 rule.onAllNodes(hasText("Done")).fetchSemanticsNodes().firstOrNull()?.let { rule.onAllNodes(hasText("Done"))[0].performClick() }
