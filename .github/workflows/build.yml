@@ -27,7 +27,7 @@ jobs:
           set -o pipefail
           export VERSION_CODE=${{ github.run_number }}
           export VERSION_NAME=0.${{ github.run_number }}
-          gradle :app:assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
+          gradle :app:testDebugUnitTest :app:assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
       - name: Release
         if: success() && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
