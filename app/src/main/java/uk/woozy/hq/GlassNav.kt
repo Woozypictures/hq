@@ -383,51 +383,61 @@ private fun topoField(x: Float, y: Float, s: Int) =
  */
 @Composable
 fun Modifier.topoBackground(color: Color, alpha: () -> Float = { 1f }, seed: Int = 7, reach: Float = 1f): Modifier {
+    // Two landscapes: one drifts one way, the second drifts the other way and slowly fades in and out, so the lines
+    // visibly move and reshape (30 s each way, as on the desktop). Reduce Motion keeps the first one still.
     val reduce = rememberReduceMotion()
     val drift = if (reduce) null else androidx.compose.animation.core.rememberInfiniteTransition(label = "topo")
-        .animateFloat(0f, (2 * Math.PI).toFloat(), androidx.compose.animation.core.infiniteRepeatable(tween(40_000, easing = androidx.compose.animation.core.LinearEasing)), label = "drift")
+        .animateFloat(-1f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(30_000, easing = androidx.compose.animation.core.FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse), label = "drift")
     return this.drawWithCache {
-    val margin = 24.dp.toPx()
+    val margin = 40.dp.toPx()
     val cell = 14.dp.toPx()
     val scale = 0.0028f / density
     val cols = ((size.width + margin * 2) / cell).toInt() + 2
     val rows = ((size.height * reach + margin * 2) / cell).toInt() + 2
-    val g = Array(rows + 1) { r -> FloatArray(cols + 1) { c -> topoField(c * cell * scale, r * cell * scale, seed) } }
-    val path = androidx.compose.ui.graphics.Path()
-    var t = 0.22f
-    while (t < 0.8f) {
-        for (r in 0 until rows) for (c in 0 until cols) {
-            val tl = g[r][c]; val tr = g[r][c + 1]; val br = g[r + 1][c + 1]; val bl = g[r + 1][c]
-            val idx = (if (tl > t) 8 else 0) or (if (tr > t) 4 else 0) or (if (br > t) 2 else 0) or (if (bl > t) 1 else 0)
-            if (idx == 0 || idx == 15) continue
-            val x0 = c * cell; val y0 = r * cell
-            fun f(p: Float, q: Float) = if (q == p) 0.5f else ((t - p) / (q - p)).coerceIn(0f, 1f)
-            val top = Offset(x0 + cell * f(tl, tr), y0)
-            val right = Offset(x0 + cell, y0 + cell * f(tr, br))
-            val bottom = Offset(x0 + cell * f(bl, br), y0 + cell)
-            val left = Offset(x0, y0 + cell * f(tl, bl))
-            fun seg(p: Offset, q: Offset) { path.moveTo(p.x, p.y); path.lineTo(q.x, q.y) }
-            when (idx) {
-                1, 14 -> seg(left, bottom); 2, 13 -> seg(bottom, right); 3, 12 -> seg(left, right)
-                4, 11 -> seg(top, right); 6, 9 -> seg(top, bottom); 7, 8 -> seg(left, top)
-                5 -> { seg(left, top); seg(bottom, right) }; 10 -> { seg(top, right); seg(left, bottom) }
+    fun contours(off: Float): androidx.compose.ui.graphics.Path {
+        val g = Array(rows + 1) { r -> FloatArray(cols + 1) { c -> topoField(c * cell * scale + off, r * cell * scale + off * 0.7f, seed) } }
+        val path = androidx.compose.ui.graphics.Path()
+        var t = 0.22f
+        while (t < 0.8f) {
+            for (r in 0 until rows) for (c in 0 until cols) {
+                val tl = g[r][c]; val tr = g[r][c + 1]; val br = g[r + 1][c + 1]; val bl = g[r + 1][c]
+                val idx = (if (tl > t) 8 else 0) or (if (tr > t) 4 else 0) or (if (br > t) 2 else 0) or (if (bl > t) 1 else 0)
+                if (idx == 0 || idx == 15) continue
+                val x0 = c * cell; val y0 = r * cell
+                fun f(p: Float, q: Float) = if (q == p) 0.5f else ((t - p) / (q - p)).coerceIn(0f, 1f)
+                val top = Offset(x0 + cell * f(tl, tr), y0)
+                val right = Offset(x0 + cell, y0 + cell * f(tr, br))
+                val bottom = Offset(x0 + cell * f(bl, br), y0 + cell)
+                val left = Offset(x0, y0 + cell * f(tl, bl))
+                fun seg(p: Offset, q: Offset) { path.moveTo(p.x, p.y); path.lineTo(q.x, q.y) }
+                when (idx) {
+                    1, 14 -> seg(left, bottom); 2, 13 -> seg(bottom, right); 3, 12 -> seg(left, right)
+                    4, 11 -> seg(top, right); 6, 9 -> seg(top, bottom); 7, 8 -> seg(left, top)
+                    5 -> { seg(left, top); seg(bottom, right) }; 10 -> { seg(top, right); seg(left, bottom) }
+                }
             }
+            t += 0.034f
         }
-        t += 0.034f
+        return path
     }
+    val pathA = contours(0f)
+    val pathB = if (drift != null) contours(3.7f) else null
     val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.9.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
     val fadeBrush = androidx.compose.ui.graphics.Brush.verticalGradient(
         0f to color, 0.45f to color.copy(alpha = color.alpha * 0.45f), 1f to color.copy(alpha = color.alpha * 0.12f),
         startY = 0f, endY = size.height * reach,
     )
-    val amp = 10.dp.toPx()
+    val ampX = 28.dp.toPx(); val ampY = 16.dp.toPx()
     onDrawBehind {
         val shown = alpha()
         if (shown <= 0.001f) return@onDrawBehind
-        val a = drift?.value ?: 0f
+        val k = drift?.value ?: 0f
         clipRect(bottom = size.height * reach) {
-            translate(-margin + kotlin.math.sin(a) * amp, -margin + kotlin.math.cos(a) * amp * 0.6f) {
-                drawPath(path, fadeBrush, alpha = shown, style = stroke)
+            translate(-margin + k * ampX, -margin + k * ampY) { drawPath(pathA, fadeBrush, alpha = shown, style = stroke) }
+            if (pathB != null) {
+                // Fades in towards the middle of each pass and out at the ends.
+                val b = (1f - k * k) * 0.8f
+                if (b > 0.01f) translate(-margin - k * ampX, -margin - k * ampY * 0.75f) { drawPath(pathB, fadeBrush, alpha = shown * b, style = stroke) }
             }
         }
     }
@@ -509,23 +519,22 @@ fun GlassToast(
         enter = androidx.compose.animation.fadeIn(tween(180)) + androidx.compose.animation.scaleIn(tween(180), initialScale = 0.92f),
         exit = androidx.compose.animation.fadeOut(tween(260)),
     ) {
-        // A solid ink toast (as Samsung's "Last synced"), so it never reads as glass stacked on the glass pill.
-        val dark = style.tint.red < 0.5f
-        Box(
-            Modifier.shadow(12.dp, RoundedCornerShape(22.dp)).clip(RoundedCornerShape(22.dp))
-                .background(if (dark) Color(0xFFF2F2F0) else Color(0xFF1C1D1F)).padding(horizontal = 20.dp, vertical = 12.dp),
-            contentAlignment = Alignment.Center,
+        // The same solid panel as the menus and sheets (page-card colour, light rim, soft shadow), so a toast reads as
+        // part of the app rather than a black system bar. One place for every toast: just above the bottom controls.
+        val shape = RoundedCornerShape(22.dp)
+        androidx.compose.foundation.layout.Row(
+            Modifier.padding(horizontal = 24.dp).solidGlass(style, shape).heightIn(min = 48.dp).padding(start = 20.dp, end = if (action == null) 20.dp else 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            val fg = if (dark) Color(0xFF1C1D1F) else Color.White
-            if (action == null) Text(text, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium, color = fg))
-            else androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium, color = fg))
-                androidx.compose.foundation.layout.Spacer(Modifier.size(14.dp))
+            Text(text, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium, color = style.ink), maxLines = 2)
+            if (action != null) {
+                androidx.compose.foundation.layout.Spacer(Modifier.size(12.dp))
+                Box(Modifier.size(width = 0.5.dp, height = 22.dp).background(style.outline))
                 Text(
-                    action, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold, color = fg),
-                    modifier = Modifier.clip(RoundedCornerShape(12.dp))
+                    action, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = style.ink),
+                    modifier = Modifier.clip(RoundedCornerShape(16.dp))
                         .then(Modifier.tickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onAction))
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
                 )
             }
         }
@@ -1081,14 +1090,16 @@ fun GlassRestPill(
 }
 
 /** Places a menu under its anchor, right edges lined up, flipping above when there is no room below. */
-private class BelowAnchorPosition(private val gapPx: Int) : androidx.compose.ui.window.PopupPositionProvider {
+private class BelowAnchorPosition(private val gapPx: Int, private val padPx: Int = 0) : androidx.compose.ui.window.PopupPositionProvider {
+    // The popup carries [padPx] of clear space round the panel so its shadow is never cut off at the popup's edge;
+    // the panel itself still lines up with the anchor.
     override fun calculatePosition(
         anchorBounds: androidx.compose.ui.unit.IntRect, windowSize: androidx.compose.ui.unit.IntSize,
         layoutDirection: androidx.compose.ui.unit.LayoutDirection, popupContentSize: androidx.compose.ui.unit.IntSize,
     ): androidx.compose.ui.unit.IntOffset {
-        val x = (anchorBounds.right - popupContentSize.width).coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0))
-        var y = anchorBounds.bottom + gapPx
-        if (y + popupContentSize.height > windowSize.height) y = (anchorBounds.top - gapPx - popupContentSize.height).coerceAtLeast(0)
+        val x = (anchorBounds.right - popupContentSize.width + padPx).coerceIn(-padPx, (windowSize.width - popupContentSize.width + padPx).coerceAtLeast(-padPx))
+        var y = anchorBounds.bottom + gapPx - padPx
+        if (y + popupContentSize.height - padPx > windowSize.height) y = (anchorBounds.top - gapPx - popupContentSize.height + padPx).coerceAtLeast(-padPx)
         return androidx.compose.ui.unit.IntOffset(x, y)
     }
 }
@@ -1105,9 +1116,10 @@ fun GlassDropdownMenu(expanded: Boolean, onDismissRequest: () -> Unit, content: 
     val style = remember(c) { glassStyle(c.dark, c.fg, c.muted) }
     val reduce = rememberReduceMotion()
     val gap = with(androidx.compose.ui.platform.LocalDensity.current) { 6.dp.roundToPx() }
+    val pad = with(androidx.compose.ui.platform.LocalDensity.current) { 24.dp.roundToPx() }
     val shown = remember { androidx.compose.animation.core.MutableTransitionState(false) }.apply { targetState = true }
     androidx.compose.ui.window.Popup(
-        popupPositionProvider = remember(gap) { BelowAnchorPosition(gap) },
+        popupPositionProvider = remember(gap, pad) { BelowAnchorPosition(gap, pad) },
         onDismissRequest = onDismissRequest,
         properties = androidx.compose.ui.window.PopupProperties(focusable = true),
     ) {
@@ -1119,8 +1131,7 @@ fun GlassDropdownMenu(expanded: Boolean, onDismissRequest: () -> Unit, content: 
             ),
         ) {
             Column(
-                Modifier.padding(horizontal = 8.dp).widthIn(min = 220.dp, max = 300.dp)
-                    .shadow(18.dp, RoundedCornerShape(24.dp))
+                Modifier.padding(24.dp).padding(horizontal = 8.dp).widthIn(min = 220.dp, max = 300.dp)
                     .solidGlass(style, RoundedCornerShape(24.dp))
                     .padding(vertical = 6.dp),
             ) {

@@ -245,12 +245,8 @@ class MainActivity : ComponentActivity() {
                     // drops back on the way out.
                     androidx.compose.animation.AnimatedContent(
                         targetState = settingsOpen,
-                        transitionSpec = {
-                            val sp = androidx.compose.animation.core.spring<androidx.compose.ui.unit.IntOffset>(dampingRatio = 0.86f, stiffness = 420f)
-                            val dir = if (targetState) 1 else -1
-                            (androidx.compose.animation.slideInHorizontally(sp) { w -> dir * w / 6 } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, delayMillis = 40)))
-                                .togetherWith(androidx.compose.animation.slideOutHorizontally(sp) { w -> -dir * w / 8 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160)))
-                        },
+                        // Fit opens and closes a page with GymMane's rise and drop; Settings does the same here.
+                        transitionSpec = { val dir = if (targetState) 1 else -1; pageEnter(dir, side = false).togetherWith(pageExit(dir, side = false)) },
                         label = "settings",
                     ) { open ->
                         if (open) Box(Modifier.graphicsLayer {
@@ -538,8 +534,13 @@ class MainActivity : ComponentActivity() {
         val th = LocalTh.current
         var tab by rememberSaveable { mutableIntStateOf(0) }
         var sub by rememberSaveable { mutableStateOf("") }
-        val scroll = rememberScrollState()
-        LaunchedEffect(tab, sub) { scroll.scrollTo(0) }
+        // Same as Woozy Fit: each tab keeps its own place, so coming back to a tab lands where you left it.
+        val scrolls = remember { HashMap<Int, androidx.compose.foundation.ScrollState>() }
+        val scrollOf: (Int) -> androidx.compose.foundation.ScrollState = { t -> scrolls.getOrPut(t) { androidx.compose.foundation.ScrollState(0) } }
+        val scroll = scrollOf(tab)
+        // A section opens at its top, as a new page does in Fit.
+        var lastSub by remember { mutableStateOf(sub) }
+        LaunchedEffect(sub) { if (sub != lastSub) { lastSub = sub; scroll.scrollTo(0) } }
         val s = snap
         val backdrop = rememberGlassBackdrop()
         val isWide = wide()
@@ -552,36 +553,42 @@ class MainActivity : ComponentActivity() {
             val pages = when (tab) { 1 -> Links.LIFE_PAGES; 2 -> Links.HEALTH_PAGES; 3 -> Links.CAREER_PAGES; 4 -> Links.CREATE_PAGES; else -> emptyList() }
             @OptIn(ExperimentalMaterial3Api::class)
             SmoothRefreshBox(isRefreshing = loading, onRefresh = { refresh(true) }, container = th.panel, accent = th.tab[0], modifier = Modifier.weight(1f).fillMaxWidth().topEdgeFade()) {
-            Column(
-                Modifier.fillMaxSize().verticalScroll(scroll)
-                    // Use the whole width beside the sidebar, up to 1600 dp, then centred (same as the desktop).
-                    .wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 1600.dp)
-                    .statusBarsPadding()
-                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp + navInset),
-            ) {
-                // Quick but not abrupt: a short crossfade between tabs.
-                // Same as Woozy Fit: the page slides towards the side you moved to, on a spring, with a fade.
-                androidx.compose.animation.AnimatedContent(
-                    targetState = tab,
-                    transitionSpec = {
-                        val dir = if (targetState > initialState) 1 else -1
-                        val sp = androidx.compose.animation.core.spring<androidx.compose.ui.unit.IntOffset>(dampingRatio = 0.86f, stiffness = 420f)
-                        (androidx.compose.animation.slideInHorizontally(sp) { w -> dir * w / 6 } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, delayMillis = 40)))
-                            .togetherWith(androidx.compose.animation.slideOutHorizontally(sp) { w -> -dir * w / 8 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160)))
-                    },
-                    label = "tab",
-                ) { t ->
-                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                        Header(s, t, if (isWide && sideOpen) sub.ifEmpty { "Overview" } else null)
-                        val pg = when (t) { 1 -> Links.LIFE_PAGES; 2 -> Links.HEALTH_PAGES; 3 -> Links.CAREER_PAGES; 4 -> Links.CREATE_PAGES; else -> emptyList() }
-                        // With the tablet menu open the sub-pages live in it, so the chips step aside.
-                        if (pg.isNotEmpty() && !(isWide && sideOpen)) SubNav(th.tab[t], pg, sub) { sub = it }
-                        when (t) {
-                            0 -> HomeTab(s) { tab = it }
-                            1 -> LifeTab(s, sub)
-                            2 -> HealthTab(s, sub)
-                            3 -> CareerTab(s, sub)
-                            else -> CreateTab(s, sub, isWide) { sub = it }
+            // Same as Woozy Fit (GymMane's page change): the old tab fades out first, shrinking a touch, then the new
+            // one fades in from a small sideways shift and a 3% zoom.
+            androidx.compose.animation.AnimatedContent(
+                targetState = tab,
+                transitionSpec = { pageEnter(if (targetState > initialState) 1 else -1).togetherWith(pageExit(if (targetState > initialState) 1 else -1)) },
+                label = "tab",
+            ) { t ->
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(scrollOf(t))
+                        // Use the whole width beside the sidebar, up to 1600 dp, then centred (same as the desktop).
+                        .wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 1600.dp)
+                        .statusBarsPadding()
+                        .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp + navInset),
+                    verticalArrangement = Arrangement.spacedBy(20.dp),
+                ) {
+                    Header(s, t, if (isWide && sideOpen) sub.ifEmpty { "Overview" } else null)
+                    val pg = when (t) { 1 -> Links.LIFE_PAGES; 2 -> Links.HEALTH_PAGES; 3 -> Links.CAREER_PAGES; 4 -> Links.CREATE_PAGES; else -> emptyList() }
+                    // With the tablet menu open the sub-pages live in it, so the chips step aside.
+                    if (pg.isNotEmpty() && !(isWide && sideOpen)) SubNav(th.tab[t], pg, sub) { sub = it }
+                    // A section change is a page change in Fit, so it rises in the same way (no sideways shift).
+                    // The page on its way out keeps the section it had, so only the new page changes.
+                    val shownSub = remember { mutableStateOf(sub) }
+                    if (t == tab && shownSub.value != sub) shownSub.value = sub
+                    androidx.compose.animation.AnimatedContent(
+                        targetState = shownSub.value,
+                        transitionSpec = { pageEnter(1, side = false).togetherWith(pageExit(1, side = false)) },
+                        label = "sub",
+                    ) { sb ->
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                            when (t) {
+                                0 -> HomeTab(s) { tab = it }
+                                1 -> LifeTab(s, sb)
+                                2 -> HealthTab(s, sb)
+                                3 -> CareerTab(s, sb)
+                                else -> CreateTab(s, sb, isWide) { sub = it }
+                            }
                         }
                     }
                 }
