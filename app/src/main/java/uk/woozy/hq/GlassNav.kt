@@ -378,33 +378,47 @@ private fun topoField(x: Float, y: Float, s: Int) =
 
 /**
  * [reach] is how far down the screen the lines go (0 to 1); they cover the whole background by default and grow
- * fainter towards the bottom. The lines drift very slowly (a 40 second loop, a few dp), drawn from the cached
- * path with a shift only, so it costs one cheap redraw per frame and stops when reduce motion is on.
+ * fainter towards the bottom. One set of lines that slowly reshapes: the landscape under them is gently warped over
+ * time and the contour heights creep upwards, so lines bend, swell, part and join instead of sliding as a picture.
+ * Redrawn about 20 times a second (the maths is a few thousand cells); still when reduce motion is on.
  */
 @Composable
 fun Modifier.topoBackground(color: Color, alpha: () -> Float = { 1f }, seed: Int = 7, reach: Float = 1f): Modifier {
-    // Two landscapes: one drifts one way, the second drifts the other way and slowly fades in and out, so the lines
-    // visibly move and reshape (30 s each way, as on the desktop). Reduce Motion keeps the first one still.
     val reduce = rememberReduceMotion()
-    val drift = if (reduce) null else androidx.compose.animation.core.rememberInfiniteTransition(label = "topo")
-        .animateFloat(-1f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(30_000, easing = androidx.compose.animation.core.FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse), label = "drift")
+    val clock = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    if (!reduce) androidx.compose.runtime.LaunchedEffect(Unit) {
+        val t0 = System.nanoTime() - (clock.floatValue * 1e9f).toLong()
+        while (true) { kotlinx.coroutines.delay(50); clock.floatValue = (System.nanoTime() - t0) / 1e9f }
+    }
     return this.drawWithCache {
-    val margin = 40.dp.toPx()
+    val margin = 24.dp.toPx()
     val cell = 14.dp.toPx()
     val scale = 0.0028f / density
     val cols = ((size.width + margin * 2) / cell).toInt() + 2
     val rows = ((size.height * reach + margin * 2) / cell).toInt() + 2
-    fun contours(off: Float): androidx.compose.ui.graphics.Path {
-        val g = Array(rows + 1) { r -> FloatArray(cols + 1) { c -> topoField(c * cell * scale + off, r * cell * scale + off * 0.7f, seed) } }
-        val path = androidx.compose.ui.graphics.Path()
-        var t = 0.22f
-        while (t < 0.8f) {
+    val g = Array(rows + 1) { FloatArray(cols + 1) }
+    val path = androidx.compose.ui.graphics.Path()
+    var builtAt = Float.NaN
+    fun build(t: Float) {
+        // Domain warp: each point samples the landscape a little to the side, by an amount that itself changes over
+        // the screen and over time, so the shapes deform rather than move as one.
+        for (r in 0..rows) for (c in 0..cols) {
+            val x = c * cell * scale; val y = r * cell * scale
+            val wx = 0.13f * kotlin.math.sin(1.9f * y + 0.23f * t) + 0.07f * kotlin.math.sin(3.1f * x - 0.17f * t)
+            val wy = 0.13f * kotlin.math.cos(1.7f * x - 0.19f * t) + 0.07f * kotlin.math.cos(2.7f * y + 0.29f * t)
+            g[r][c] = topoField(x + wx + 0.004f * t, y + wy, seed)
+        }
+        path.reset()
+        // The heights the lines are drawn at rise slowly, one gap every 16 s, so every line creeps across the slope.
+        var lv = 0.22f + (t / 16f * 0.034f) % 0.034f
+        while (lv < 0.8f) {
+            val l = lv
             for (r in 0 until rows) for (c in 0 until cols) {
                 val tl = g[r][c]; val tr = g[r][c + 1]; val br = g[r + 1][c + 1]; val bl = g[r + 1][c]
-                val idx = (if (tl > t) 8 else 0) or (if (tr > t) 4 else 0) or (if (br > t) 2 else 0) or (if (bl > t) 1 else 0)
+                val idx = (if (tl > l) 8 else 0) or (if (tr > l) 4 else 0) or (if (br > l) 2 else 0) or (if (bl > l) 1 else 0)
                 if (idx == 0 || idx == 15) continue
                 val x0 = c * cell; val y0 = r * cell
-                fun f(p: Float, q: Float) = if (q == p) 0.5f else ((t - p) / (q - p)).coerceIn(0f, 1f)
+                fun f(p: Float, q: Float) = if (q == p) 0.5f else ((l - p) / (q - p)).coerceIn(0f, 1f)
                 val top = Offset(x0 + cell * f(tl, tr), y0)
                 val right = Offset(x0 + cell, y0 + cell * f(tr, br))
                 val bottom = Offset(x0 + cell * f(bl, br), y0 + cell)
@@ -416,29 +430,22 @@ fun Modifier.topoBackground(color: Color, alpha: () -> Float = { 1f }, seed: Int
                     5 -> { seg(left, top); seg(bottom, right) }; 10 -> { seg(top, right); seg(left, bottom) }
                 }
             }
-            t += 0.034f
+            lv += 0.034f
         }
-        return path
+        builtAt = t
     }
-    val pathA = contours(0f)
-    val pathB = if (drift != null) contours(3.7f) else null
     val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.9.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
     val fadeBrush = androidx.compose.ui.graphics.Brush.verticalGradient(
         0f to color, 0.45f to color.copy(alpha = color.alpha * 0.45f), 1f to color.copy(alpha = color.alpha * 0.12f),
         startY = 0f, endY = size.height * reach,
     )
-    val ampX = 28.dp.toPx(); val ampY = 16.dp.toPx()
     onDrawBehind {
         val shown = alpha()
         if (shown <= 0.001f) return@onDrawBehind
-        val k = drift?.value ?: 0f
+        val t = clock.floatValue
+        if (t != builtAt) build(t)
         clipRect(bottom = size.height * reach) {
-            translate(-margin + k * ampX, -margin + k * ampY) { drawPath(pathA, fadeBrush, alpha = shown, style = stroke) }
-            if (pathB != null) {
-                // Fades in towards the middle of each pass and out at the ends.
-                val b = (1f - k * k) * 0.8f
-                if (b > 0.01f) translate(-margin - k * ampX, -margin - k * ampY * 0.75f) { drawPath(pathB, fadeBrush, alpha = shown * b, style = stroke) }
-            }
+            translate(-margin, -margin) { drawPath(path, fadeBrush, alpha = shown, style = stroke) }
         }
     }
     }
