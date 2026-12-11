@@ -1,0 +1,675 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:checkDebugAarMetadata
+> Task :app:generateDebugResValues
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:mergeDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:parseDebugLocalResources
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
+> Task :app:javaPreCompileDebug
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest
+> Task :app:mergeDebugShaders
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:mergeReleaseJniLibFolders
+> Task :app:mergeReleaseNativeLibs
+> Task :app:checkReleaseDuplicateClasses
+> Task :app:processDebugResources
+
+> Task :app:stripReleaseDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so.
+
+> Task :app:buildKotlinToolingMetadata
+> Task :app:packageDebugUnitTestForUnitTest
+> Task :app:generateDebugUnitTestConfig
+> Task :app:extractReleaseNativeSymbolTables
+> Task :app:generateReleaseResValues
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:checkReleaseAarMetadata
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:generateReleaseResources
+> Task :app:packageReleaseResources
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease
+> Task :app:parseReleaseLocalResources
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
+> Task :app:javaPreCompileRelease
+> Task :app:processReleaseManifestForPackage
+> Task :app:desugarReleaseFileDependencies
+> Task :app:mergeReleaseResources
+> Task :app:mergeReleaseStartupProfile
+> Task :app:processReleaseResources
+> Task :app:mergeReleaseArtProfile
+> Task :app:mergeReleaseShaders
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseAssets
+> Task :app:compressReleaseAssets
+> Task :app:mergeExtDexRelease
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:collectReleaseDependencies
+> Task :app:optimizeReleaseResources
+> Task :app:sdkReleaseDependencyData
+> Task :app:validateSigningRelease
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :app:compileDebugKotlin
+> Task :app:compileReleaseKotlin
+w: file:///home/runner/work/hq/hq/app/src/main/java/uk/woozy/hq/HqSidebar.kt:143:56 'val Icons.Rounded.MenuOpen: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.MenuOpen.
+
+> Task :app:compileDebugKotlin
+w: file:///home/runner/work/hq/hq/app/src/main/java/uk/woozy/hq/HqSidebar.kt:143:56 'val Icons.Rounded.MenuOpen: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.MenuOpen.
+
+> Task :app:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes
+> Task :app:compileReleaseJavaWithJavac NO-SOURCE
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:dexBuilderRelease
+> Task :app:mergeReleaseGlobalSynthetics
+> Task :app:processReleaseJavaRes
+> Task :app:compileDebugUnitTestKotlin
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+> Task :app:mergeReleaseJavaResource
+> Task :app:mergeDexRelease
+
+> Task :app:testDebugUnitTest
+
+RearrangeTest > movingCardsOnEveryTabDoesNotCrash STANDARD_ERROR
+    android.os.ServiceManager$ServiceNotFoundException: No service published for: healthconnect
+    	at android.os.ServiceManager.getServiceOrThrow(ServiceManager.java:166)
+    	at android.app.SystemServiceRegistry$139.createService(SystemServiceRegistry.java:1872)
+    	at android.app.SystemServiceRegistry$CachedServiceFetcher.getService(SystemServiceRegistry.java:1971)
+    	at android.app.SystemServiceRegistry.getSystemService(SystemServiceRegistry.java:1645)
+    	at android.app.ContextImpl.getSystemService(ContextImpl.java:2212)
+    	at jdk.internal.reflect.GeneratedMethodAccessor10.invoke(Unknown Source)
+    	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+    	at org.robolectric.shadows.ShadowContextImpl$_ContextImpl_$$Reflector5.getSystemService(Unknown Source)
+    	at org.robolectric.shadows.ShadowContextImpl.getSystemService(ShadowContextImpl.java:84)
+    	at android.app.ContextImpl.getSystemService(ContextImpl.java)
+    	at android.view.ContextThemeWrapper.getSystemService(ContextThemeWrapper.java:188)
+    	at android.app.Activity.getSystemService(Activity.java:7365)
+    	at androidx.health.connect.client.impl.HealthConnectClientUpsideDownImpl.<init>(HealthConnectClientUpsideDownImpl.kt:86)
+    	at androidx.health.connect.client.impl.HealthConnectClientUpsideDownImpl.<init>(HealthConnectClientUpsideDownImpl.kt:77)
+    	at androidx.health.connect.client.HealthConnectClient$Companion.getOrCreate(HealthConnectClient.kt:413)
+    	at androidx.health.connect.client.HealthConnectClient$Companion.getOrCreate$default(HealthConnectClient.kt:400)
+    	at uk.woozy.hq.HealthExtraSrc.client$app_debug(HealthExtra.kt:73)
+    	at uk.woozy.hq.HealthExtraSrc.readExtra(HealthExtra.kt:82)
+    	at uk.woozy.hq.Repo$refreshLocal$2$2$extra$1.invokeSuspend(Sources.kt:535)
+    	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+    	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:108)
+    	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:115)
+    	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:103)
+    	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:584)
+    	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:793)
+    	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:697)
+    	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:684)
+    android.os.ServiceManager$ServiceNotFoundException: No service published for: healthconnect
+    	at android.os.ServiceManager.getServiceOrThrow(ServiceManager.java:166)
+    	at android.app.SystemServiceRegistry$139.createService(SystemServiceRegistry.java:1872)
+    	at android.app.SystemServiceRegistry$CachedServiceFetcher.getService(SystemServiceRegistry.java:1971)
+    	at android.app.SystemServiceRegistry.getSystemService(SystemServiceRegistry.java:1645)
+    	at android.app.ContextImpl.getSystemService(ContextImpl.java:2212)
+    	at jdk.internal.reflect.GeneratedMethodAccessor10.invoke(Unknown Source)
+    	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+    	at org.robolectric.shadows.ShadowContextImpl$_ContextImpl_$$Reflector5.getSystemService(Unknown Source)
+    	at org.robolectric.shadows.ShadowContextImpl.getSystemService(ShadowContextImpl.java:84)
+    	at android.app.ContextImpl.getSystemService(ContextImpl.java)
+    	at android.view.ContextThemeWrapper.getSystemService(ContextThemeWrapper.java:188)
+    	at android.app.Activity.getSystemService(Activity.java:7365)
+    	at androidx.health.connect.client.impl.HealthConnectClientUpsideDownImpl.<init>(HealthConnectClientUpsideDownImpl.kt:86)
+    	at androidx.health.connect.client.impl.HealthConnectClientUpsideDownImpl.<init>(HealthConnectClientUpsideDownImpl.kt:77)
+    	at androidx.health.connect.client.HealthConnectClient$Companion.getOrCreate(HealthConnectClient.kt:413)
+    	at androidx.health.connect.client.HealthConnectClient$Companion.getOrCreate$default(HealthConnectClient.kt:400)
+    	at uk.woozy.hq.HealthSrc.read(Sources.kt:384)
+    	at uk.woozy.hq.Repo$refreshLocal$2$2$health$1.invokeSuspend(Sources.kt:534)
+    	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+    	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:108)
+    	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:115)
+    	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:103)
+    	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:584)
+    	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:793)
+    	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:697)
+    	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:684)
+    android.os.ServiceManager$ServiceNotFoundException: No service published for: healthconnect
+    	at android.os.ServiceManager.getServiceOrThrow(ServiceManager.java:166)
+    	at android.app.SystemServiceRegistry$139.createService(SystemServiceRegistry.java:1872)
+    	at android.app.SystemServiceRegistry$CachedServiceFetcher.getService(SystemServiceRegistry.java:1971)
+    	at android.app.SystemServiceRegistry.getSystemService(SystemServiceRegistry.java:1645)
+    	at android.app.ContextImpl.getSystemService(ContextImpl.java:2212)
+    	at jdk.internal.reflect.GeneratedMethodAccessor10.invoke(Unknown Source)
+    	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+    	at org.robolectric.shadows.ShadowContextImpl$_ContextImpl_$$Reflector5.getSystemService(Unknown Source)
+    	at org.robolectric.shadows.ShadowContextImpl.getSystemService(ShadowContextImpl.java:84)
+    	at android.app.ContextImpl.getSystemService(ContextImpl.java)
+    	at android.view.ContextThemeWrapper.getSystemService(ContextThemeWrapper.java:188)
+    	at android.app.Activity.getSystemService(Activity.java:7365)
+    	at androidx.health.connect.client.impl.HealthConnectClientUpsideDownImpl.<init>(HealthConnectClientUpsideDownImpl.kt:86)
+    	at androidx.health.connect.client.impl.HealthConnectClientUpsideDownImpl.<init>(HealthConnectClientUpsideDownImpl.kt:77)
+    	at androidx.health.connect.client.HealthConnectClient$Companion.getOrCreate(HealthConnectClient.kt:413)
+    	at androidx.health.connect.client.HealthConnectClient$Companion.getOrCreate$default(HealthConnectClient.kt:400)
+    	at uk.woozy.hq.HealthExtraSrc.client$app_debug(HealthExtra.kt:73)
+    	at uk.woozy.hq.HealthExtraSrc.readSport(HealthExtra.kt:143)
+    	at uk.woozy.hq.Repo$refreshLocal$2$2$sport$1.invokeSuspend(Sources.kt:536)
+    	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+    	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:108)
+    	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:115)
+    	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:103)
+    	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:584)
+    	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:793)
+    	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:697)
+    	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:684)
+
+RearrangeTest > movingCardsOnEveryTabDoesNotCrash STANDARD_OUT
+    REARRANGE settings handles=0
+    REARRANGE tab=Home
+    REARRANGE tree
+     | Actions = [ScrollBy, ScrollByOffset]
+     |  | Text = '[Friday 11 December]'
+     |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  | Text = '[Good afternoon, Mahesh.]'
+     |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  | ContentDescription = '[Settings]'
+     |  | Actions = [OnClick, RequestFocus]
+     |  |    Text = '[M]'
+     |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  | ContentDescription = '[Today: 0 percent done, 0 of 7]'
+     |  |  | Text = '[0]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  | Text = '[%]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  | Text = '[Today]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  | Text = '[0 of 7 done]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  | Text = '[Food and water]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  | Text = '[0]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  | Text = '[/]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  | Text = '[2]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  | Text = '[Habits]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  | Text = '[0]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  | Text = '[/]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |    Text = '[5]'
+     |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  | Text = '[‹]'
+     |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult, OnClick, RequestFocus]
+     |  | Text = '[7 Dec - 13 Dec]'
+     |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  | Text = '[›]'
+     |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult, OnClick, RequestFocus]
+     |  | Actions = [OnClick, RequestFocus]
+     |  |  | Text = '[Mon]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |    Text = '[7]'
+     |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  | Actions = [OnClick, RequestFocus]
+     |  |  | Text = '[Tue]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |    Text = '[8]'
+     |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  | Actions = [OnClick, RequestFocus]
+     |  |  | Text = '[Wed]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |    Text = '[9]'
+     |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  | Actions = [OnClick, RequestFocus]
+     |  |  | Text = '[Thu]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |    Text = '[10]'
+     |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  | Actions = [OnClick, RequestFocus]
+     |  |  | Text = '[Fri]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |    Text = '[11]'
+     |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  | Actions = [OnClick, RequestFocus]
+     |  |  | Text = '[Sat]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |    Text = '[12]'
+     |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  | Actions = [OnClick, RequestFocus]
+     |  |  | Text = '[Sun]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |    Text = '[13]'
+     |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  | CustomActions = '[CustomAccessibilityAction(label=Rearrange cards, action=uk.woozy.hq.MainActivity$$Lambda$625/0x00006ffd40d963d0@6d3d9807)]'
+     |  |  | Actions = [OnClick, RequestFocus]
+     |  |  |    Text = '[Today's schedule]'
+     |  |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |    Text = '[Nothing on]'
+     |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  | CustomActions = '[CustomAccessibilityAction(label=Rearrange cards, action=uk.woozy.hq.MainActivity$$Lambda$625/0x00006ffd40d963d0@2909978d)]'
+     |  |  | Actions = [OnClick, RequestFocus]
+     |  |  |    Text = '[Trackers]'
+     |  |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  |  | Text = '[Water]'
+     |  |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  |    Text = '[0 of 8 glasses]'
+     |  |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  |  | Text = '[Food]'
+     |  |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  |    Text = '[- kcal]'
+     |  |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  |  | Text = '[Protein]'
+     |  |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  |    Text = '[- g]'
+     |  |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |     | Text = '[Steps]'
+     |  |     | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |       Text = '[- of 10,000]'
+     |  |       Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  | CustomActions = '[CustomAccessibilityAction(label=Rearrange cards, action=uk.woozy.hq.MainActivity$$Lambda$625/0x00006ffd40d963d0@4e51c558)]'
+     |  |  | Actions = [OnClick, RequestFocus]
+     |  |  |    Text = '[Habits]'
+     |  |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  | Actions = [OnClick, RequestFocus]
+     |  |  |  | Text = '[Wake up by 9:30]'
+     |  |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  |    ContentDescription = '[0 of the last 7 days]'
+     |  |  | Actions = [OnClick, RequestFocus]
+     |  |  |  | Text = '[Take vitamins]'
+     |  |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  |    ContentDescription = '[0 of the last 7 days]'
+     |  |  | Actions = [OnClick, RequestFocus]
+     |  |  |  | Text = '[CIMA study]'
+     |  |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  |    ContentDescription = '[0 of the last 7 days]'
+     |  |  | Actions = [OnClick, RequestFocus]
+     |  |  |  | Text = '[Phone management]'
+     |  |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+    REARRANGE cards=11
+    REARRANGE handles=11 drag dy=600.0 dx=0.0
+    REARRANGE handles=11 drag dy=-400.0 dx=0.0
+    REARRANGE handles=11 drag dy=900.0 dx=300.0
+    REARRANGE handles=11 drag dy=-1200.0 dx=0.0
+    REARRANGE tab=Life
+    REARRANGE cards=7
+    REARRANGE handles=7 drag dy=600.0 dx=0.0
+    REARRANGE handles=7 drag dy=-400.0 dx=0.0
+    REARRANGE handles=7 drag dy=900.0 dx=300.0
+    REARRANGE handles=7 drag dy=-1200.0 dx=0.0
+    REARRANGE tab=Health
+    REARRANGE cards=13
+    REARRANGE handles=13 drag dy=600.0 dx=0.0
+    REARRANGE handles=13 drag dy=-400.0 dx=0.0
+    REARRANGE handles=13 drag dy=900.0 dx=300.0
+    REARRANGE handles=13 drag dy=-1200.0 dx=0.0
+    REARRANGE tab=Career
+    REARRANGE cards=4
+    REARRANGE handles=4 drag dy=600.0 dx=0.0
+    REARRANGE handles=4 drag dy=-400.0 dx=0.0
+    REARRANGE handles=4 drag dy=900.0 dx=300.0
+    REARRANGE handles=4 drag dy=-1200.0 dx=0.0
+    REARRANGE tab=Create
+    REARRANGE cards=12
+    REARRANGE handles=12 drag dy=600.0 dx=0.0
+    REARRANGE handles=12 drag dy=-400.0 dx=0.0
+    REARRANGE handles=12 drag dy=900.0 dx=300.0
+    REARRANGE handles=12 drag dy=-1200.0 dx=0.0
+
+RearrangeTest > movingCardsOnEveryTabDoesNotCrash PASSED
+
+RearrangeTest > movingCardsOnATabletDoesNotCrash STANDARD_ERROR
+    android.os.ServiceManager$ServiceNotFoundException: No service published for: healthconnect
+    	at android.os.ServiceManager.getServiceOrThrow(ServiceManager.java:166)
+    	at android.app.SystemServiceRegistry$139.createService(SystemServiceRegistry.java:1872)
+    	at android.app.SystemServiceRegistry$CachedServiceFetcher.getService(SystemServiceRegistry.java:1971)
+    	at android.app.SystemServiceRegistry.getSystemService(SystemServiceRegistry.java:1645)
+    	at android.app.ContextImpl.getSystemService(ContextImpl.java:2212)
+    	at jdk.internal.reflect.GeneratedMethodAccessor10.invoke(Unknown Source)
+    	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+    	at org.robolectric.shadows.ShadowContextImpl$_ContextImpl_$$Reflector5.getSystemService(Unknown Source)
+    	at org.robolectric.shadows.ShadowContextImpl.getSystemService(ShadowContextImpl.java:84)
+    	at android.app.ContextImpl.getSystemService(ContextImpl.java)
+    	at android.view.ContextThemeWrapper.getSystemService(ContextThemeWrapper.java:188)
+    	at android.app.Activity.getSystemService(Activity.java:7365)
+    	at androidx.health.connect.client.impl.HealthConnectClientUpsideDownImpl.<init>(HealthConnectClientUpsideDownImpl.kt:86)
+    	at androidx.health.connect.client.impl.HealthConnectClientUpsideDownImpl.<init>(HealthConnectClientUpsideDownImpl.kt:77)
+    	at androidx.health.connect.client.HealthConnectClient$Companion.getOrCreate(HealthConnectClient.kt:413)
+    	at androidx.health.connect.client.HealthConnectClient$Companion.getOrCreate$default(HealthConnectClient.kt:400)
+    	at uk.woozy.hq.HealthExtraSrc.client$app_debug(HealthExtra.kt:73)
+    	at uk.woozy.hq.HealthExtraSrc.readExtra(HealthExtra.kt:82)
+    	at uk.woozy.hq.Repo$refreshLocal$2$2$extra$1.invokeSuspend(Sources.kt:535)
+    	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+    	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:108)
+    	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:115)
+    	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:103)
+    	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:584)
+    	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:793)
+    	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:697)
+    	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:684)
+    android.os.ServiceManager$ServiceNotFoundException: No service published for: healthconnect
+    	at android.os.ServiceManager.getServiceOrThrow(ServiceManager.java:166)
+    	at android.app.SystemServiceRegistry$139.createService(SystemServiceRegistry.java:1872)
+    	at android.app.SystemServiceRegistry$CachedServiceFetcher.getService(SystemServiceRegistry.java:1971)
+    	at android.app.SystemServiceRegistry.getSystemService(SystemServiceRegistry.java:1645)
+    	at android.app.ContextImpl.getSystemService(ContextImpl.java:2212)
+    	at jdk.internal.reflect.GeneratedMethodAccessor10.invoke(Unknown Source)
+    	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+    	at org.robolectric.shadows.ShadowContextImpl$_ContextImpl_$$Reflector5.getSystemService(Unknown Source)
+    	at org.robolectric.shadows.ShadowContextImpl.getSystemService(ShadowContextImpl.java:84)
+    	at android.app.ContextImpl.getSystemService(ContextImpl.java)
+    	at android.view.ContextThemeWrapper.getSystemService(ContextThemeWrapper.java:188)
+    	at android.app.Activity.getSystemService(Activity.java:7365)
+    	at androidx.health.connect.client.impl.HealthConnectClientUpsideDownImpl.<init>(HealthConnectClientUpsideDownImpl.kt:86)
+    	at androidx.health.connect.client.impl.HealthConnectClientUpsideDownImpl.<init>(HealthConnectClientUpsideDownImpl.kt:77)
+    	at androidx.health.connect.client.HealthConnectClient$Companion.getOrCreate(HealthConnectClient.kt:413)
+    	at androidx.health.connect.client.HealthConnectClient$Companion.getOrCreate$default(HealthConnectClient.kt:400)
+    	at uk.woozy.hq.HealthSrc.read(Sources.kt:384)
+    	at uk.woozy.hq.Repo$refreshLocal$2$2$health$1.invokeSuspend(Sources.kt:534)
+    	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+    	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:108)
+    	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:115)
+    	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:103)
+    	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:584)
+    	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:793)
+    	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:697)
+    	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:684)
+    android.os.ServiceManager$ServiceNotFoundException: No service published for: healthconnect
+    	at android.os.ServiceManager.getServiceOrThrow(ServiceManager.java:166)
+    	at android.app.SystemServiceRegistry$139.createService(SystemServiceRegistry.java:1872)
+    	at android.app.SystemServiceRegistry$CachedServiceFetcher.getService(SystemServiceRegistry.java:1971)
+    	at android.app.SystemServiceRegistry.getSystemService(SystemServiceRegistry.java:1645)
+    	at android.app.ContextImpl.getSystemService(ContextImpl.java:2212)
+    	at jdk.internal.reflect.GeneratedMethodAccessor10.invoke(Unknown Source)
+    	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+    	at org.robolectric.shadows.ShadowContextImpl$_ContextImpl_$$Reflector5.getSystemService(Unknown Source)
+    	at org.robolectric.shadows.ShadowContextImpl.getSystemService(ShadowContextImpl.java:84)
+    	at android.app.ContextImpl.getSystemService(ContextImpl.java)
+    	at android.view.ContextThemeWrapper.getSystemService(ContextThemeWrapper.java:188)
+    	at android.app.Activity.getSystemService(Activity.java:7365)
+    	at androidx.health.connect.client.impl.HealthConnectClientUpsideDownImpl.<init>(HealthConnectClientUpsideDownImpl.kt:86)
+    	at androidx.health.connect.client.impl.HealthConnectClientUpsideDownImpl.<init>(HealthConnectClientUpsideDownImpl.kt:77)
+    	at androidx.health.connect.client.HealthConnectClient$Companion.getOrCreate(HealthConnectClient.kt:413)
+    	at androidx.health.connect.client.HealthConnectClient$Companion.getOrCreate$default(HealthConnectClient.kt:400)
+    	at uk.woozy.hq.HealthExtraSrc.client$app_debug(HealthExtra.kt:73)
+    	at uk.woozy.hq.HealthExtraSrc.readSport(HealthExtra.kt:143)
+    	at uk.woozy.hq.Repo$refreshLocal$2$2$sport$1.invokeSuspend(Sources.kt:536)
+    	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+    	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:108)
+    	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:115)
+    	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:103)
+    	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:584)
+    	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:793)
+    	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:697)
+    	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:684)
+
+RearrangeTest > movingCardsOnATabletDoesNotCrash STANDARD_OUT
+    REARRANGE settings handles=0
+    REARRANGE tab=Home
+    REARRANGE tree
+     | Actions = [ScrollBy, ScrollByOffset]
+     |  | Text = '[Friday 11 December]'
+     |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  | Text = '[Good afternoon, Mahesh.]'
+     |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  | ContentDescription = '[Settings]'
+     |  | Actions = [OnClick, RequestFocus]
+     |  |    Text = '[M]'
+     |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  | ContentDescription = '[Today: 0 percent done, 0 of 7]'
+     |  |  | Text = '[0]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  | Text = '[%]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  | Text = '[Today]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  | Text = '[0 of 7 done]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  | Text = '[Food and water]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  | Text = '[0]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  | Text = '[/]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  | Text = '[2]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  | Text = '[Habits]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  | Text = '[0]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  | Text = '[/]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |    Text = '[5]'
+     |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  | Text = '[‹]'
+     |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult, OnClick, RequestFocus]
+     |  | Text = '[7 Dec - 13 Dec]'
+     |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  | Text = '[›]'
+     |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult, OnClick, RequestFocus]
+     |  | Actions = [OnClick, RequestFocus]
+     |  |  | Text = '[Mon]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |    Text = '[7]'
+     |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  | Actions = [OnClick, RequestFocus]
+     |  |  | Text = '[Tue]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |    Text = '[8]'
+     |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  | Actions = [OnClick, RequestFocus]
+     |  |  | Text = '[Wed]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |    Text = '[9]'
+     |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  | Actions = [OnClick, RequestFocus]
+     |  |  | Text = '[Thu]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |    Text = '[10]'
+     |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  | Actions = [OnClick, RequestFocus]
+     |  |  | Text = '[Fri]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |    Text = '[11]'
+     |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  | Actions = [OnClick, RequestFocus]
+     |  |  | Text = '[Sat]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |    Text = '[12]'
+     |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  | Actions = [OnClick, RequestFocus]
+     |  |  | Text = '[Sun]'
+     |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |    Text = '[13]'
+     |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  | CustomActions = '[CustomAccessibilityAction(label=Rearrange cards, action=uk.woozy.hq.MainActivity$$Lambda$625/0x00006ffd40d963d0@205a5a9c)]'
+     |  |  | Actions = [OnClick, RequestFocus]
+     |  |  |    Text = '[Today's schedule]'
+     |  |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |    Text = '[Nothing on]'
+     |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  | CustomActions = '[CustomAccessibilityAction(label=Rearrange cards, action=uk.woozy.hq.MainActivity$$Lambda$625/0x00006ffd40d963d0@182bfe05)]'
+     |  |  | Actions = [OnClick, RequestFocus]
+     |  |  |    Text = '[Trackers]'
+     |  |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  |  | Text = '[Water]'
+     |  |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  |    Text = '[0 of 8 glasses]'
+     |  |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  |  | Text = '[Food]'
+     |  |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  |    Text = '[- kcal]'
+     |  |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  |  | Text = '[Protein]'
+     |  |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  |    Text = '[- g]'
+     |  |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |     | Text = '[Steps]'
+     |  |     | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |       Text = '[- of 10,000]'
+     |  |       Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  | CustomActions = '[CustomAccessibilityAction(label=Rearrange cards, action=uk.woozy.hq.MainActivity$$Lambda$625/0x00006ffd40d963d0@14d8cc6f)]'
+     |  |  | Actions = [OnClick, RequestFocus]
+     |  |  |    Text = '[Habits]'
+     |  |  |    Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  | Actions = [OnClick, RequestFocus]
+     |  |  |  | Text = '[Wake up by 9:30]'
+     |  |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  |    ContentDescription = '[0 of the last 7 days]'
+     |  |  | Actions = [OnClick, RequestFocus]
+     |  |  |  | Text = '[Take vitamins]'
+     |  |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  |    ContentDescription = '[0 of the last 7 days]'
+     |  |  | Actions = [OnClick, RequestFocus]
+     |  |  |  | Text = '[CIMA study]'
+     |  |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+     |  |  |    ContentDescription = '[0 of the last 7 days]'
+     |  |  | Actions = [OnClick, RequestFocus]
+     |  |  |  | Text = '[Phone management]'
+     |  |  |  | Actions = [SetTextSubstitution, ShowTextSubstitution, ClearTextSubstitution, GetTextLayoutResult]
+    REARRANGE cards=11
+    REARRANGE handles=11 drag dy=600.0 dx=0.0
+    REARRANGE handles=11 drag dy=-400.0 dx=0.0
+    REARRANGE handles=11 drag dy=900.0 dx=300.0
+    REARRANGE handles=11 drag dy=-1200.0 dx=0.0
+    REARRANGE tab=Life
+    REARRANGE cards=7
+    REARRANGE handles=7 drag dy=600.0 dx=0.0
+    REARRANGE handles=7 drag dy=-400.0 dx=0.0
+    REARRANGE handles=7 drag dy=900.0 dx=300.0
+    REARRANGE handles=7 drag dy=-1200.0 dx=0.0
+    REARRANGE tab=Health
+    REARRANGE cards=13
+    REARRANGE handles=13 drag dy=600.0 dx=0.0
+    REARRANGE handles=13 drag dy=-400.0 dx=0.0
+    REARRANGE handles=13 drag dy=900.0 dx=300.0
+    REARRANGE handles=13 drag dy=-1200.0 dx=0.0
+    REARRANGE tab=Career
+    REARRANGE cards=4
+    REARRANGE handles=4 drag dy=600.0 dx=0.0
+
+RearrangeTest > movingCardsOnATabletDoesNotCrash STANDARD_ERROR
+    System.logW: A resource was acquired at attached stack trace but never released. See java.io.Closeable for information on avoiding resource leaks.
+    java.lang.Throwable: Explicit termination method 'close' not called
+    	at dalvik.system.CloseGuard.$$robo$$dalvik_system_CloseGuard$openWithCallSite(CloseGuard.java:288)
+    	at dalvik.system.CloseGuard.openWithCallSite(CloseGuard.java)
+    	at dalvik.system.CloseGuard.$$robo$$dalvik_system_CloseGuard$open(CloseGuard.java:257)
+    	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+    	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+    	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+    	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+    	at org.robolectric.shadows.ShadowCloseGuard$CloseGuardReflector$$Reflector17.open(Unknown Source)
+    	at org.robolectric.shadows.ShadowCloseGuard.open(ShadowCloseGuard.java:38)
+    	at dalvik.system.CloseGuard.open(CloseGuard.java)
+    	at android.database.sqlite.SQLiteDatabase.$$robo$$android_database_sqlite_SQLiteDatabase$openInner(SQLiteDatabase.java:1088)
+    	at android.database.sqlite.SQLiteDatabase.openInner(SQLiteDatabase.java)
+    	at android.database.sqlite.SQLiteDatabase.$$robo$$android_database_sqlite_SQLiteDatabase$open(SQLiteDatabase.java:1067)
+    	at android.database.sqlite.SQLiteDatabase.open(SQLiteDatabase.java)
+    	at android.database.sqlite.SQLiteDatabase.$$robo$$android_database_sqlite_SQLiteDatabase$openDatabase(SQLiteDatabase.java:931)
+    	at android.database.sqlite.SQLiteDatabase.openDatabase(SQLiteDatabase.java)
+    	at android.database.sqlite.SQLiteDatabase.$$robo$$android_database_sqlite_SQLiteDatabase$createInMemory(SQLiteDatabase.java:1127)
+    	at android.database.sqlite.SQLiteDatabase.createInMemory(SQLiteDatabase.java)
+    	at android.database.sqlite.SQLiteOpenHelper.$$robo$$android_database_sqlite_SQLiteOpenHelper$getDatabaseLocked(SQLiteOpenHelper.java:368)
+    	at android.database.sqlite.SQLiteOpenHelper.getDatabaseLocked(SQLiteOpenHelper.java)
+    	at android.database.sqlite.SQLiteOpenHelper.$$robo$$android_database_sqlite_SQLiteOpenHelper$getWritableDatabase(SQLiteOpenHelper.java:316)
+    	at android.database.sqlite.SQLiteOpenHelper.getWritableDatabase(SQLiteOpenHelper.java)
+    	at androidx.sqlite.db.framework.FrameworkSQLiteOpenHelper$OpenHelper.getWritableOrReadableDatabase(FrameworkSQLiteOpenHelper.kt:232)
+    	at androidx.sqlite.db.framework.FrameworkSQLiteOpenHelper$OpenHelper.innerGetDatabase(FrameworkSQLiteOpenHelper.kt:177)
+    	at androidx.sqlite.db.framework.FrameworkSQLiteOpenHelper$OpenHelper.getSupportDatabase(FrameworkSQLiteOpenHelper.kt:151)
+    	at androidx.sqlite.db.framework.FrameworkSQLiteOpenHelper.getWritableDatabase(FrameworkSQLiteOpenHelper.kt:104)
+    	at androidx.room.RoomDatabase.inTransaction(RoomDatabase.kt:632)
+    	at androidx.room.RoomDatabase.assertNotSuspendingTransaction(RoomDatabase.kt:451)
+    	at androidx.work.impl.model.SystemIdInfoDao_Impl.getWorkSpecIds(SystemIdInfoDao_Impl.java:156)
+    	at androidx.work.impl.background.systemjob.SystemJobScheduler.reconcileJobs(SystemJobScheduler.java:313)
+
+RearrangeTest > movingCardsOnATabletDoesNotCrash STANDARD_OUT
+    REARRANGE handles=4 drag dy=-400.0 dx=0.0
+
+RearrangeTest > movingCardsOnATabletDoesNotCrash STANDARD_ERROR
+    	at androidx.work.impl.utils.ForceStopRunnable.cleanUp(ForceStopRunnable.java:291)
+    	at androidx.work.impl.utils.ForceStopRunnable.forceStopRunnable(ForceStopRunnable.java:254)
+    	at androidx.work.impl.utils.ForceStopRunnable.run(ForceStopRunnable.java:136)
+    	at androidx.work.impl.utils.SerialExecutorImpl$Task.run(SerialExecutorImpl.java:96)
+    	at androidx.work.testing.SynchronousExecutor.execute(SynchronousExecutor.java:30)
+    	at androidx.work.impl.utils.SerialExecutorImpl.scheduleNext(SerialExecutorImpl.java:60)
+    	at androidx.work.impl.utils.SerialExecutorImpl.execute(SerialExecutorImpl.java:51)
+    	at androidx.work.impl.utils.taskexecutor.TaskExecutor.executeOnTaskThread(TaskExecutor.java:46)
+    	at androidx.work.impl.WorkManagerImpl.<init>(WorkManagerImpl.java:260)
+    	at androidx.work.impl.WorkManagerImplExtKt.createWorkManager(WorkManagerImplExt.kt:58)
+    	at androidx.work.impl.WorkManagerImplExtKt.createWorkManager$default(WorkManagerImplExt.kt:33)
+    	at androidx.work.testing.TestWorkManagerImplKt.createTestWorkManagerImpl(TestWorkManagerImpl.kt:47)
+    	at androidx.work.testing.WorkManagerTestInitHelper.initializeTestWorkManager(WorkManagerTestInitHelper.java:130)
+    	at androidx.work.testing.WorkManagerTestInitHelper.initializeTestWorkManager(WorkManagerTestInitHelper.java:63)
+    	at androidx.work.testing.WorkManagerTestInitHelper.initializeTestWorkManager(WorkManagerTestInitHelper.java:49)
+    	at uk.woozy.hq.RearrangeTest.work(RearrangeTest.kt:45)
+    	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+    	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+    	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+    	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+    	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+    	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+    	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+    	at org.junit.internal.runners.statements.RunBefores.invokeMethod(RunBefores.java:33)
+    	at org.junit.internal.runners.statements.RunBefores.evaluate(RunBefores.java:24)
+    	at androidx.compose.ui.test.junit4.AndroidComposeTestRule$apply$1$evaluate$1.invoke(AndroidComposeTestRule.android.kt:272)
+    	at androidx.compose.ui.test.junit4.AndroidComposeTestRule$apply$1$evaluate$1.invoke(AndroidComposeTestRule.android.kt:271)
+    	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.withDisposableContent(ComposeUiTest.android.kt:505)
+    	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1$1$1$1$1.invoke(ComposeUiTest.android.kt:333)
+    	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.withComposeIdlingResource(ComposeUiTest.android.kt:385)
+    	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.access$withComposeIdlingResource(ComposeUiTest.android.kt:219)
+    	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1$1$1$1.invoke(ComposeUiTest.android.kt:332)
+    	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.withWindowRecomposer(ComposeUiTest.android.kt:359)
+    	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.access$withWindowRecomposer(ComposeUiTest.android.kt:219)
+    	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1$1$1.invoke(ComposeUiTest.android.kt:331)
+    	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.withTestCoroutines(ComposeUiTest.android.kt:372)
+    	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.access$withTestCoroutines(ComposeUiTest.android.kt:219)
+    	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1$1.invoke(ComposeUiTest.android.kt:330)
+    	at androidx.compose.ui.test.IdlingStrategy.withStrategy(IdlingStrategy.android.kt:52)
+    	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1.invoke(ComposeUiTest.android.kt:329)
+    	at androidx.compose.ui.test.IdlingResourceRegistry.withRegistry(IdlingResourceRegistry.jvm.kt:155)
+    	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1.invoke(ComposeUiTest.android.kt:328)
+    	at androidx.compose.ui.test.ComposeRootRegistry.withRegistry(ComposeRootRegistry.android.kt:146)
+    	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.runTest(ComposeUiTest.android.kt:327)
+    	at androidx.compose.ui.test.junit4.AndroidComposeTestRule$apply$1.evaluate(AndroidComposeTestRule.android.kt:271)
+    	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+    	at org.robolectric.RobolectricTestRunner$HelperTestRunner$1.evaluate(RobolectricTestRunner.java:502)
+    	at org.robolectric.internal.SandboxTestRunner$2.lambda$evaluate$2(SandboxTestRunner.java:285)
+    	at org.robolectric.internal.bytecode.Sandbox.lambda$runOnMainThread$0(Sandbox.java:104)
+    	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:264)
+    	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+    	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+    	at java.base/java.lang.Thread.run(Thread.java:840)
+
+
+RearrangeTest > movingCardsOnATabletDoesNotCrash STANDARD_OUT
+    REARRANGE handles=4 drag dy=900.0 dx=300.0
+    REARRANGE handles=4 drag dy=-1200.0 dx=0.0
+    REARRANGE tab=Create
+    REARRANGE cards=12
+    REARRANGE handles=12 drag dy=600.0 dx=0.0
+    REARRANGE handles=12 drag dy=-400.0 dx=0.0
+    REARRANGE handles=12 drag dy=900.0 dx=300.0
+    REARRANGE handles=12 drag dy=-1200.0 dx=0.0
+
+RearrangeTest > movingCardsOnATabletDoesNotCrash PASSED
+
+> Task :app:compileReleaseArtProfile
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797006438721.json
+
+BUILD SUCCESSFUL in 1m 26s
+69 actionable tasks: 69 executed
