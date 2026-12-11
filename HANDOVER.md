@@ -397,3 +397,7 @@ Not checked: anything on a real phone or tablet.
 - GlassNav.kt recopied: two-layer moving topo, the toast is now the solid panel the menus use, menu shadow no longer cut off.
 - Desktop: the same page change in CSS, each tab keeps its scroll, the moving topo, the new toast. Republished (owner only).
 - Checked: CI green including RearrangeTest, diff read. Not checked on a device.
+
+## 11 Dec 2026 (afternoon): topo that reshapes
+- GlassNav recopied: one set of topo lines recomputed from a slowly warped landscape, so they reshape instead of drifting. Desktop matches and is republished (owner only).
+- Checked: CI green, diff read. Not checked on a device.
