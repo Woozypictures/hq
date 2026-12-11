@@ -4,6 +4,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.role
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -380,74 +381,90 @@ private fun topoField(x: Float, y: Float, s: Int) =
  * [reach] is how far down the screen the lines go (0 to 1); they cover the whole background by default and grow
  * fainter towards the bottom. One set of lines that slowly reshapes: the landscape under them is gently warped over
  * time and the contour heights creep upwards, so lines bend, swell, part and join instead of sliding as a picture.
- * Redrawn about 20 times a second (the maths is a few thousand cells); still when reduce motion is on.
+ * The lines are worked out and drawn into a small alpha bitmap on a background thread about 15 times a second, so
+ * the main thread only draws one image (page changes stay smooth). Still when reduce motion is on.
  */
 @Composable
 fun Modifier.topoBackground(color: Color, alpha: () -> Float = { 1f }, seed: Int = 7, reach: Float = 1f): Modifier {
     val reduce = rememberReduceMotion()
-    val clock = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
-    if (!reduce) androidx.compose.runtime.LaunchedEffect(Unit) {
-        val t0 = System.nanoTime() - (clock.floatValue * 1e9f).toLong()
-        while (true) { kotlinx.coroutines.delay(50); clock.floatValue = (System.nanoTime() - t0) / 1e9f }
+    val density = androidx.compose.ui.platform.LocalDensity.current.density
+    var area by remember { androidx.compose.runtime.mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+    val frame = remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    androidx.compose.runtime.LaunchedEffect(area, seed, reach, reduce) {
+        if (area.width <= 0 || area.height <= 0) return@LaunchedEffect
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val r = TopoRenderer(area.width, (area.height * reach).toInt().coerceAtLeast(1), density, seed)
+            val t0 = System.nanoTime()
+            while (true) {
+                val img = r.render((System.nanoTime() - t0) / 1e9f)
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { frame.value = img }
+                if (reduce) break
+                kotlinx.coroutines.delay(66)
+            }
+        }
     }
-    return this.drawWithCache {
-    val margin = 24.dp.toPx()
-    val cell = 14.dp.toPx()
-    val scale = 0.0028f / density
-    val cols = ((size.width + margin * 2) / cell).toInt() + 2
-    val rows = ((size.height * reach + margin * 2) / cell).toInt() + 2
-    val g = Array(rows + 1) { FloatArray(cols + 1) }
-    val path = androidx.compose.ui.graphics.Path()
-    var builtAt = Float.NaN
-    fun build(t: Float) {
-        // Domain warp: each point samples the landscape a little to the side, by an amount that itself changes over
-        // the screen and over time, so the shapes deform rather than move as one.
+    val tint = remember(color) { androidx.compose.ui.graphics.ColorFilter.tint(color.copy(alpha = 1f), androidx.compose.ui.graphics.BlendMode.SrcIn) }
+    return this.onSizeChanged { area = it }.drawBehind {
+        val shown = alpha()
+        if (shown <= 0.001f) return@drawBehind
+        frame.value?.let { drawImage(it, alpha = shown * color.alpha, colorFilter = tint) }
+    }
+}
+
+/** Draws the reshaping contour lines into one of three alpha bitmaps in turn (so one is never written while shown). */
+private class TopoRenderer(private val w: Int, private val h: Int, private val density: Float, private val seed: Int) {
+    private val cell = 14f * density
+    private val scale = 0.0028f / density
+    private val cols = (w / cell).toInt() + 2
+    private val rows = (h / cell).toInt() + 2
+    private val g = Array(rows + 1) { FloatArray(cols + 1) }
+    private val bitmaps = Array(3) { android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ALPHA_8) }
+    private val images = bitmaps.map { it.asImageBitmap() }
+    private var next = 0
+    private val path = android.graphics.Path()
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        style = android.graphics.Paint.Style.STROKE; strokeWidth = 0.9f * density; strokeCap = android.graphics.Paint.Cap.ROUND
+        shader = android.graphics.LinearGradient(0f, 0f, 0f, h.toFloat(), intArrayOf(0xFF000000.toInt(), 0x73000000, 0x1F000000), floatArrayOf(0f, 0.45f, 1f), android.graphics.Shader.TileMode.CLAMP)
+    }
+
+    fun render(t: Float): androidx.compose.ui.graphics.ImageBitmap {
+        // Domain warp: each point samples the landscape a little to the side, by an amount that changes over the
+        // screen and over time, so the shapes deform rather than move as one.
         for (r in 0..rows) for (c in 0..cols) {
             val x = c * cell * scale; val y = r * cell * scale
             val wx = 0.13f * kotlin.math.sin(1.9f * y + 0.23f * t) + 0.07f * kotlin.math.sin(3.1f * x - 0.17f * t)
             val wy = 0.13f * kotlin.math.cos(1.7f * x - 0.19f * t) + 0.07f * kotlin.math.cos(2.7f * y + 0.29f * t)
             g[r][c] = topoField(x + wx + 0.004f * t, y + wy, seed)
         }
-        path.reset()
-        // The heights the lines are drawn at rise slowly, one gap every 16 s, so every line creeps across the slope.
-        var lv = 0.22f + (t / 16f * 0.034f) % 0.034f
-        while (lv < 0.8f) {
-            val l = lv
+        path.rewind()
+        // The heights the lines are drawn at rise slowly, one gap every 16 s, so each line creeps across the slope.
+        var l = 0.22f + (t / 16f * 0.034f) % 0.034f
+        while (l < 0.8f) {
             for (r in 0 until rows) for (c in 0 until cols) {
                 val tl = g[r][c]; val tr = g[r][c + 1]; val br = g[r + 1][c + 1]; val bl = g[r + 1][c]
                 val idx = (if (tl > l) 8 else 0) or (if (tr > l) 4 else 0) or (if (br > l) 2 else 0) or (if (bl > l) 1 else 0)
                 if (idx == 0 || idx == 15) continue
                 val x0 = c * cell; val y0 = r * cell
                 fun f(p: Float, q: Float) = if (q == p) 0.5f else ((l - p) / (q - p)).coerceIn(0f, 1f)
-                val top = Offset(x0 + cell * f(tl, tr), y0)
-                val right = Offset(x0 + cell, y0 + cell * f(tr, br))
-                val bottom = Offset(x0 + cell * f(bl, br), y0 + cell)
-                val left = Offset(x0, y0 + cell * f(tl, bl))
-                fun seg(p: Offset, q: Offset) { path.moveTo(p.x, p.y); path.lineTo(q.x, q.y) }
+                val tx = x0 + cell * f(tl, tr); val ty = y0
+                val rx = x0 + cell; val ry = y0 + cell * f(tr, br)
+                val bx = x0 + cell * f(bl, br); val by = y0 + cell
+                val lx = x0; val ly = y0 + cell * f(tl, bl)
+                fun seg(ax: Float, ay: Float, qx: Float, qy: Float) { path.moveTo(ax, ay); path.lineTo(qx, qy) }
                 when (idx) {
-                    1, 14 -> seg(left, bottom); 2, 13 -> seg(bottom, right); 3, 12 -> seg(left, right)
-                    4, 11 -> seg(top, right); 6, 9 -> seg(top, bottom); 7, 8 -> seg(left, top)
-                    5 -> { seg(left, top); seg(bottom, right) }; 10 -> { seg(top, right); seg(left, bottom) }
+                    1, 14 -> seg(lx, ly, bx, by); 2, 13 -> seg(bx, by, rx, ry); 3, 12 -> seg(lx, ly, rx, ry)
+                    4, 11 -> seg(tx, ty, rx, ry); 6, 9 -> seg(tx, ty, bx, by); 7, 8 -> seg(lx, ly, tx, ty)
+                    5 -> { seg(lx, ly, tx, ty); seg(bx, by, rx, ry) }; 10 -> { seg(tx, ty, rx, ry); seg(lx, ly, bx, by) }
                 }
             }
-            lv += 0.034f
+            l += 0.034f
         }
-        builtAt = t
-    }
-    val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.9.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
-    val fadeBrush = androidx.compose.ui.graphics.Brush.verticalGradient(
-        0f to color, 0.45f to color.copy(alpha = color.alpha * 0.45f), 1f to color.copy(alpha = color.alpha * 0.12f),
-        startY = 0f, endY = size.height * reach,
-    )
-    onDrawBehind {
-        val shown = alpha()
-        if (shown <= 0.001f) return@onDrawBehind
-        val t = clock.floatValue
-        if (t != builtAt) build(t)
-        clipRect(bottom = size.height * reach) {
-            translate(-margin, -margin) { drawPath(path, fadeBrush, alpha = shown, style = stroke) }
-        }
-    }
+        val bmp = bitmaps[next]
+        bmp.eraseColor(0)
+        android.graphics.Canvas(bmp).drawPath(path, paint)
+        val out = images[next]
+        next = (next + 1) % bitmaps.size
+        return out
     }
 }
 
