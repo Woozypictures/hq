@@ -390,3 +390,10 @@ Not checked: anything on a real phone or tablet.
 - New regression test app/src/test/.../RearrangeTest.kt (Robolectric, Compose UI test, phone and tablet sizes): opens HQ, starts rearranging on every tab, drags handles down, up and across, and uses the TalkBack moves. CI now runs :app:testDebugUnitTest before the release build. It reproduced the crash before the fix and passes after.
 - ci/repro.sh and the repro workflow (emulator) were tried first; the emulator went offline on start, so the Robolectric test is the one to rely on.
 - Checked: CI green with both tests passing. Not checked on a device.
+
+## 11 Dec 2026: navigation parity with Woozy Fit
+- Tab changes use Fit's GymMane page change (old page out in about 110 ms while shrinking, new one in from a small sideways shift and a 3% zoom); sections rise in the same way; Settings rises and drops. pageEnter and pageExit in Theme.kt, same numbers as HqFitRoot.
+- Each tab keeps its own scroll, so going back to a tab lands where you left it (Fit's rememberKeptScroll). A section opens at its top.
+- GlassNav.kt recopied: two-layer moving topo, the toast is now the solid panel the menus use, menu shadow no longer cut off.
+- Desktop: the same page change in CSS, each tab keeps its scroll, the moving topo, the new toast. Republished (owner only).
+- Checked: CI green including RearrangeTest, diff read. Not checked on a device.
