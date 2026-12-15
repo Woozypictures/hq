@@ -872,7 +872,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         if (wide() && vis.size > 1) {
-            Masonry(cardCols().coerceAtMost(vis.size), 16.dp, 20.dp, Modifier.fillMaxWidth()) {
+            Masonry(cardCols().coerceAtMost(vis.size), 16.dp, 20.dp, Modifier.fillMaxWidth(), stable = true) {
                 vis.forEach { k -> androidx.compose.runtime.key(k) { card(k) } }
             }
         } else vis.forEach { k -> androidx.compose.runtime.key(k) { card(k) } }
@@ -935,10 +935,11 @@ class MainActivity : ComponentActivity() {
         val err = pageErr[id]
         val pages = blocks?.filter { it.kind == "page" }.orEmpty()
         val text = blocks?.filter { it.kind != "page" && it !== quote }.orEmpty()
-        val hasMain = name == "Apartment" || quote != null || areas != null
+        val hasMain = name == "Apartment" || name == "Portfolios" || quote != null || areas != null
         // This page's own cards and tasks.
         val main: @Composable () -> Unit = {
             if (name == "Apartment") FlatCard(tc)
+            if (name == "Portfolios") PortfolioPage(tc)
             if (quote != null) Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
                 T("\u201C" + quote.text.trim().trim('"', '\u201C', '\u201D') + "\u201D", if (th.flat) 20.sp else 18.sp, th.fg, weight = FontWeight.Medium, italic = true)
             }
@@ -1089,6 +1090,12 @@ class MainActivity : ComponentActivity() {
                         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { FitMuscles.read(this@MainActivity) }
                     }
                     HCard("Muscles", { openFit() }) { MuscleMapContent(rows, tc) }
+                }
+                "photos" -> {
+                    val ph by androidx.compose.runtime.produceState<List<FitPhoto>?>(null, s.fit?.readAt) {
+                        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { FitPhotos.read(this@MainActivity) }
+                    }
+                    HCard("Progress photos", { openFit() }) { PhotosContent(ph) }
                 }
                 "steps" -> StepsCard(s) { openShealth("pedometer") }
                 "sleep" -> SleepCard(s) { openShealth("sleep") }
@@ -1615,9 +1622,9 @@ class MainActivity : ComponentActivity() {
         val tc = LocalTh.current.tab[1]
         val wins = p.optJSONArray("wins").objs()
         val docs = p.optJSONArray("docs").objs()
-        val parking = p.optJSONArray("parking").strs()
         val tb = p.optInt("time_back_min")
-        if (tb == 0 && wins.isEmpty() && docs.isEmpty() && parking.isEmpty()) return
+        // Parked build notes are left out: they are backlog for the apps, not life admin.
+        if (tb == 0 && wins.isEmpty() && docs.isEmpty()) return
         Section("Productivity") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Tile("Time back", Fmt.duration(tb.toLong()), "this week", tc, Modifier.weight(1f))
@@ -1627,7 +1634,6 @@ class MainActivity : ComponentActivity() {
             if (docs.isNotEmpty()) Panel {
                 docs.forEach { o -> Line(o.optString("name"), o.optString("group")) { o.optString("link").takeIf { it.startsWith("http") }?.let { u -> open(u) } } }
             }
-            if (parking.isNotEmpty()) Panel { parking.forEach { Line(it) } }
         }
     }
 

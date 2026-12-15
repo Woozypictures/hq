@@ -25,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -117,4 +118,56 @@ internal fun HqBodyMap(values: Map<String, Float>, hot: Color, modifier: Modifie
     val skin = lerp(th.panel, th.fg, if (th.dark) 0.09f else 0.06f)
     val base = lerp(th.panel, th.fg, if (th.dark) 0.16f else 0.12f)
     Canvas(modifier) { drawBodyMap(values, hot, skin, base, th.panel) }
+}
+
+/** A progress photo thumbnail from Woozy Fit. Kept on the phone only: never sent to Notion or the desktop. */
+class FitPhoto(val takenMs: Long, val pose: String, val bmp: android.graphics.Bitmap, val count: Int)
+
+/** Reads the first and newest photo of each pose (content://uk.woozy.fit.summary/photos). Null when Woozy Fit is missing or too old. */
+object FitPhotos {
+    private val URI = android.net.Uri.parse("content://uk.woozy.fit.summary/photos")
+    fun read(c: Context): List<FitPhoto>? {
+        if (!FitSrc.installed(c)) return null
+        return runCatching {
+            c.contentResolver.query(URI, null, null, null, null)?.use { q ->
+                val t = q.getColumnIndex("taken_ms"); val p = q.getColumnIndex("pose"); val b = q.getColumnIndex("thumb"); val n = q.getColumnIndex("count")
+                if (t < 0 || b < 0) return@use null
+                val out = ArrayList<FitPhoto>()
+                while (q.moveToNext()) {
+                    val bytes = q.getBlob(b) ?: continue
+                    val bmp = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: continue
+                    out += FitPhoto(q.getLong(t), q.getString(p) ?: "", bmp, if (n >= 0) q.getInt(n) else 0)
+                }
+                out
+            }
+        }.getOrNull()
+    }
+}
+
+/** Health > Progress photos: for each pose, the first photo beside the newest, with how long between them. */
+@Composable
+internal fun PhotosContent(photos: List<FitPhoto>?) {
+    val th = LocalTh.current
+    if (photos == null) { T("Update Woozy Fit to see your progress photos here.", 14.sp, th.muted); return }
+    if (photos.isEmpty()) { T("No progress photos yet. Take one in Woozy Fit > Profile > Photos.", 14.sp, th.muted); return }
+    val zone = Cfg.zone
+    val fmt = java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", java.util.Locale.UK)
+    val poses = listOf("front", "side", "back").filter { p -> photos.any { it.pose == p } } + photos.map { it.pose }.distinct().filter { it !in listOf("front", "side", "back") }
+    androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        poses.forEach { pose ->
+            val l = photos.filter { it.pose == pose }.sortedBy { it.takenMs }
+            T(pose.replaceFirstChar { it.uppercase() }, 13.sp, th.muted, weight = FontWeight.SemiBold)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                l.forEach { ph ->
+                    androidx.compose.foundation.layout.Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        androidx.compose.foundation.Image(ph.bmp.asImageBitmap(), "$pose photo", contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            modifier = Modifier.fillMaxWidth().aspectRatio(0.75f).clip(RoundedCornerShape(14.dp)))
+                        T(java.time.Instant.ofEpochMilli(ph.takenMs).atZone(zone).toLocalDate().format(fmt), 12.sp, th.muted)
+                    }
+                }
+                if (l.size == 1) Box(Modifier.weight(1f))
+            }
+        }
+        photos.firstOrNull()?.count?.takeIf { it > 0 }?.let { T("$it photos in Woozy Fit", 12.sp, th.muted) }
+    }
 }

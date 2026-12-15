@@ -174,16 +174,20 @@ import java.util.Locale
     @Composable
     internal fun Segments(pct: Float, tc: Color, height: Dp = 12.dp) {
         val th = LocalTh.current
+        // KWGT-style squares, kept, but soft: rounded ends, the fill grows in smoothly and the edge square fills part way.
+        val f by androidx.compose.animation.core.animateFloatAsState(pct.coerceIn(0f, 1f), androidx.compose.animation.core.tween(700, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "segments")
         Canvas(Modifier.fillMaxWidth().height(height)) {
             val n = 30
             val slot = size.width / n
-            val filled = (pct * (n - 1)).toInt()
+            val w = slot * 0.55f
+            val r = androidx.compose.ui.geometry.CornerRadius(minOf(w, size.height) / 2.5f)
             val on = if (th.glass) Color.White else tc
-            val off = if (th.glass) Color(0x40FFFFFF) else tc.copy(alpha = 0.16f)
-            val cap = if (th.glass) Color(0x66303030) else tc.copy(alpha = 0.40f)
+            val off = if (th.glass) Color(0x33FFFFFF) else tc.copy(alpha = 0.14f)
             for (i in 0 until n) {
-                val c = when { i == 0 -> cap; i <= filled -> on; else -> off }
-                drawRect(c, Offset(i * slot, 0f), Size(slot * 0.5f, size.height))
+                val x = i * slot + (slot - w) / 2
+                drawRoundRect(off, Offset(x, 0f), Size(w, size.height), r)
+                val k = (f * n - i).coerceIn(0f, 1f)
+                if (k > 0f) drawRoundRect(on.copy(alpha = on.alpha * (0.45f + 0.55f * k)), Offset(x, 0f), Size(w, size.height), r)
             }
         }
     }
