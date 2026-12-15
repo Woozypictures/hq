@@ -416,3 +416,10 @@ Not checked: anything on a real phone or tablet.
 - Desktop published (version 1797352001-c1b4).
 - Inspiration for usable pages: rebeccabuilds 2027 picks life areas and turns each into a goal, a cadence (daily or weekly) and one task for today, with a month of sticky notes. pebbleplanner.app gave nothing readable without running it.
 - Checked: CI green on both repos up to 04d7162 / e137c0e, diffs read, name rule run against the real titles. Not checked on a device; KWGT not retested.
+
+## 15 Dec 2026: round 3
+- HQ and desktop: Portfolios page (total, one card per account with a line chart once there are two monthly values, Update adds a row dated today in Notion). Square bars are rounded and fill in smoothly. Cards stay in the column you put them in. Archive sub-page and parked build lines removed. Desktop Health > Workouts calendar days are tall again (a nutrition calendar style had shrunk them).
+- HQ Health: Progress photos card, the first and newest photo of each pose, read from Woozy Fit through the signature-protected provider. Photos stay on the phone; the desktop does not get them.
+- Fit: empty workout (hold Train or the + menu), steps sheet with the week, weekly goal "x of y days" on Home, past empty day sheet (trained, rest, ill, away), history cards list exercises and best sets, Edit workout steppers in m:ss, "Moved to" toast with Undo, tidy swap labels, recovery key Copy and Save, keyboard Done confirms, Edit profile opens once after setup.
+- Still open: C8 profile black screen (steps needed), C6 counters while editing, D7, D10, D11 (usable pages next).
+- Checked: CI, diffs read, desktop script syntax. Not checked on a device; Phone Link was not available this round.

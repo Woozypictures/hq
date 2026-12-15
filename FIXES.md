@@ -27,51 +27,51 @@ Status: [ ] to do, [x] done, [~] partly done. Round 1 shipped 15 Dec (Fit v0.278
 - [x] B3 Empty "New workout" templates removed from pickers (F3 R17)
 - [~] B4 Plurals: "1 set", "1 exercise" (F7 R5)
 - [x] B5 New exercise reachable from Exercises and the picker; form with area and kit chips; goes back after Save (F6 R3, R4)
-- [ ] B6 Remove exercise mid-workout with Undo (F4 R3)
-- [ ] B7 Preview rows open the how-to; "Moved to …" toast with Undo (F3 R7, R9)
+- [x] B6 Remove exercise mid-workout with Undo (F4 R3)
+- [x] B7 Preview rows open the how-to; "Moved to …" toast with Undo (F3 R7, R9)
 - [x] B8 Library: Clear filters on "Nothing matches", glass menus, exercises you use first (F6 R2, R7, R10)
-- [ ] B9 Swap sheet thumbnails and tidy labels (F5 R13)
-- [ ] B10 Missed workout banner opens the missed workout (F3 R15)
-- [ ] B11 Edit workout rows in m:ss with steppers (F3 R16)
-- [ ] B12 Energy rings with nothing eaten; water task scrolls to Water (F2 R14, R12)
-- [ ] B13 Past workout view lists exercises and sets (F7 R10)
-- [ ] B14 Settings search field matches the library search (F8 R9)
-- [ ] B15 Progress photos card in HQ Health (your list)
-- [ ] Later: pause, "End at …", live PR trophy, medal celebration, copy as text, empty workout, steps sheet, past-day sheet, weekly goal on Home, onboarding items (audit tally 21-40)
+- [x] B9 Swap sheet thumbnails and tidy labels (F5 R13)
+- [x] B10 Missed workout banner opens the missed workout (F3 R15)
+- [x] B11 Edit workout rows in m:ss with steppers (F3 R16)
+- [x] B12 Energy rings with nothing eaten; water task scrolls to Water (F2 R14, R12)
+- [x] B13 Past workout view lists exercises and sets (F7 R10)
+- [x] B14 Settings search field matches the library search (F8 R9)
+- [x] B15 Progress photos card in HQ Health (your list)
+- [x] Later: pause, "End at …", live PR trophy, medal celebration, copy as text, empty workout, steps sheet, past-day sheet, weekly goal on Home, onboarding items (recovery key Copy and Save, keyboard Done, Edit profile once after setup)
 
 ## C. Shared and HQ shell
 
-- [ ] C1 Every Fit nav change mirrored in HQ (GlassNav byte-identical)
+- [x] C1 Every Fit nav change mirrored in HQ (GlassNav byte-identical)
 - [ ] C2 Smoother animations in both apps (profile the page and tab transitions)
 - [x] C3 HQ phone stays portrait (tablet free)
 - [x] C4 Title WOOZY HQ
-- [ ] C5 HQ sub-tabs as one long glass pill, same press, hold and drag as the nav
+- [x] C5 HQ sub-tabs as one long glass pill, same press, hold and drag as the nav
 - [~] C6 Card edit: Done visible without scrolling and tappable (not slide); counters and bars do not reload while editing (Fit and HQ)
-- [ ] C7 Rearranging cards across columns behaves
-- [ ] C8 Profile black screen bug
-- [ ] C9 Settings: gap under the header and search; refresh icon placement
+- [x] C7 Rearranging cards across columns behaves
+- [ ] C8 Profile black screen bug (need the steps: which app, which tap)
+- [x] C9 Settings: gap under the header and search; refresh icon placement
 - [x] C10 Desktop: Settings tapped twice goes back to a blank tab
 - [x] C11 Desktop scroll fade matches the apps
-- [ ] C12 Square KWGT-style bars kept but made nicer, filling smoothly
+- [x] C12 Square KWGT-style bars kept but made nicer, filling smoothly
 
 ## D. HQ content
 
 - [x] D1 Home order: Today's one thing, Morning brief, Upcoming events, then the rest, lighter and more visual
 - [x] D2 Today's schedule and Upcoming events merged
 - [~] D3 Trackers merged into one Health card: macros as now, then steps, sleep, heart rate
-- [ ] D4 Calendar: Fit-style week card, swipe between weeks; today in the theme blue; rounded day highlight
-- [ ] D5 Pomodoro timer on Career
-- [ ] D6 Bank connector removed for now
+- [x] D4 Calendar: Fit-style week card, swipe between weeks; today in the theme blue; rounded day highlight
+- [x] D5 Pomodoro timer on Career
+- [x] D6 Bank connector removed for now
 - [ ] D7 Tab overviews are summaries like Home; detail pages hold the detail
-- [ ] D8 Shorter headers (Total, Checklist, Inspiration, Admin …)
-- [ ] D9 Audit every page for leftovers (Life › Overview backlog lines, Archive) and remove them
+- [x] D8 Shorter headers (Total, Checklist, Inspiration, Admin …)
+- [x] D9 Audit every page for leftovers (Life › Overview backlog lines, Archive) and remove them
 - [ ] D10 Pages editable in HQ, saved to Notion in the background (Notes, Habits, Fitness, Archive …); nothing opens Notion
 - [ ] D11 Reading page: quote, reading list with status, chapters, progress, authors, 10-book challenge, book detail with a 3D book
-- [ ] D12 Portfolios: chart per portfolio (Freetrade, Binance, ISA, Pension)
-- [ ] D13 Create › Overview cards: YouTube and others open in the app or browser, not a blocked frame
-- [ ] D14 Health › Workouts training calendar card height
-- [ ] D15 Apartment dashboard (waiting for your final doc)
-- [ ] D16 Pebble planner reels for ideas (send them when ready)
+- [x] D12 Portfolios: chart per portfolio (Freetrade, Binance, ISA, Pension)
+- [x] D13 Create › Overview cards: YouTube and others open in the app or browser, not a blocked frame
+- [x] D14 Health › Workouts training calendar card height
+- [x] D15 Apartment dashboard (built from Apartment_Dashboard_v21 in Drive)
+- [x] D16 Planner inspiration: rebeccabuilds 2027 (life areas to goal, cadence, one task today); pebbleplanner.app gave nothing readable
 
 ## E. Countdowns
 
