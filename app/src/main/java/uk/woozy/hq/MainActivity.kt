@@ -635,7 +635,7 @@ class MainActivity : ComponentActivity() {
         ) else GlassPillNav(
             items = navItems,
             // As in Fit: the capsule glides the moment you tap and the page follows a beat later.
-            selected = pillTab, onSelect = { i -> pillTab = i; navScope.launch { kotlinx.coroutines.delay(150); tab = i; sub = "" } },
+            selected = pillTab, onSelect = { i -> pillTab = i; navScope.launch { kotlinx.coroutines.delay(60); tab = i; sub = "" } },
             backdrop = backdrop, style = gs,
             modifier = Modifier.align(Alignment.BottomCenter),
             onReselect = reselect,

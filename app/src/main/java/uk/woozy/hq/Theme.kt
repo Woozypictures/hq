@@ -406,16 +406,16 @@ internal fun DragSegments(
 // towards the tab you picked; opening or closing a page it is a short rise or drop.
 private val gmEase = androidx.compose.animation.core.CubicBezierEasing(0.215f, 0.61f, 0.355f, 1f)
 internal fun pageEnter(dir: Int, side: Boolean = true): androidx.compose.animation.EnterTransition {
-    val spec = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(266, delayMillis = 114, easing = gmEase)
+    val spec = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(240, delayMillis = 40, easing = gmEase)
     val move = if (side) androidx.compose.animation.slideInHorizontally(spec) { w -> dir * w / 15 }
     else androidx.compose.animation.slideInVertically(spec) { h -> dir * h / 40 }
-    return move + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(266, delayMillis = 114, easing = gmEase)) +
-        androidx.compose.animation.scaleIn(androidx.compose.animation.core.tween(266, delayMillis = 114, easing = gmEase), initialScale = 1.03f)
+    return move + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, delayMillis = 40, easing = gmEase)) +
+        androidx.compose.animation.scaleIn(androidx.compose.animation.core.tween(240, delayMillis = 40, easing = gmEase), initialScale = 1.02f)
 }
 internal fun pageExit(dir: Int, side: Boolean = true): androidx.compose.animation.ExitTransition {
     val spec = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(140, easing = androidx.compose.animation.core.FastOutLinearInEasing)
     val move = if (side) androidx.compose.animation.slideOutHorizontally(spec) { w -> -dir * w / 22 }
     else androidx.compose.animation.slideOutVertically(spec) { h -> -dir * h / 110 }
-    return move + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(114)) +
+    return move + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(100)) +
         androidx.compose.animation.scaleOut(androidx.compose.animation.core.tween(140), targetScale = 0.96f)
 }
