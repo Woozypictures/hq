@@ -1,5 +1,6 @@
 package uk.woozy.hq
 
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -288,7 +289,7 @@ private fun BookSheet(b: Book, tc: Color, onDismiss: () -> Unit, onSave: (org.js
             // The 3D book: the cover with a spine and page edge, turned with a drag.
             Box(
                 Modifier.size(150.dp, 220.dp).pointerInput(Unit) {
-                    androidx.compose.foundation.gestures.detectHorizontalDragGestures { ch, dx -> ch.consume(); turn = (turn + dx / 3f).coerceIn(-70f, 70f) }
+                    detectHorizontalDragGestures { ch, dx -> ch.consume(); turn = (turn + dx / 3f).coerceIn(-70f, 70f) }
                 },
                 contentAlignment = Alignment.Center,
             ) {

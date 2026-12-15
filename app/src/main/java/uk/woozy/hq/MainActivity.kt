@@ -184,6 +184,8 @@ class MainActivity : ComponentActivity() {
     private var tokenSaved by mutableStateOf(false)
     private var homeEditing by mutableStateOf(false)
     private var ringsShown = false
+    /** Opens a sub-page of the current tab (set where the tab's sub-page state lives). */
+    private var subGo: (String) -> Unit = {}
 
     private val calPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { askHealth() }
     private val healthPerm = registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { refresh(true) }
@@ -559,6 +561,7 @@ class MainActivity : ComponentActivity() {
         val th = LocalTh.current
         var tab by rememberSaveable { mutableIntStateOf(0) }
         var sub by rememberSaveable { mutableStateOf("") }
+        subGo = { sub = it }
         // Same as Woozy Fit: each tab keeps its own place, so coming back to a tab lands where you left it.
         val scrolls = remember { HashMap<Int, androidx.compose.foundation.ScrollState>() }
         val scrollOf: (Int) -> androidx.compose.foundation.ScrollState = { t -> scrolls.getOrPut(t) { androidx.compose.foundation.ScrollState(0) } }
@@ -1051,10 +1054,10 @@ class MainActivity : ComponentActivity() {
         }
         if (sub.isNotEmpty()) { Links.LIFE_PAGES.firstOrNull { it.first == sub }?.let { SubPageView(tc, it.first, it.second, s) }; return }
         Glance(tc, listOf(
-            Triple("Flat", tasksIn(s, "Flat").size.toString(), if (tasksIn(s, "Flat").size == 1) "task open" else "tasks open"),
-            Triple("Money", tasksIn(s, "Money").size.toString(), if (tasksIn(s, "Money").size == 1) "task open" else "tasks open"),
-            Triple("Travel", tasksIn(s, "Travel").size.toString(), if (tasksIn(s, "Travel").size == 1) "task open" else "tasks open"),
-            Triple("Admin", tasksIn(s, "Life admin").size.toString(), if (tasksIn(s, "Life admin").size == 1) "task open" else "tasks open"),
+            Triple("Flat", tasksIn(s, "Flat").orEmpty().size.toString(), if (tasksIn(s, "Flat").orEmpty().size == 1) "task open" else "tasks open"),
+            Triple("Money", tasksIn(s, "Money").orEmpty().size.toString(), if (tasksIn(s, "Money").orEmpty().size == 1) "task open" else "tasks open"),
+            Triple("Travel", tasksIn(s, "Travel").orEmpty().size.toString(), if (tasksIn(s, "Travel").orEmpty().size == 1) "task open" else "tasks open"),
+            Triple("Admin", tasksIn(s, "Life admin").orEmpty().size.toString(), if (tasksIn(s, "Life admin").orEmpty().size == 1) "task open" else "tasks open"),
         )) { mapOf("Flat" to "Apartment", "Money" to "Finances", "Travel" to "Travel")[it] }
         Rearrange("life", listOf("progress", "checklist", "flat", "money", "inspired", "prod", "admin")) { k ->
             when (k) {
@@ -1077,7 +1080,7 @@ class MainActivity : ComponentActivity() {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             tiles.chunked(2).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    row.forEach { (label, value, unit) -> Tile(label, value, unit, tc, Modifier.weight(1f), pageOf(label)?.let { pg -> { sub = pg } }) }
+                    row.forEach { (label, value, unit) -> Tile(label, value, unit, tc, Modifier.weight(1f), pageOf(label)?.let { pg -> { subGo(pg) } }) }
                     if (row.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
@@ -1135,7 +1138,7 @@ class MainActivity : ComponentActivity() {
         if (sub.isNotEmpty()) { Links.CAREER_PAGES.firstOrNull { it.first == sub }?.let { SubPageView(tc, it.first, it.second, s) }; return }
         run {
             val cima = s.countdowns?.firstOrNull { it.name.contains("CIMA", true) || it.name.contains("E2", true) }
-            val study = tasksIn(s, "CIMA", "Work").size
+            val study = tasksIn(s, "CIMA", "Work").orEmpty().size
             Glance(tc, listOf(
                 Triple("CIMA", cima?.days?.toString() ?: "-", if (cima != null) "days to the exam" else "no date yet"),
                 Triple("Tasks", "$study", if (study == 1) "CIMA or work task" else "CIMA and work tasks"),

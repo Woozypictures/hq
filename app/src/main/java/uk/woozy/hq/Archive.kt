@@ -1,5 +1,6 @@
 package uk.woozy.hq
 
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -344,7 +345,7 @@ private fun NodeCard(n: Node, tc: Color, q: String, ed: TreeEdit) {
 private fun Modifier.holdable(onHold: () -> Unit, onTap: () -> Unit): Modifier = composed {
     val view = androidx.compose.ui.platform.LocalView.current
     this.pointerInput(onHold, onTap) {
-        androidx.compose.foundation.gestures.detectTapGestures(
+        detectTapGestures(
             onTap = { crispTick(view); onTap() },
             onLongPress = { view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); onHold() },
         )
