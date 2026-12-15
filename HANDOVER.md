@@ -423,3 +423,15 @@ Not checked: anything on a real phone or tablet.
 - Fit: empty workout (hold Train or the + menu), steps sheet with the week, weekly goal "x of y days" on Home, past empty day sheet (trained, rest, ill, away), history cards list exercises and best sets, Edit workout steppers in m:ss, "Moved to" toast with Undo, tidy swap labels, recovery key Copy and Save, keyboard Done confirms, Edit profile opens once after setup.
 - Still open: C8 profile black screen (steps needed), C6 counters while editing, D7, D10, D11 (usable pages next).
 - Checked: CI, diffs read, desktop script syntax. Not checked on a device; Phone Link was not available this round.
+
+## 15 Dec 2026: round 4 (FIXES.md complete)
+- Usable pages: every Notion page is drawn inside HQ and the desktop (Archive.kt TreePage, arch.js). Tick to-dos, hold a line to change or delete it (double-click on the desktop), + Add a note or to-do, toggles stay closed until tapped, secret toggles hidden until Show. Databases list their entries. Notion links open in an in-app viewer. No "Open in Notion" pills left. Archive is back in Life.
+- Reading page (Reading.kt, read.js): quote, challenge shelf, reading now with +1 chapter, books by status, authors, add a book, 3D book sheet with status, stars and chapters.
+- Life, Health and Career open with four summary tiles. Home Health card holds macros plus steps, sleep and resting heart rate (homeV3 migration hides the old small cards once).
+- Done in the header while rearranging cards; rings fill once per launch; pages change without scaling; plurals; page colour behind Settings (C8 guess).
+- Sub-tab pill drags like the nav pill (GlassNav.kt, byte-identical in both apps).
+- Fit CI retries when the Robolectric jar download fails.
+- Desktop published 1797374307-e63e.
+- Checked: CI green (HQ 4f8fce7, Fit d71de65), diffs read, desktop script syntax. Phone Link: HQ Settings, Profile and targets, photo picker and back all fine, no black screen seen.
+- Not checked on a device: page editing, Reading, summary tiles, Health card, sub-tab drag, header Done, Fit empty workout and new sheets. Reading on the desktop not seen with real data (Notion query limit hit that night).
+- Open: C8 black screen needs exact steps if it comes back; C6 "Done still slides" meaning unclear.
