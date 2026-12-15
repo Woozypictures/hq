@@ -935,6 +935,8 @@ class MainActivity : ComponentActivity() {
         val err = pageErr[id]
         val pages = blocks?.filter { it.kind == "page" }.orEmpty()
         val text = blocks?.filter { it.kind != "page" && it !== quote }.orEmpty()
+        // Archive is drawn as its Notion page is laid out (pages, then coloured toggles), so it skips the plain list.
+        if (name == "Archive") { TreePage(id, tc); return }
         val hasMain = name == "Apartment" || name == "Portfolios" || quote != null || areas != null
         // This page's own cards and tasks.
         val main: @Composable () -> Unit = {
@@ -979,7 +981,7 @@ class MainActivity : ComponentActivity() {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp)) { main() }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp)) { side() }
         } else { main(); side() }
-        Pill("Open page in Notion") { open(url) }
+        if (name != "Apartment" && name != "Portfolios") Pill("Open page in Notion") { open(url) }
     }
 
     /** The day Home shows below the hero (today unless another day is picked in the strip). */

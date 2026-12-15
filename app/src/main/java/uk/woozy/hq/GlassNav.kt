@@ -1238,26 +1238,34 @@ fun GlassSubTabs(
         }
     }
     val shape = RoundedCornerShape(WoozyTokens.Radius.pill)
-    Box(modifier.fillMaxWidth().height(48.dp).solidGlass(style, shape)) {
-        Box(
-            Modifier.fillMaxSize().horizontalScroll(scroll)
-                // When every label fits, a drag along the pill picks (as on the nav pill); otherwise it scrolls.
-                .then(if (scroll.maxValue > 0) Modifier else Modifier.pointerInput(labels) {
-                    detectHorizontalDragGestures(
-                        onDragStart = { o ->
-                            val x = o.x
-                            dragIdx = lefts.indices.firstOrNull { x >= lefts[it] && x < lefts[it] + widths[it] } ?: selected
-                        },
-                        onHorizontalDrag = { change, _ ->
-                            val x = change.position.x
-                            val i = lefts.indices.firstOrNull { x >= lefts[it] && x < lefts[it] + widths[it] }
-                            if (i != null && i != dragIdx) { dragIdx = i; haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
-                        },
-                        onDragEnd = { val i = dragIdx; dragIdx = -1; if (i >= 0 && i != selected) onSelect(i) },
-                        onDragCancel = { dragIdx = -1 },
-                    )
-                }),
-        ) {
+    // Same feel as the nav pill: put a finger down and slide across to pick, with a tick on each label. When the
+    // labels overflow, holding near either end scrolls the pill along so you can reach the rest.
+    var fingerX by remember { mutableStateOf(0f) }
+    fun idxAt(viewX: Float): Int? { val x = viewX + scroll.value; return lefts.indices.firstOrNull { x >= lefts[it] && x < lefts[it] + widths[it] } }
+    fun move(viewX: Float) { fingerX = viewX; val i = idxAt(viewX); if (i != null && i != dragIdx) { dragIdx = i; haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) } }
+    fun end() { val i = dragIdx; dragIdx = -1; if (i >= 0 && i != selected) onSelect(i) }
+    val dragging = dragIdx >= 0
+    androidx.compose.runtime.LaunchedEffect(dragging) {
+        if (!dragging) return@LaunchedEffect
+        val edge = with(density) { 40.dp.toPx() }
+        while (true) {
+            val v = scroll.viewportSize.toFloat()
+            val d = when { fingerX < edge -> -(edge - fingerX) / 3f; fingerX > v - edge -> (fingerX - (v - edge)) / 3f; else -> 0f }
+            if (d != 0f) { scroll.scrollBy(d); move(fingerX) }
+            kotlinx.coroutines.delay(16)
+        }
+    }
+    Box(
+        modifier.fillMaxWidth().height(48.dp).solidGlass(style, shape)
+            .pointerInput(labels) {
+                detectHorizontalDragGestures(
+                    onDragStart = { o -> dragIdx = idxAt(o.x) ?: selected; fingerX = o.x },
+                    onHorizontalDrag = { change, _ -> change.consume(); move(change.position.x) },
+                    onDragEnd = { end() }, onDragCancel = { dragIdx = -1 },
+                )
+            },
+    ) {
+        Box(Modifier.fillMaxSize().horizontalScroll(scroll, enabled = false)) {
             Box(
                 Modifier.padding(vertical = 5.dp).offset(x = capL).width(capW).fillMaxHeight()
                     .clip(shape).background(style.capsule)

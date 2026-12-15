@@ -64,7 +64,7 @@ Status: [ ] to do, [x] done, [~] partly done. Round 1 shipped 15 Dec (Fit v0.278
 - [x] D6 Bank connector removed for now
 - [ ] D7 Tab overviews are summaries like Home; detail pages hold the detail
 - [x] D8 Shorter headers (Total, Checklist, Inspiration, Admin …)
-- [x] D9 Audit every page for leftovers (Life › Overview backlog lines, Archive) and remove them
+- [x] D9 (Archive rebuilt from the Notion layout on 15 Dec, round 4) Audit every page for leftovers (Life › Overview backlog lines, Archive) and remove them
 - [ ] D10 Pages editable in HQ, saved to Notion in the background (Notes, Habits, Fitness, Archive …); nothing opens Notion
 - [ ] D11 Reading page: quote, reading list with status, chapters, progress, authors, 10-book challenge, book detail with a 3D book
 - [x] D12 Portfolios: chart per portfolio (Freetrade, Binance, ISA, Pension)
