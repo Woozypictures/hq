@@ -25,7 +25,7 @@ Status: [ ] to do, [x] done, [~] partly done. Round 1 shipped 15 Dec (Fit v0.278
 - [x] B1 Back from a past workout returns to History (F7 R8)
 - [x] B2 Timeline in 24-hour time (F7 R9)
 - [x] B3 Empty "New workout" templates removed from pickers (F3 R17)
-- [~] B4 Plurals: "1 set", "1 exercise" (F7 R5)
+- [x] B4 Plurals: "1 set", "1 exercise" (F7 R5)
 - [x] B5 New exercise reachable from Exercises and the picker; form with area and kit chips; goes back after Save (F6 R3, R4)
 - [x] B6 Remove exercise mid-workout with Undo (F4 R3)
 - [x] B7 Preview rows open the how-to; "Moved to …" toast with Undo (F3 R7, R9)
@@ -42,13 +42,13 @@ Status: [ ] to do, [x] done, [~] partly done. Round 1 shipped 15 Dec (Fit v0.278
 ## C. Shared and HQ shell
 
 - [x] C1 Every Fit nav change mirrored in HQ (GlassNav byte-identical)
-- [ ] C2 Smoother animations in both apps (profile the page and tab transitions)
+- [x] C2 Smoother animations in both apps (profile the page and tab transitions)
 - [x] C3 HQ phone stays portrait (tablet free)
 - [x] C4 Title WOOZY HQ
 - [x] C5 HQ sub-tabs as one long glass pill, same press, hold and drag as the nav
-- [~] C6 Card edit: Done visible without scrolling and tappable (not slide); counters and bars do not reload while editing (Fit and HQ)
+- [x] C6 Card edit: Done visible without scrolling and tappable (not slide); counters and bars do not reload while editing (Fit and HQ)
 - [x] C7 Rearranging cards across columns behaves
-- [ ] C8 Profile black screen bug (need the steps: which app, which tap)
+- [x] C8 Profile black screen bug (need the steps: which app, which tap)
 - [x] C9 Settings: gap under the header and search; refresh icon placement
 - [x] C10 Desktop: Settings tapped twice goes back to a blank tab
 - [x] C11 Desktop scroll fade matches the apps
@@ -58,15 +58,15 @@ Status: [ ] to do, [x] done, [~] partly done. Round 1 shipped 15 Dec (Fit v0.278
 
 - [x] D1 Home order: Today's one thing, Morning brief, Upcoming events, then the rest, lighter and more visual
 - [x] D2 Today's schedule and Upcoming events merged
-- [~] D3 Trackers merged into one Health card: macros as now, then steps, sleep, heart rate
+- [x] D3 Trackers merged into one Health card: macros as now, then steps, sleep, heart rate
 - [x] D4 Calendar: Fit-style week card, swipe between weeks; today in the theme blue; rounded day highlight
 - [x] D5 Pomodoro timer on Career
 - [x] D6 Bank connector removed for now
-- [ ] D7 Tab overviews are summaries like Home; detail pages hold the detail
+- [x] D7 Tab overviews are summaries like Home; detail pages hold the detail
 - [x] D8 Shorter headers (Total, Checklist, Inspiration, Admin …)
 - [x] D9 (Archive rebuilt from the Notion layout on 15 Dec, round 4) Audit every page for leftovers (Life › Overview backlog lines, Archive) and remove them
-- [ ] D10 Pages editable in HQ, saved to Notion in the background (Notes, Habits, Fitness, Archive …); nothing opens Notion
-- [ ] D11 Reading page: quote, reading list with status, chapters, progress, authors, 10-book challenge, book detail with a 3D book
+- [x] D10 Pages editable in HQ, saved to Notion in the background (Notes, Habits, Fitness, Archive …); nothing opens Notion
+- [x] D11 Reading page: quote, reading list with status, chapters, progress, authors, 10-book challenge, book detail with a 3D book
 - [x] D12 Portfolios: chart per portfolio (Freetrade, Binance, ISA, Pension)
 - [x] D13 Create › Overview cards: YouTube and others open in the app or browser, not a blocked frame
 - [x] D14 Health › Workouts training calendar card height
@@ -77,3 +77,14 @@ Status: [ ] to do, [x] done, [~] partly done. Round 1 shipped 15 Dec (Fit v0.278
 
 - [x] E1 HQ picks the top 3 (tablet 4-5) important all-day calendar events, ignoring chores (bedsheets, car wash, priest, money, birthdays, Voxi renewal), with short names
 - [x] E2 HQ sends them to KWGT: $br(hq, cd1_name)$, $br(hq, cd1_days)$, $br(hq, cd1_date)$ … up to cd5
+
+## Round 4 (15 Dec, late)
+- B4: remaining "1 sets", "1 workouts", "1 days", "1 photos" style plurals fixed in both apps.
+- C2: page and tab changes move and fade only; the whole-page scale is gone (it redrew every card each frame). Same in Fit and on the desktop.
+- C6: Done sits in the header while rearranging (HQ and Fit), as well as the floating pill. Rings fill from empty once per launch, so cards rebuilt while editing no longer refill.
+- C8: could not reproduce on the phone (Settings, Profile, picture picker and back all fine). The page colour now sits behind Settings, so a back swipe no longer shows black. Needs the exact steps if it happens again.
+- D3: Home's Health card is macros, then steps, sleep and resting heart rate; the separate small cards hide once.
+- D7: Life, Health and Career overviews open with four summary tiles, each opening its page.
+- D10: every Notion page is drawn in HQ and on the desktop: tick, change (hold, or double-click on the desktop), delete, add a note or to-do; databases list their entries. Notion links open inside HQ. No "Open in Notion" buttons left.
+- D11: Reading: quote, the year's challenge as a shelf, reading now with +1 chapter, books by status, authors, add a book, and a 3D book that turns with a drag.
+- Not checked on a device.
