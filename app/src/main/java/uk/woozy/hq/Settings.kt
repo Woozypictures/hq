@@ -13,7 +13,7 @@ import kotlin.math.roundToInt
 
 val HOME_CARDS = listOf("schedule", "trackers", "habits", "one", "brief", "headsup", "tasks", "week", "slipping", "checklist", "since", "waiting", "hints", "vitals", "calories", "events", "countdowns", "feed", "steps", "sleep", "rhr")
 /** The quick-glance Home: the morning view without the cards other widgets and tabs already cover. */
-val GLANCE_ORDER = listOf("schedule", "trackers", "habits", "one", "brief", "headsup", "tasks", "week", "events", "countdowns", "since", "slipping")
+val GLANCE_ORDER = listOf("one", "brief", "events", "countdowns", "tasks", "calories", "vitals", "habits", "week", "headsup", "since", "slipping")
 val HOME_NAMES = mapOf(
     "schedule" to "Day schedule", "trackers" to "Trackers", "habits" to "Habits", "one" to "Today's one thing", "week" to "This week", "slipping" to "Improving or slipping", "checklist" to "Money day checklist",
     "brief" to "Morning brief and quote", "headsup" to "Heads up", "since" to "Since yesterday", "waiting" to "Waiting on others", "hints" to "Connect hints",
@@ -74,7 +74,7 @@ data class Settings(
         put("time24", time24); put("stepsTarget", stepsTarget); put("sleepTargetMin", sleepTargetMin)
         put("caloriesTarget", caloriesTarget); put("proteinTarget", proteinTarget); put("fibreTarget", fibreTarget)
         put("waterTargetMl", waterTargetMl); put("weighInsPerWeek", weighInsPerWeek)
-        put("healthHidden", JSONArray(healthHidden.toList())); put("homeOrder", JSONArray(homeOrder))
+        put("healthHidden", JSONArray(healthHidden.toList())); put("homeOrder", JSONArray(homeOrder)); put("homeV2", true)
         put("homeHidden", JSONArray(homeHidden.toList()))
         put("tabOrder", JSONObject().also { o -> tabOrder.forEach { (k, v) -> o.put(k, JSONArray(v)) } })
         put("autoRefresh", autoRefresh); put("intervalMin", intervalMin); put("refreshOnLaunch", refreshOnLaunch)
@@ -97,7 +97,11 @@ data class Settings(
             val saved = list("homeOrder")?.filter { it in HOME_CARDS }?.distinct()
             // New cards: Today's one thing goes first, the rest come after Priority tasks.
             val order0 = if (saved != null && "vitals" in saved) saved else b.homeOrder
-            val order = order0.let { o ->
+            // 15 Dec: Home leads with Today's one thing, Morning brief and Upcoming events; Day schedule (same as
+            // Upcoming events) and Trackers (same as the macros and steps cards) are hidden. Done once.
+            val v2 = o.optBoolean("homeV2", false)
+            val order1 = if (v2) order0 else GLANCE_ORDER + order0.filter { it !in GLANCE_ORDER }
+            val order = order1.let { o ->
                 var l = o
                 if ("one" !in l) l = listOf("one") + l
                 listOf("week", "slipping", "checklist").reversed().forEach { k -> if (k !in l) { val i = l.indexOf("tasks"); l = if (i >= 0) l.take(i + 1) + k + l.drop(i + 1) else l + k } }
@@ -127,7 +131,8 @@ data class Settings(
                 healthHidden = list("healthHidden")?.filter { it in HEALTH_CARDS }?.toSet() ?: b.healthHidden,
                 homeOrder = order + HOME_CARDS.filter { it !in order },
                 // Settings saved before the plan cards existed: keep the money-day list off Home (it lives on Life).
-                homeHidden = (list("homeHidden")?.filter { it in HOME_CARDS }?.toSet() ?: b.homeHidden) + (if (o.has("homeHidden") && !o.optBoolean("planSeed")) setOf("checklist") else emptySet()),
+                homeHidden = (list("homeHidden")?.filter { it in HOME_CARDS }?.toSet() ?: b.homeHidden) + (if (o.has("homeHidden") && !o.optBoolean("planSeed")) setOf("checklist") else emptySet()) +
+                    (if (!o.optBoolean("homeV2", false)) setOf("schedule", "trackers") else emptySet()) - (if (!o.optBoolean("homeV2", false)) setOf("one", "brief", "events", "calories", "vitals") else emptySet()),
                 tabOrder = o.optJSONObject("tabOrder")?.let { to -> to.keys().asSequence().associateWith { k -> to.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList() } } ?: b.tabOrder,
                 autoRefresh = bool("autoRefresh", b.autoRefresh),
                 intervalMin = int("intervalMin", b.intervalMin, 15, 1440),
