@@ -662,12 +662,24 @@ fun SmoothRefreshBox(
     val top = androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     androidx.compose.material3.pulltorefresh.PullToRefreshBox(
         isRefreshing = held, onRefresh = onRefresh, state = state, modifier = modifier,
+        // A small round glass button that slides down with the pull and fills a thin ring, then spins while it
+        // refreshes: no Material disc, so it sits with the rest of the glass.
         indicator = {
-            androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator(
-                state = state, isRefreshing = held, containerColor = container, color = accent,
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = top)
-                    .graphicsLayer { alpha = if (held || state.distanceFraction > 0f) 1f else 0f },
-            )
+            val f = state.distanceFraction
+            Box(
+                Modifier.align(Alignment.TopCenter).padding(top = top + 6.dp)
+                    .graphicsLayer {
+                        val k = if (held) 1f else f.coerceIn(0f, 1.2f)
+                        translationY = (k - 1f) * 48.dp.toPx(); alpha = if (held) 1f else (f * 1.6f).coerceIn(0f, 1f)
+                        val sc = 0.7f + 0.3f * k.coerceAtMost(1f); scaleX = sc; scaleY = sc
+                    }
+                    .size(36.dp).shadow(8.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.2f), spotColor = Color.Black.copy(alpha = 0.2f))
+                    .clip(CircleShape).background(container).border(1.dp, accent.copy(alpha = 0.15f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (held) androidx.compose.material3.CircularProgressIndicator(color = accent, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+                else androidx.compose.material3.CircularProgressIndicator(progress = { f.coerceIn(0f, 1f) }, color = accent, strokeWidth = 2.dp, trackColor = Color.Transparent, modifier = Modifier.size(18.dp))
+            }
         },
         content = content,
     )
