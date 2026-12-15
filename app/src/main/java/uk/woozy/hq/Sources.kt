@@ -384,6 +384,7 @@ object CountdownSrc {
         val out = mutableListOf<Countdown>()
         c.contentResolver.query(uri, arrayOf(
             CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN, CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.VISIBLE,
+            CalendarContract.Instances.DESCRIPTION,
         ), null, null, CalendarContract.Instances.BEGIN + " ASC")?.use { cur ->
             while (cur.moveToNext() && out.size < max) {
                 if (cur.getInt(3) == 0 || cur.getInt(2) != 1) continue
@@ -395,20 +396,29 @@ object CountdownSrc {
                 // All-day instances are stored at UTC midnight.
                 val day = Instant.ofEpochMilli(cur.getLong(1)).atZone(java.time.ZoneOffset.UTC).toLocalDate()
                 if (day.isBefore(today)) continue
-                out += Countdown(short(title), day.toString(), java.time.temporal.ChronoUnit.DAYS.between(today, day), "")
+                out += Countdown(short(title, cur.getString(4)), day.toString(), java.time.temporal.ChronoUnit.DAYS.between(today, day), "")
             }
         }
         return out
     }
 
-    /** Emoji and brackets out, then cut at a word so it fits about 14 letters. */
-    fun short(t: String): String {
-        val clean = t.replace(Regex("[\\(\\[].*?[\\)\\]]"), "").replace(Regex("[^\\p{L}\\p{N} &'-]"), "").replace(Regex("\\s+"), " ").trim()
-        if (clean.length <= 14) return clean
-        val words = clean.split(' ')
-        var acc = ""
-        for (w in words) { val next = if (acc.isEmpty()) w else "$acc $w"; if (next.length > 14) break; acc = next }
-        return acc.ifEmpty { clean.take(14) }
+    private val STOP = setOf("the", "a", "an", "my", "our", "to", "at", "for", "with", "w", "and", "go", "see", "trip")
+
+    /**
+     * One short word for a small widget: "Date w Antonia" is Date, "Avengers: Doomsday" is Doom, "Watch Tour / Echo
+     * Team Day" is Watch. After a colon the second half is the name; "-day" endings are dropped from long words.
+     * Write "short: Name" in the event's description to choose it yourself.
+     */
+    fun short(t: String, note: String? = null): String {
+        note?.lineSequence()?.map { it.trim() }?.firstOrNull { it.startsWith("short:", ignoreCase = true) }
+            ?.substringAfter(':')?.trim()?.takeIf { it.isNotEmpty() }?.let { return it.take(10) }
+        val clean = t.replace(Regex("[\\(\\[].*?[\\)\\]]"), " ").replace(Regex("[^\\p{L}\\p{N}:/ &'-]"), " ").replace(Regex("\\s+"), " ").trim()
+        val part = (if (clean.contains(':')) clean.substringAfter(':') else clean).split('/', '-', '&').first().trim()
+        val word = part.split(' ').map { it.trim('\'', ':') }.firstOrNull { it.isNotEmpty() && it.lowercase() !in STOP } ?: part.ifEmpty { clean }
+        var w = word
+        if (w.length > 6) w = w.removeSuffix("sday").removeSuffix("day").removeSuffix("Day").ifEmpty { word }
+        if (w.length > 8) w = w.take(7)
+        return if (w.length <= 5 && w.all { it.isUpperCase() || it.isDigit() }) w else w.lowercase().replaceFirstChar { it.uppercase() }
     }
 }
 

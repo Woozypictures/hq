@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -328,22 +329,24 @@ fun SettingsScreen(
         ) {
             if (open.isEmpty()) {
                 // Same parts as Woozy Fit's Settings: outlined search with a magnifier, group labels, cards of icon rows.
-                androidx.compose.material3.OutlinedTextField(
-                    value = query, onValueChange = { query = it }, singleLine = true,
-                    placeholder = { T("Search settings", 15.sp, th.muted) },
-                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = th.muted) },
-                    trailingIcon = {
-                        if (query.isNotEmpty()) Icon(Icons.Rounded.Close, contentDescription = "Clear search", tint = th.muted,
-                            modifier = Modifier.size(40.dp).clip(CircleShape).tickable { query = "" }.padding(8.dp))
-                    },
-                    textStyle = TextStyle(fontFamily = GSans, fontSize = 15.sp, color = th.fg),
-                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = th.tab[0], unfocusedBorderColor = th.fg.copy(alpha = 0.18f),
-                        focusedTextColor = th.fg, unfocusedTextColor = th.fg, cursorColor = th.fg,
-                    ),
-                    shape = RoundedCornerShape(28.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                // The same search pill as everywhere else in the apps, with room under the title.
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(24.dp)).background(if (th.glass) Color(0x1FFFFFFF) else lerp(th.panel, th.fg, 0.08f)).padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Rounded.Search, contentDescription = null, tint = th.muted, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Box(Modifier.weight(1f)) {
+                        if (query.isEmpty()) T("Search settings", 15.sp, th.muted)
+                        BasicTextField(
+                            value = query, onValueChange = { query = it }, singleLine = true,
+                            textStyle = TextStyle(fontFamily = GSans, fontSize = 15.sp, color = th.fg), cursorBrush = SolidColor(th.fg),
+                            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Search settings" },
+                        )
+                    }
+                    if (query.isNotEmpty()) Icon(Icons.Rounded.Close, contentDescription = "Clear search", tint = th.muted, modifier = Modifier.size(32.dp).clip(CircleShape).tickable { query = "" }.padding(6.dp))
+                }
                 val q = query.trim().lowercase()
                 if (q.isNotEmpty()) {
                     val hits = SETTING_PAGES.filter { e -> q.split(' ').filter { it.isNotBlank() }.all { w -> "${e.title} ${e.caption} ${e.words}".lowercase().contains(w) } }

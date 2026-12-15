@@ -1,4 +1,7 @@
 package uk.woozy.hq
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.onPlaced
 
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.role
@@ -1189,3 +1192,86 @@ fun GlassDropdownItem(text: @Composable () -> Unit, onClick: () -> Unit) {
         ) { text() }
     }
 }
+
+/**
+ * Sub-pages of a tab as one long glass pill (HQ's Overview, Apartment, Money...): the same capsule as the nav pill
+ * slides behind the picked one, a drag along the pill moves it with a tick on each label and picks where you let go,
+ * and the row scrolls so the picked label stays in view. Solid glass, so it can sit inside the scrolling page.
+ */
+@Composable
+fun GlassSubTabs(
+    labels: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    style: GlassStyle,
+    modifier: Modifier = Modifier,
+) {
+    val haptic = LocalHapticFeedback.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val scroll = androidx.compose.foundation.rememberScrollState()
+    val lefts = remember(labels) { androidx.compose.runtime.mutableStateListOf<Float>().apply { repeat(labels.size) { add(0f) } } }
+    val widths = remember(labels) { androidx.compose.runtime.mutableStateListOf<Float>().apply { repeat(labels.size) { add(0f) } } }
+    var dragIdx by remember { mutableStateOf(-1) }
+    val shownIdx = if (dragIdx >= 0) dragIdx else selected.coerceIn(0, (labels.size - 1).coerceAtLeast(0))
+    val reduce = rememberReduceMotion()
+    val spec = if (reduce) tween<androidx.compose.ui.unit.Dp>(0) else androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = 420f)
+    val capL by animateDpAsState(with(density) { (lefts.getOrElse(shownIdx) { 0f }).toDp() }, spec, label = "subL")
+    val capW by animateDpAsState(with(density) { (widths.getOrElse(shownIdx) { 0f }).toDp() }, spec, label = "subW")
+    androidx.compose.runtime.LaunchedEffect(selected, lefts.toList()) {
+        val l = lefts.getOrElse(selected) { 0f }; val w = widths.getOrElse(selected) { 0f }
+        if (w > 0f) {
+            val pad = with(density) { 24.dp.toPx() }
+            if (l - pad < scroll.value) scroll.animateScrollTo((l - pad).toInt().coerceAtLeast(0))
+            else if (l + w + pad > scroll.value + scroll.viewportSize) scroll.animateScrollTo((l + w + pad - scroll.viewportSize).toInt())
+        }
+    }
+    val shape = RoundedCornerShape(WoozyTokens.Radius.pill)
+    Box(modifier.fillMaxWidth().height(48.dp).solidGlass(style, shape)) {
+        Box(
+            Modifier.fillMaxSize().horizontalScroll(scroll)
+                // When every label fits, a drag along the pill picks (as on the nav pill); otherwise it scrolls.
+                .then(if (scroll.maxValue > 0) Modifier else Modifier.pointerInput(labels) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { o ->
+                            val x = o.x
+                            dragIdx = lefts.indices.firstOrNull { x >= lefts[it] && x < lefts[it] + widths[it] } ?: selected
+                        },
+                        onHorizontalDrag = { change, _ ->
+                            val x = change.position.x
+                            val i = lefts.indices.firstOrNull { x >= lefts[it] && x < lefts[it] + widths[it] }
+                            if (i != null && i != dragIdx) { dragIdx = i; haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+                        },
+                        onDragEnd = { val i = dragIdx; dragIdx = -1; if (i >= 0 && i != selected) onSelect(i) },
+                        onDragCancel = { dragIdx = -1 },
+                    )
+                }),
+        ) {
+            Box(
+                Modifier.padding(vertical = 5.dp).offset(x = capL).width(capW).fillMaxHeight()
+                    .clip(shape).background(style.capsule)
+                    .graphicsLayer { val k = if (dragIdx >= 0) 1.04f else 1f; scaleX = k; scaleY = k },
+            )
+            Row(Modifier.fillMaxHeight().padding(horizontal = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                labels.forEachIndexed { i, label ->
+                    val on = i == shownIdx
+                    Box(
+                        Modifier.fillMaxHeight()
+                            .onSizeChanged { widths[i] = it.width.toFloat() }
+                            .onPlaced { c -> lefts[i] = c.positionInParent().x + with(density) { 5.dp.toPx() } }
+                            .clip(shape)
+                            .tickable(onClickLabel = label) { if (i == selected) Unit else onSelect(i) }
+                            .semantics { this.selected = on }
+                            .padding(horizontal = 16.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        androidx.compose.material3.Text(
+                            label, maxLines = 1,
+                            style = androidx.compose.ui.text.TextStyle(fontSize = 14.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, color = if (on) style.ink else style.muted),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+

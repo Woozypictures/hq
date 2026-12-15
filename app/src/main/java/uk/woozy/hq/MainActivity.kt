@@ -911,11 +911,10 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun SubNav(tc: Color, pages: List<Pair<String, String>>, sel: String, pick: (String) -> Unit) {
         val th = LocalTh.current
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            (listOf("" to "Overview") + pages.map { it.first to it.first }).forEach { (k, label) ->
-                HqChip(label, sel == k, tint = tc, caps = true) { pick(k) }
-            }
-        }
+        // One long glass pill, like the nav: the capsule slides to the picked page.
+        val keys = listOf("") + pages.map { it.first }
+        val gs = remember(th) { glassStyle(th.dark, th.fg, th.muted) }
+        GlassSubTabs(listOf("Overview") + pages.map { it.first }, keys.indexOf(sel).coerceAtLeast(0), { pick(keys[it]) }, gs)
     }
 
     @Composable
@@ -1364,7 +1363,7 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun HintsCard(s: Snapshot) {
-        val list = s.feed?.optJSONArray("connect_hints").strs().filter { !(s.health != null && it.contains("Health Connect", true)) && !it.contains("strava", true) }
+        val list = s.feed?.optJSONArray("connect_hints").strs().filter { !(s.health != null && it.contains("Health Connect", true)) && !it.contains("strava", true) && !it.contains("bank", true) && !it.contains("moneyhub", true) }
         if (list.isEmpty()) return
         Section("Connect to unlock") { Panel { list.forEach { Line(it) } } }
     }
