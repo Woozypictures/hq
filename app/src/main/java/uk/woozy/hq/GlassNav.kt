@@ -1251,7 +1251,7 @@ fun GlassSubTabs(
         while (true) {
             val v = scroll.viewportSize.toFloat()
             val d = when { fingerX < edge -> -(edge - fingerX) / 3f; fingerX > v - edge -> (fingerX - (v - edge)) / 3f; else -> 0f }
-            if (d != 0f) { scroll.scrollBy(d); move(fingerX) }
+            if (d != 0f) { scroll.dispatchRawDelta(d); move(fingerX) }
             kotlinx.coroutines.delay(16)
         }
     }
