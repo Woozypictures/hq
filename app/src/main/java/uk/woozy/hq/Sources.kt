@@ -412,7 +412,7 @@ object CountdownSrc {
     fun short(t: String, note: String? = null): String {
         note?.lineSequence()?.map { it.trim() }?.firstOrNull { it.startsWith("short:", ignoreCase = true) }
             ?.substringAfter(':')?.trim()?.takeIf { it.isNotEmpty() }?.let { return it.take(10) }
-        val clean = t.replace(Regex("[\\(\\[].*?[\\)\\]]"), " ").replace(Regex("[^\\p{L}\\p{N}:/ &'-]"), " ").replace(Regex("\\s+"), " ").trim()
+        val clean = t.replace(Regex("(\\p{Ll})w/?(\\p{Lu})"), "$1 w $2").replace(Regex("[\\(\\[].*?[\\)\\]]"), " ").replace(Regex("[^\\p{L}\\p{N}:/ &'-]"), " ").replace(Regex("\\s+"), " ").trim()
         val part = (if (clean.contains(':')) clean.substringAfter(':') else clean).split('/', '-', '&').first().trim()
         val word = part.split(' ').map { it.trim('\'', ':') }.firstOrNull { it.isNotEmpty() && it.lowercase() !in STOP } ?: part.ifEmpty { clean }
         var w = word
