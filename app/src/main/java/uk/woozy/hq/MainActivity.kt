@@ -523,6 +523,10 @@ class MainActivity : ComponentActivity() {
 
     /** Opens the matching Google Calendar event for a countdown, or the calendar on that date. */
     private fun openCountdown(c: Countdown) {
+        // Calendar countdowns carry their event's address, so open that event directly.
+        if (c.url.startsWith("content://com.android.calendar/events/")) {
+            c.url.substringAfterLast('/').toLongOrNull()?.let { openEvent(it); return }
+        }
         val day = try { LocalDate.parse(c.date) } catch (_: Exception) { null }
         if (day != null && CalendarSrc.granted(this)) {
             try {

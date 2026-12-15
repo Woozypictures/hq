@@ -88,3 +88,8 @@ Status: [ ] to do, [x] done, [~] partly done. Round 1 shipped 15 Dec (Fit v0.278
 - D10: every Notion page is drawn in HQ and on the desktop: tick, change (hold, or double-click on the desktop), delete, add a note or to-do; databases list their entries. Notion links open inside HQ. No "Open in Notion" buttons left.
 - D11: Reading: quote, the year's challenge as a shelf, reading now with +1 chapter, books by status, authors, add a book, and a 3D book that turns with a drag.
 - Not checked on a device.
+
+## Round 5 (15 Dec, night)
+- C6: the desktop's Done pill needed two clicks. The hold that starts rearranging left a "swallow the next click" flag set when the page redrew under the press; every new press now clears it. Desktop 1797376757-1440.
+- C8: closed by Mahesh (not seen again).
+- E2: KWGT variables confirmed working by Mahesh. New $br(hq, cd1_link)$ ... cd5_link: the calendar event's address, for a KWGT Open link touch action. HQ's own countdown tiles open the same event directly.

@@ -384,7 +384,7 @@ object CountdownSrc {
         val out = mutableListOf<Countdown>()
         c.contentResolver.query(uri, arrayOf(
             CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN, CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.VISIBLE,
-            CalendarContract.Instances.DESCRIPTION,
+            CalendarContract.Instances.DESCRIPTION, CalendarContract.Instances.EVENT_ID,
         ), null, null, CalendarContract.Instances.BEGIN + " ASC")?.use { cur ->
             while (cur.moveToNext() && out.size < max) {
                 if (cur.getInt(3) == 0 || cur.getInt(2) != 1) continue
@@ -396,7 +396,7 @@ object CountdownSrc {
                 // All-day instances are stored at UTC midnight.
                 val day = Instant.ofEpochMilli(cur.getLong(1)).atZone(java.time.ZoneOffset.UTC).toLocalDate()
                 if (day.isBefore(today)) continue
-                out += Countdown(short(title, cur.getString(4)), day.toString(), java.time.temporal.ChronoUnit.DAYS.between(today, day), "")
+                out += Countdown(short(title, cur.getString(4)), day.toString(), java.time.temporal.ChronoUnit.DAYS.between(today, day), "content://com.android.calendar/events/" + cur.getLong(5))
             }
         }
         return out
@@ -422,7 +422,11 @@ object CountdownSrc {
     }
 }
 
-/** Sends the countdowns to KWGT: $br(hq, cd1_name)$, $br(hq, cd1_days)$, $br(hq, cd1_date)$ ... up to cd5, and cd_count. */
+/**
+ * Sends the countdowns to KWGT: $br(hq, cd1_name)$, $br(hq, cd1_days)$, $br(hq, cd1_date)$, $br(hq, cd1_link)$ ... up to cd5,
+ * and cd_count. cdN_link is the calendar event's address (content://com.android.calendar/events/<id>) for a KWGT Open link
+ * touch action; it is empty for a countdown that came from Notion.
+ */
 object Kustom {
     fun send(c: Context, list: List<Countdown>) {
         val names = ArrayList<String>(); val values = ArrayList<String>()
@@ -430,6 +434,7 @@ object Kustom {
             val cd = list.getOrNull(i)
             names += "cd${i + 1}_name"; values += cd?.name.orEmpty()
             names += "cd${i + 1}_days"; values += cd?.days?.toString().orEmpty()
+            names += "cd${i + 1}_link"; values += cd?.url?.takeIf { it.startsWith("content://") }.orEmpty()
             names += "cd${i + 1}_date"; values += cd?.date?.let { runCatching { LocalDate.parse(it).format(java.time.format.DateTimeFormatter.ofPattern("d MMM", java.util.Locale.UK)) }.getOrNull() }.orEmpty()
         }
         names += "cd_count"; values += list.size.toString()
