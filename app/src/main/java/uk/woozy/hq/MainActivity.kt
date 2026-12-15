@@ -1053,6 +1053,11 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun LifeTab(s: Snapshot, sub: String) {
         val tc = LocalTh.current.tab[1]
+        if (sub == "Apartment") {
+            LaunchedEffect(Unit) { loadApt() }
+            ApartmentPage(apt, aptErr, tc, onSave = ::saveApt) { FlatCard(tc) }
+            return
+        }
         if (sub.isNotEmpty()) { Links.LIFE_PAGES.firstOrNull { it.first == sub }?.let { SubPageView(tc, it.first, it.second, s) }; return }
         Rearrange("life", listOf("progress", "checklist", "flat", "money", "inspired", "prod", "admin")) { k ->
             when (k) {
@@ -2018,6 +2023,27 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             try { flat = withContext(Dispatchers.IO) { NotionSrc.flat(token) }; flatErr = null }
             catch (e: Exception) { flatErr = friendly(e.message ?: "Couldn't load the flat databases") }
+        }
+    }
+
+    // Life > Apartment: the model from Notion (HQ Apartment model), edited here and written back in the background.
+    private var apt by mutableStateOf<AptModel?>(null)
+    private var aptErr by mutableStateOf<String?>(null)
+    private fun loadApt() {
+        val token = Store.token(this)
+        if (token.isEmpty()) { aptErr = "Add your Notion token in Settings > Data and connections"; return }
+        lifecycleScope.launch {
+            try { apt = withContext(Dispatchers.IO) { NotionSrc.readCode(token, APARTMENT_MODEL_PAGE)?.let { AptModel(org.json.JSONObject(it)) } }; aptErr = if (apt == null) "The HQ Apartment model page has no figures yet" else null }
+            catch (e: Exception) { aptErr = friendly(e.message ?: "Couldn't load the apartment figures") }
+        }
+    }
+    private fun saveApt(m: AptModel) {
+        apt = m
+        val token = Store.token(this)
+        lifecycleScope.launch {
+            runCatching { withContext(Dispatchers.IO) { NotionSrc.writeCode(token, APARTMENT_MODEL_PAGE, m.o.toString()) } }
+                .onSuccess { toastMsg = "Saved"; toastTick++ }
+                .onFailure { toastMsg = "Couldn't save to Notion: " + friendly(it.message ?: ""); toastTick++ }
         }
     }
 
