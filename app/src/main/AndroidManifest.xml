@@ -33,6 +33,7 @@
         <package android:name="com.twitter.android" />
         <package android:name="com.cronometer.android" />
         <package android:name="uk.woozy.fit" />
+        <package android:name="com.samsung.android.calendar" />
     </queries>
 
     <application
@@ -54,6 +55,22 @@
             </intent-filter>
             <intent-filter>
                 <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
+        </activity>
+
+        <!-- hq://event/<id>: KWGT countdown taps open that calendar event (EventLink.kt). -->
+        <activity
+            android:name=".EventLinkActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="hq" android:host="event" />
             </intent-filter>
         </activity>
 

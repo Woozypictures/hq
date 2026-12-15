@@ -424,8 +424,8 @@ object CountdownSrc {
 
 /**
  * Sends the countdowns to KWGT: $br(hq, cd1_name)$, $br(hq, cd1_days)$, $br(hq, cd1_date)$, $br(hq, cd1_link)$ ... up to cd5,
- * and cd_count. cdN_link is the calendar event's address (content://com.android.calendar/events/<id>) for a KWGT Open link
- * touch action; it is empty for a countdown that came from Notion.
+ * and cd_count. cdN_link is hq://event/<id> for a KWGT Open link touch action: HQ opens that event in Samsung Calendar
+ * (EventLinkActivity). It is empty for a countdown that came from Notion.
  */
 object Kustom {
     fun send(c: Context, list: List<Countdown>) {
@@ -434,7 +434,7 @@ object Kustom {
             val cd = list.getOrNull(i)
             names += "cd${i + 1}_name"; values += cd?.name.orEmpty()
             names += "cd${i + 1}_days"; values += cd?.days?.toString().orEmpty()
-            names += "cd${i + 1}_link"; values += cd?.url?.takeIf { it.startsWith("content://") }.orEmpty()
+            names += "cd${i + 1}_link"; values += cd?.url?.takeIf { it.startsWith("content://com.android.calendar/events/") }?.let { "hq://event/" + it.substringAfterLast('/') }.orEmpty()
             names += "cd${i + 1}_date"; values += cd?.date?.let { runCatching { LocalDate.parse(it).format(java.time.format.DateTimeFormatter.ofPattern("d MMM", java.util.Locale.UK)) }.getOrNull() }.orEmpty()
         }
         names += "cd_count"; values += list.size.toString()

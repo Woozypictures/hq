@@ -550,7 +550,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openEvent(id: Long) {
-        try { startActivity(Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id))) } catch (_: Exception) { }
+        CalendarOpen.event(this, id)
     }
 
     private fun openCalendar() {

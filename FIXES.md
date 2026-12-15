@@ -93,3 +93,5 @@ Status: [ ] to do, [x] done, [~] partly done. Round 1 shipped 15 Dec (Fit v0.278
 - C6: the desktop's Done pill needed two clicks. The hold that starts rearranging left a "swallow the next click" flag set when the page redrew under the press; every new press now clears it. The pill also slid about 80 px on press: the shared button press (scale .97) replaced its centring translate; it is now centred by margin and only shrinks. Desktop 1797376941-bf15.
 - C8: closed by Mahesh (not seen again).
 - E2: KWGT variables confirmed working by Mahesh. New $br(hq, cd1_link)$ ... cd5_link: the calendar event's address, for a KWGT Open link touch action. HQ's own countdown tiles open the same event directly.
+- Desktop: date line no longer refreshes; sub-pages are one long sliding glass pill when the menu is closed (as HQ). Desktop 1797377636-bd73.
+- E2: cdN_link changed to hq://event/<id> so the tap opens Samsung Calendar through HQ (the content:// link opened Google).
