@@ -1079,6 +1079,7 @@ fun GlassRestPill(
     val drag = remember { androidx.compose.animation.core.Animatable(0f) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val skipPx = with(androidx.compose.ui.platform.LocalDensity.current) { 96.dp.toPx() }
+    val haptic = LocalHapticFeedback.current
     Row(
         modifier
             .graphicsLayer { translationX = drag.value; alpha = 1f - (kotlin.math.abs(drag.value) / (skipPx * 2.2f)).coerceIn(0f, 0.6f) }
@@ -1089,7 +1090,13 @@ fun GlassRestPill(
                         else scope.launch { drag.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 500f)) }
                     },
                     onDragCancel = { scope.launch { drag.animateTo(0f) } },
-                    onHorizontalDrag = { _, dx -> scope.launch { drag.snapTo(drag.value + dx) } },
+                    onHorizontalDrag = { _, dx ->
+                        // A tick as the swipe crosses the point where letting go skips the rest, and again if it comes back.
+                        val was = kotlin.math.abs(drag.value) > skipPx
+                        val now = kotlin.math.abs(drag.value + dx) > skipPx
+                        if (was != now) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        scope.launch { drag.snapTo(drag.value + dx) }
+                    },
                 )
             }
             .height(56.dp)
