@@ -17,7 +17,7 @@ val GLANCE_ORDER = listOf("one", "brief", "events", "countdowns", "tasks", "calo
 val HOME_NAMES = mapOf(
     "schedule" to "Day schedule", "trackers" to "Trackers", "habits" to "Habits", "one" to "Today's one thing", "week" to "This week", "slipping" to "Improving or slipping", "checklist" to "Money day checklist",
     "brief" to "Morning brief and quote", "headsup" to "Heads up", "since" to "Since yesterday", "waiting" to "Waiting on others", "hints" to "Connect hints",
-    "tasks" to "Priority tasks", "vitals" to "Steps, sleep and heart rate (small cards)", "calories" to "Calories and macros",
+    "tasks" to "Priority tasks", "vitals" to "Steps, sleep and heart rate (small cards)", "calories" to "Health: macros, steps, sleep, heart rate",
     "steps" to "Steps (wide card)", "sleep" to "Sleep (wide card)", "rhr" to "Resting heart rate (wide card)",
     "events" to "Upcoming events", "countdowns" to "Countdowns", "feed" to "HQ Feed",
 )
@@ -74,7 +74,7 @@ data class Settings(
         put("time24", time24); put("stepsTarget", stepsTarget); put("sleepTargetMin", sleepTargetMin)
         put("caloriesTarget", caloriesTarget); put("proteinTarget", proteinTarget); put("fibreTarget", fibreTarget)
         put("waterTargetMl", waterTargetMl); put("weighInsPerWeek", weighInsPerWeek)
-        put("healthHidden", JSONArray(healthHidden.toList())); put("homeOrder", JSONArray(homeOrder)); put("homeV2", true)
+        put("healthHidden", JSONArray(healthHidden.toList())); put("homeOrder", JSONArray(homeOrder)); put("homeV2", true); put("homeV3", true)
         put("homeHidden", JSONArray(homeHidden.toList()))
         put("tabOrder", JSONObject().also { o -> tabOrder.forEach { (k, v) -> o.put(k, JSONArray(v)) } })
         put("autoRefresh", autoRefresh); put("intervalMin", intervalMin); put("refreshOnLaunch", refreshOnLaunch)
@@ -132,7 +132,9 @@ data class Settings(
                 homeOrder = order + HOME_CARDS.filter { it !in order },
                 // Settings saved before the plan cards existed: keep the money-day list off Home (it lives on Life).
                 homeHidden = (list("homeHidden")?.filter { it in HOME_CARDS }?.toSet() ?: b.homeHidden) + (if (o.has("homeHidden") && !o.optBoolean("planSeed")) setOf("checklist") else emptySet()) +
-                    (if (!o.optBoolean("homeV2", false)) setOf("schedule", "trackers") else emptySet()) - (if (!o.optBoolean("homeV2", false)) setOf("one", "brief", "events", "calories", "vitals") else emptySet()),
+                    (if (!o.optBoolean("homeV2", false)) setOf("schedule", "trackers") else emptySet()) - (if (!o.optBoolean("homeV2", false)) setOf("one", "brief", "events", "calories", "vitals") else emptySet()) +
+                    // 15 Dec (v3): the Health card now holds steps, sleep and heart rate under the macros, so the separate row hides. Once.
+                    (if (!o.optBoolean("homeV3", false)) setOf("vitals") else emptySet()) - (if (!o.optBoolean("homeV3", false)) setOf("calories") else emptySet()),
                 tabOrder = o.optJSONObject("tabOrder")?.let { to -> to.keys().asSequence().associateWith { k -> to.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList() } } ?: b.tabOrder,
                 autoRefresh = bool("autoRefresh", b.autoRefresh),
                 intervalMin = int("intervalMin", b.intervalMin, 15, 1440),

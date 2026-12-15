@@ -168,6 +168,6 @@ internal fun PhotosContent(photos: List<FitPhoto>?) {
                 if (l.size == 1) Box(Modifier.weight(1f))
             }
         }
-        photos.firstOrNull()?.count?.takeIf { it > 0 }?.let { T("$it photos in Woozy Fit", 12.sp, th.muted) }
+        photos.firstOrNull()?.count?.takeIf { it > 0 }?.let { T((if (it == 1) "1 photo" else "$it photos") + " in Woozy Fit", 12.sp, th.muted) }
     }
 }

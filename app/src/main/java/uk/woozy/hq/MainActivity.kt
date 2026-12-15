@@ -183,6 +183,7 @@ class MainActivity : ComponentActivity() {
     private var settingsStart by mutableStateOf("")
     private var tokenSaved by mutableStateOf(false)
     private var homeEditing by mutableStateOf(false)
+    private var ringsShown = false
 
     private val calPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { askHealth() }
     private val healthPerm = registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { refresh(true) }
@@ -244,7 +245,9 @@ class MainActivity : ComponentActivity() {
                     // Cold start: the same short name screen as Woozy Fit, then it fades into the app.
                     var splash by remember { mutableStateOf(savedInstanceState == null) }
                     LaunchedEffect(Unit) { if (splash) { kotlinx.coroutines.delay(450); splash = false } }
-                    Box(Modifier.fillMaxSize()) {
+                    // The page colour behind everything: during the Settings slide and predictive back the window used to show
+                    // through as black.
+                    Box(Modifier.fillMaxSize().background(th.bg)) {
                     // Same as Woozy Fit: Settings pushes in from the right over the tabs (the pill goes with them) and
                     // drops back on the way out.
                     androidx.compose.animation.AnimatedContent(
@@ -264,6 +267,18 @@ class MainActivity : ComponentActivity() {
                                 versionText = versionText(), actions = actions(), onBack = { settingsOpen = false },
                             )
                         } else Screen()
+                    }
+                    // A Notion page opened from a card or a link: drawn here with Back, edits saved to Notion.
+                    viewer?.let { vid ->
+                        androidx.activity.compose.BackHandler { viewer = null }
+                        Box(Modifier.fillMaxSize().background(th.bg).statusBarsPadding()) {
+                            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Row(Modifier.padding(top = 8.dp).clip(RoundedCornerShape(50)).tickable(onClickLabel = "Back") { viewer = null }.padding(horizontal = 6.dp, vertical = 8.dp)) {
+                                    T("< Back", 16.sp, th.fg, weight = FontWeight.SemiBold)
+                                }
+                                TreePage(vid, th.tab[1])
+                            }
+                        }
                     }
                     // Once: ask Android to let HQ's refresh job, widget and Health Connect reads run on time.
                     var batteryAsk by remember { mutableStateOf(false) }
@@ -450,11 +465,17 @@ class MainActivity : ComponentActivity() {
         pickPhoto = { photoPick.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
     )
 
-    /** Opens a link in its own app when installed (Notion, Gmail), otherwise in the browser. */
+    /** A Notion page shown inside HQ (over the tabs), so a Notion link never leaves the app. */
+    private var viewer by mutableStateOf<String?>(null)
+
+    /** Opens a link: Notion pages inside HQ; anything else in its own app when installed (Gmail), otherwise the browser. */
     private fun open(url: String) {
         if (url.isBlank()) return
         var uri = Uri.parse(url)
         val host = uri.host ?: ""
+        if (host.endsWith("notion.so") || host.endsWith("notion.com")) {
+            Regex("[0-9a-fA-F]{32}").findAll((uri.path ?: "").replace("-", "")).lastOrNull()?.let { viewer = it.value.lowercase(); return }
+        }
         // Notion pages: use the canonical share link (page id only), which the app resolves in any workspace
         if (host.endsWith("notion.so") || host.endsWith("notion.com")) {
             Regex("[0-9a-fA-F]{32}").findAll((uri.path ?: "").replace("-", "")).lastOrNull()?.let { uri = Uri.parse("https://app.notion.com/p/" + it.value.lowercase()) }
@@ -700,7 +721,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                AvatarButton()
+                // While rearranging, Done sits up here in the header, in view straight away with one tap (the
+                // floating pill at the bottom stays too).
+                if (homeEditing) Box(
+                    Modifier.clip(RoundedCornerShape(50)).background(th.tab[0]).pressable { homeEditing = false }.padding(horizontal = 20.dp, vertical = 10.dp),
+                ) { T("Done", 15.sp, th.onTab, weight = FontWeight.SemiBold) }
+                else AvatarButton()
             }
         }
     }
@@ -926,62 +952,24 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun SubPageView(tc: Color, name: String, url: String, s: Snapshot) {
-        val th = LocalTh.current
         val id = pageId(url)
-        LaunchedEffect(id) { loadPage(id) }
         val areas = SUB_AREAS[name]
-        val blocks = pageBlocks[id]
-        val quote = blocks?.firstOrNull { it.kind == "q" }
-        val err = pageErr[id]
-        val pages = blocks?.filter { it.kind == "page" }.orEmpty()
-        val text = blocks?.filter { it.kind != "page" && it !== quote }.orEmpty()
-        // Archive is drawn as its Notion page is laid out (pages, then coloured toggles), so it skips the plain list.
-        if (name == "Archive") { TreePage(id, tc); return }
-        val hasMain = name == "Apartment" || name == "Portfolios" || quote != null || areas != null
-        // This page's own cards and tasks.
+        // This page's own cards and tasks, then the Notion page itself, drawn and edited here (nothing opens Notion).
         val main: @Composable () -> Unit = {
             if (name == "Apartment") FlatCard(tc)
             if (name == "Portfolios") PortfolioPage(tc)
-            if (quote != null) Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-                T("\u201C" + quote.text.trim().trim('"', '\u201C', '\u201D') + "\u201D", if (th.flat) 20.sp else 18.sp, th.fg, weight = FontWeight.Medium, italic = true)
-            }
+            if (name == "Reading") ReadingPage(tc)
             if (areas != null) Section("Tasks") { TasksPanel(s, tasksIn(s, *areas.toTypedArray()), "No tasks here", "lane") }
         }
-        // Its Notion pages and notes.
-        val side: @Composable () -> Unit = {
-            if (err != null) Flag(err)
-            if (blocks == null && err == null) Panel { SkeletonBlock(LocalTh.current.fg.copy(alpha = 0.10f)) }
-            if (blocks != null) {
-                if (pages.isNotEmpty()) Section("Pages") {
-                    pages.forEach { b ->
-                        Row(Modifier.fillMaxWidth().card(14.dp, tc).pressable { open(b.url) }.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            T(b.text.ifBlank { "Untitled" }, 15.sp, th.fg, Modifier.weight(1f), weight = FontWeight.SemiBold, maxLines = 2)
-                            T(">", 15.sp, th.muted)
-                        }
-                    }
-                }
-                if (text.isNotEmpty()) Panel {
-                    text.take(40).forEach { b ->
-                        when (b.kind) {
-                            "h" -> Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { T(b.text, 15.sp, th.fg, weight = FontWeight.Bold) }
-                            "todo" -> Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                                T(if (b.checked) "[x]" else "[ ]", 13.sp, th.muted, Modifier.width(30.dp))
-                                T(b.text, 14.sp, if (b.checked) th.muted else th.fg)
-                            }
-                            "q" -> Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { T("\u201C" + b.text.trim().trim('"', '\u201C', '\u201D') + "\u201D", 14.sp, th.fg, italic = true) }
-                            else -> Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { T((if (b.kind == "li") "- " else "") + b.text, 14.sp, th.fg) }
-                        }
-                    }
-                }
-                if (pages.isEmpty() && text.isEmpty()) Panel { Muted("Nothing to show on this page yet") }
-            }
-        }
-        // Wide screens: two columns, as on the desktop. Phones: one.
+        val custom = name == "Apartment" || name == "Portfolios" || name == "Reading"
+        val hasMain = custom || areas != null
         if (wide() && hasMain) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp)) { main() }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp)) { side() }
-        } else { main(); side() }
-        if (name != "Apartment" && name != "Portfolios") Pill("Open page in Notion") { open(url) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp)) { if (!custom) TreePage(id, tc) }
+        } else {
+            main()
+            if (!custom) TreePage(id, tc)
+        }
     }
 
     /** The day Home shows below the hero (today unless another day is picked in the strip). */
@@ -1062,6 +1050,12 @@ class MainActivity : ComponentActivity() {
             return
         }
         if (sub.isNotEmpty()) { Links.LIFE_PAGES.firstOrNull { it.first == sub }?.let { SubPageView(tc, it.first, it.second, s) }; return }
+        Glance(tc, listOf(
+            Triple("Flat", tasksIn(s, "Flat").size.toString(), if (tasksIn(s, "Flat").size == 1) "task open" else "tasks open"),
+            Triple("Money", tasksIn(s, "Money").size.toString(), if (tasksIn(s, "Money").size == 1) "task open" else "tasks open"),
+            Triple("Travel", tasksIn(s, "Travel").size.toString(), if (tasksIn(s, "Travel").size == 1) "task open" else "tasks open"),
+            Triple("Admin", tasksIn(s, "Life admin").size.toString(), if (tasksIn(s, "Life admin").size == 1) "task open" else "tasks open"),
+        )) { mapOf("Flat" to "Apartment", "Money" to "Finances", "Travel" to "Travel")[it] }
         Rearrange("life", listOf("progress", "checklist", "flat", "money", "inspired", "prod", "admin")) { k ->
             when (k) {
                 "checklist" -> ChecklistCard()
@@ -1077,10 +1071,33 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Each tab's overview opens with a short summary, like Home: one number per page, a tap opens that page. */
+    @Composable
+    private fun Glance(tc: Color, tiles: List<Triple<String, String, String>>, pageOf: (String) -> String?) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            tiles.chunked(2).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.forEach { (label, value, unit) -> Tile(label, value, unit, tc, Modifier.weight(1f), pageOf(label)?.let { pg -> { sub = pg } }) }
+                    if (row.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+    }
+
     @Composable
     private fun HealthTab(s: Snapshot, sub: String) {
         val tc = LocalTh.current.tab[2]
         if (sub.isNotEmpty()) { Links.HEALTH_PAGES.firstOrNull { it.first == sub }?.let { SubPageView(tc, it.first, it.second, s) }; return }
+        run {
+            val f = s.fit; val h = s.health
+            val habitsN = PlanCfg.habits(cfg).size; val habitsD = PlanCfg.habitsDone(cfg, java.time.LocalDate.now().toString()).size
+            Glance(tc, listOf(
+                Triple("Workouts", if (f?.doneWeek != null) "${f.doneWeek}" else "-", if (f?.plannedWeek != null) "of ${f.plannedWeek} this week" else "this week"),
+                Triple("Food", f?.kcal?.let { nf.format(it.toLong()) } ?: "-", f?.kcalTarget?.let { "of ${nf.format(it.toLong())} kcal" } ?: "kcal"),
+                Triple("Steps", h?.steps?.let { nf.format(it) } ?: "-", "today"),
+                Triple("Habits", "$habitsD", if (habitsN > 0) "of $habitsN today" else "today"),
+            )) { mapOf("Workouts" to "Fitness", "Habits" to "Habits")[it] }
+        }
         Rearrange("health", HEALTH_CARDS + listOf("tasks"), cfg.healthHidden) { key ->
             when (key) {
                 "plan" -> PlanCard(s)
@@ -1116,6 +1133,16 @@ class MainActivity : ComponentActivity() {
     private fun CareerTab(s: Snapshot, sub: String) {
         val tc = LocalTh.current.tab[3]
         if (sub.isNotEmpty()) { Links.CAREER_PAGES.firstOrNull { it.first == sub }?.let { SubPageView(tc, it.first, it.second, s) }; return }
+        run {
+            val cima = s.countdowns?.firstOrNull { it.name.contains("CIMA", true) || it.name.contains("E2", true) }
+            val study = tasksIn(s, "CIMA", "Work").size
+            Glance(tc, listOf(
+                Triple("CIMA", cima?.days?.toString() ?: "-", if (cima != null) "days to the exam" else "no date yet"),
+                Triple("Tasks", "$study", if (study == 1) "CIMA or work task" else "CIMA and work tasks"),
+                Triple("Focus", "${FocusStore.done(this@MainActivity)}", "sessions today"),
+                Triple("Goals", "Open", "the year's goals"),
+            )) { mapOf("CIMA" to "CIMA", "Tasks" to "CIMA", "Goals" to "Goals")[it] }
+        }
         Rearrange("career", listOf("focus", "year", "cima", "exams", "study")) { k ->
             when (k) {
                 "focus" -> FocusCard()
@@ -1502,7 +1529,7 @@ class MainActivity : ComponentActivity() {
             if (exams.isNotEmpty()) Panel {
                 exams.forEach { o ->
                     val d = o.optInt("days_to_start")
-                    val title = if (d <= 0) "Start revising now" else "Start revising in $d days"
+                    val title = if (d <= 0) "Start revising now" else "Start revising in $d " + if (d == 1) "day" else "days"
                     Line((if (exams.size > 1) o.optString("event") + ": " else "") + title, "Start date " + fd(o.optString("start_by")) + " \u00B7 exam " + fd(o.optString("date")))
                 }
             }
@@ -1581,7 +1608,7 @@ class MainActivity : ComponentActivity() {
         val goals = m.optJSONArray("goals").objs()
         val ren = m.optJSONArray("renewals").objs()
         if (goals.isEmpty() && ren.isEmpty()) return
-        Section("Money", "Notion", { open(Links.LIFE_PAGES[1].second) }) {
+        Section("Money", "Page", { open(Links.LIFE_PAGES[1].second) }) {
             if (goals.isNotEmpty() && LocalTh.current.flat) {
                 val th2 = LocalTh.current
                 Column(Modifier.fillMaxWidth().card(22.dp).padding(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -1669,8 +1696,10 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun SpringRing(pct: Float, color: Color, diameter: Dp, stroke: Dp, content: @Composable () -> Unit) {
         val track = insetColor()
-        val a = remember { androidx.compose.animation.core.Animatable(0f) }
-        LaunchedEffect(pct) { a.animateTo(pct.coerceIn(0f, 1f), WoozyTokens.Motion.fill) }
+        // Fills from empty only the first time rings show after HQ opens. Cards that are rebuilt later (rearranging,
+        // switching tabs) start at their value, so the counters no longer reload while you edit.
+        val a = remember { androidx.compose.animation.core.Animatable(if (ringsShown) pct.coerceIn(0f, 1f) else 0f) }
+        LaunchedEffect(pct) { a.animateTo(pct.coerceIn(0f, 1f), WoozyTokens.Motion.fill); ringsShown = true }
         Box(Modifier.size(diameter), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val sw = stroke.toPx()
@@ -1881,7 +1910,7 @@ class MainActivity : ComponentActivity() {
         val th = LocalTh.current
         val h = s.health
         val x = s.healthX
-        HCard(if (full) "Nutrition today" else "Calories", { if (s.fit != null) openFit() else openApp("com.cronometer.android", "https://cronometer.com") }) {
+        HCard(if (full) "Nutrition today" else "Health", { if (s.fit != null) openFit() else openApp("com.cronometer.android", "https://cronometer.com") }) {
             if (h == null) { T(healthMissing(), 14.sp, th.muted); return@HCard }
             val eaten = h.eatenKcal?.takeIf { it > 0 }
             val burned = (h.totalKcal ?: h.activeKcal)?.takeIf { it > 0 }
@@ -1913,8 +1942,29 @@ class MainActivity : ComponentActivity() {
             MacroBar("Net carbs", net, carbsT, "g", C_CARBS)
             MacroBar("Fat", x?.fatG, fatT, "g", C_FAT)
             if (full && cfg.fibreTarget > 0) MacroBar("Fibre", x?.fibreG, cfg.fibreTarget, "g", C_PROTEIN)
+            // On Home this is the one health card: food as above, then steps, sleep and resting heart rate.
+            if (!full) {
+                Spacer(Modifier.height(10.dp))
+                val stepsT = ft?.stepsTarget?.toInt()?.takeIf { it > 0 } ?: cfg.stepsTarget
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MiniStat("Steps", h.steps?.let { nf.format(it) } ?: "-", if (stepsT > 0) "of ${nf.format(stepsT)}" else "", Modifier.weight(1f)) { openShealth("pedometer") }
+                    MiniStat("Sleep", h.sleepMin?.takeIf { it > 0 }?.let { "${it / 60}h ${it % 60}m" } ?: "-", "last night", Modifier.weight(1f)) { openShealth("sleep") }
+                    MiniStat("Heart", h.restingHr?.takeIf { it > 0 }?.toString() ?: "-", "bpm resting", Modifier.weight(1f)) { openShealth("heartrate") }
+                }
+                if (stepsT > 0 && h.steps != null) { Spacer(Modifier.height(8.dp)); Segments((h.steps.toFloat() / stepsT).coerceIn(0f, 1f), th.tab[2], 8.dp) }
+            }
             Spacer(Modifier.height(4.dp))
             Fresh(x?.nutritionAt)
+        }
+    }
+
+    @Composable
+    private fun MiniStat(label: String, value: String, sub: String, modifier: Modifier, onTap: () -> Unit) {
+        val th = LocalTh.current
+        Column(modifier.clip(RoundedCornerShape(14.dp)).background(lerp(th.panel, th.fg, 0.05f)).tickable(onClickLabel = label) { onTap() }.padding(horizontal = 10.dp, vertical = 10.dp)) {
+            T(label, 12.sp, th.muted, weight = FontWeight.Medium)
+            T(value, 17.sp, th.fg, weight = FontWeight.Bold, maxLines = 1)
+            if (sub.isNotBlank()) T(sub, 11.sp, th.muted, maxLines = 1)
         }
     }
 
@@ -2064,7 +2114,7 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(Unit) { loadFlat() }
         val f = flat
         val month = LocalDate.now(Cfg.zone).format(DateTimeFormatter.ofPattern("MMMM", UK))
-        Section("Flat", "Notion", { open(Links.n("31d4afc93b0080d09181e30de2acf638")) }) {
+        Section("Flat", "Page", { open(Links.n("31d4afc93b0080d09181e30de2acf638")) }) {
             flatErr?.let { Flag(it) }
             if (f == null && flatErr == null) Panel { SkeletonBlock(LocalTh.current.fg.copy(alpha = 0.10f)) }
             if (f != null) {

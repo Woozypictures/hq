@@ -31,7 +31,7 @@ import kotlinx.coroutines.delay
  * Pomodoro for work and study (Career): 25 minutes of focus, then a 5 minute break, every fourth break 15.
  * The end time is saved, so the timer keeps going if HQ closes; a buzz when a block ends.
  */
-private object FocusStore {
+internal object FocusStore {
     private fun p(c: Context) = c.getSharedPreferences("focus", Context.MODE_PRIVATE)
     fun end(c: Context) = p(c).getLong("end", 0L)
     fun left(c: Context) = p(c).getLong("left", 0L)
