@@ -437,7 +437,7 @@ Not checked: anything on a real phone or tablet.
 - Open: C8 black screen needs exact steps if it comes back; C6 "Done still slides" meaning unclear.
 
 ## 15 Dec 2026: round 5
-- Desktop: Done ends rearranging on the first click (a leftover swallow flag ate the first click). Republished 1797376757-1440.
+- Desktop: Done ends rearranging on the first click (a leftover swallow flag ate the first click). The pill no longer slides on press (centred by margin, not translate). Republished 1797376941-bf15. Checked in local headless Chromium: hold, then one click on Done ends rearranging, pill stays put.
 - KWGT: new cd1_link to cd5_link, "content://com.android.calendar/events/<id>" for each calendar countdown (empty for Notion ones). Countdown.url now holds that address; openCountdown opens the event directly and falls back to the old title match.
 - C8 closed by Mahesh. KWGT variables confirmed on his phone by Mahesh.
 - Checked: CI build, diff read. Not checked on a device: the KWGT tap opening the event.
