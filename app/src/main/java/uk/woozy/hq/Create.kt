@@ -721,7 +721,7 @@ internal fun ChangesCard(feed: JSONObject?) {
     val th = LocalTh.current
     // One change for the week ahead, backed by the numbers above (Mondays, from the morning task).
     val next = feed?.optJSONObject("next_change")?.takeIf { it.optString("text").isNotBlank() }
-    Section("Biggest changes this week") { Panel {
+    Section("Changes") { Panel {
         if (next != null) Column(Modifier.fillMaxWidth().padding(4.dp).clip(RoundedCornerShape(18.dp)).background(th.fg).padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             T("One change for this week", 12.sp, th.panel.copy(alpha = 0.75f), weight = FontWeight.SemiBold)
             T(next.optString("text"), 16.sp, th.panel, weight = FontWeight.SemiBold)
@@ -762,7 +762,7 @@ internal fun ViewsCard(feed: JSONObject?, tc: Color) {
     val nets = listOf("youtube" to "YouTube", "instagram" to "Instagram").filter { (k, _) -> d.any { it.has(k) && !it.isNull(k) } }; if (nets.isEmpty()) return
     val max = maxOf(1.0, d.maxOf { r -> nets.maxOf { (k, _) -> r.optDouble(k, 0.0).takeIf { !it.isNaN() } ?: 0.0 } })
     val ig = lerp(tc, th.panel, 0.5f)
-    Section("Views by day") {
+    Section("Views") {
         Column(Modifier.fillMaxWidth().card(18.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             T(kShort(max), 11.sp, th.muted)
             Canvas(Modifier.fillMaxWidth().height(110.dp).semantics { contentDescription = "Views per day, last 30 days" }) {
@@ -791,7 +791,7 @@ internal fun BestDayCard(feed: JSONObject?, tc: Color) {
     val days = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
     val rows = listOf("youtube" to "YouTube", "instagram" to "Instagram").mapNotNull { (k, n) -> b.optJSONArray(k)?.let { a -> n to (0 until 7).map { i -> if (a.isNull(i)) null else a.optDouble(i) } }?.takeIf { r -> r.second.any { it != null } } }
     if (rows.isEmpty()) return
-    Section("Best day to post") {
+    Section("Best day") {
         Column(Modifier.fillMaxWidth().card(18.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             rows.forEach { (n, vals) ->
                 T(n, 12.sp, th.muted, weight = FontWeight.SemiBold)

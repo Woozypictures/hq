@@ -71,6 +71,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
@@ -826,12 +827,18 @@ class MainActivity : ComponentActivity() {
 
     // ---------- tabs ----------
 
-    private fun tasksIn(s: Snapshot, vararg areas: String): List<Task>? = s.tasks?.filter { it.area in areas }
+    private fun tasksIn(s: Snapshot, vararg areas: String): List<Task>? = s.tasks?.filter { it.area in areas && !isBuildNote(it.title) }
+
+    /** Notes about building HQ and Fit, and parked items, that ended up in the task list: not life admin. */
+    private fun isBuildNote(t: String): Boolean {
+        val l = t.trim().lowercase()
+        return l.startsWith("hq") || l.startsWith("desktop") || l.startsWith("woozy fit") || l.contains("parked")
+    }
 
     private fun orderOf(tab: String, def: List<String>): List<String> {
         val saved = if (tab == "home") cfg.homeOrder else cfg.tabOrder[tab] ?: emptyList()
         // New Create cards that lead the page (weekly headline, biggest changes) go first, not at the end.
-        val lead = if (tab == "create") listOf("headline", "changes") else if (tab == "home") listOf("schedule", "trackers", "habits") else emptyList()
+        val lead = if (tab == "create") listOf("headline", "changes") else if (tab == "home") listOf("schedule", "trackers", "habits") else if (tab == "career") listOf("focus") else emptyList()
         return saved.filter { it in def }.distinct().let { o -> lead.filter { it !in o && saved.isNotEmpty() } + o + def.filter { d -> d !in o && (d !in lead || saved.isEmpty()) } }
     }
 
@@ -1010,7 +1017,7 @@ class MainActivity : ComponentActivity() {
                 "schedule" -> ScheduleCard(homeDay, s) { openCalendar() }
                 "trackers" -> TrackersCard(s, stepsGoal, homeDay != java.time.LocalDate.now()) { openFit() }
                 "habits" -> HabitsCard(homeDay, cfg, { h -> update(PlanCfg.toggleHabit(cfg, homeDay.toString(), h)) }) { openSettings("planning") }
-                "tasks" -> Section("Priority tasks", "All tasks", { open(Links.TASKS) }) { TasksPanel(s, s.tasks?.take(6), "Nothing to do. Nice.", "lane") }
+                "tasks" -> Section("Priorities", "All tasks", { open(Links.TASKS) }) { TasksPanel(s, s.tasks?.take(6), "Nothing to do. Nice.", "lane") }
                 "one" -> OneThingCard(s)
                 "week" -> WeekCard(s)
                 "slipping" -> SlippingCard(s)
@@ -1031,7 +1038,7 @@ class MainActivity : ComponentActivity() {
                 "steps" -> StepsCard(s) { openShealth("pedometer") }
                 "sleep" -> SleepCard(s) { openShealth("sleep") }
                 "rhr" -> RhrCard(s) { openShealth("heartrate") }
-                "events" -> Section("Upcoming events", "Open", { openCalendar() }) { EventsPanel(s) }
+                "events" -> Section("Events", "Open", { openCalendar() }) { EventsPanel(s) }
                 "countdowns" -> CountdownRow(s)
                 "feed" -> FeedSection(s)
                 "brief" -> BriefCard(s)
@@ -1055,7 +1062,7 @@ class MainActivity : ComponentActivity() {
                 "prod" -> ProdCard(s)
                 "progress" -> Section("Progress") { Panel { LifeBars(tc) } }
                 "flat" -> FlatCard(tc)
-                else -> Section("Life admin", "Open", { open(Links.LIFE) }) {
+                else -> Section("Admin", "Open", { open(Links.LIFE) }) {
                     TasksPanel(s, tasksIn(s, "Flat", "Money", "Life admin"), "Nothing on for flat, money or admin", "area")
                 }
             }
@@ -1086,7 +1093,7 @@ class MainActivity : ComponentActivity() {
                 "fitness" -> FitCard(s)
                 "activity" -> ActivityTiles(s)
                 "weekly" -> WeeklyCard(s)
-                else -> Section("Health tasks") { TasksPanel(s, tasksIn(s, "Health"), "No health tasks") }
+                else -> Section("Tasks") { TasksPanel(s, tasksIn(s, "Health"), "No health tasks") }
             }
         }
     }
@@ -1095,8 +1102,9 @@ class MainActivity : ComponentActivity() {
     private fun CareerTab(s: Snapshot, sub: String) {
         val tc = LocalTh.current.tab[3]
         if (sub.isNotEmpty()) { Links.CAREER_PAGES.firstOrNull { it.first == sub }?.let { SubPageView(tc, it.first, it.second, s) }; return }
-        Rearrange("career", listOf("year", "cima", "exams", "study")) { k ->
+        Rearrange("career", listOf("focus", "year", "cima", "exams", "study")) { k ->
             when (k) {
+                "focus" -> FocusCard()
                 "year" -> YearCard(s)
                 "exams" -> ExamsCard(s, tc)
                 "cima" -> Section("CIMA") {
@@ -1116,7 +1124,7 @@ class MainActivity : ComponentActivity() {
                         if (cima.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
-                else -> Section("Study and work") { TasksPanel(s, tasksIn(s, "CIMA", "Work"), "No CIMA or work tasks", "area") }
+                else -> Section("Study") { TasksPanel(s, tasksIn(s, "CIMA", "Work"), "No CIMA or work tasks", "area") }
             }
         }
     }
@@ -1173,7 +1181,7 @@ class MainActivity : ComponentActivity() {
                         Tile("Posts", if (ig.has("posts")) nf.format(ig.optLong("posts")) else "-", null, tc, Modifier.weight(1f), go)
                     }
                 }
-                else -> Section("Content and music") { TasksPanel(s, tasksIn(s, "Content", "Music"), "No content tasks", "area") }
+                else -> Section("Content") { TasksPanel(s, tasksIn(s, "Content", "Music"), "No content tasks", "area") }
             }
         }
     }
@@ -1352,7 +1360,7 @@ class MainActivity : ComponentActivity() {
     private fun WaitingCard(s: Snapshot) {
         val list = s.feed?.optJSONArray("waiting_on_others").objs()
         if (list.isEmpty()) return
-        Section("Waiting on others") {
+        Section("Waiting") {
             Panel {
                 list.take(5).forEach { o ->
                     Line(o.optString("subject"), "To " + o.optString("to") + " \u00B7 " + o.optInt("days") + " days") { open(o.optString("url").ifEmpty { "https://mail.google.com/" }) }
@@ -1372,7 +1380,7 @@ class MainActivity : ComponentActivity() {
     private fun SportCard(s: Snapshot) {
         val tc = LocalTh.current.tab[2]
         val d = s.sport
-        Section("Workouts, last 7 days") {
+        Section("Workouts") {
             if (d == null) { Panel { Muted("Allow workouts and recovery to see them here"); Box(Modifier.padding(start = 16.dp, bottom = 12.dp)) { Pill("Allow") { askHealth() } } }; return@Section }
             val total = d.sessions.sumOf { it.min }
             val top = d.sessions.groupBy { it.type }.maxByOrNull { e -> e.value.sumOf { it.min } }?.key
@@ -1476,7 +1484,7 @@ class MainActivity : ComponentActivity() {
         val exams = f.optJSONArray("cima").objs()
         val m = f.optJSONObject("cima_modules")
         if (exams.isEmpty() && m == null) return
-        Section("CIMA exams and modules") {
+        Section("Exams") {
             if (exams.isNotEmpty()) Panel {
                 exams.forEach { o ->
                     val d = o.optInt("days_to_start")
@@ -1501,7 +1509,7 @@ class MainActivity : ComponentActivity() {
         val prog = c.optJSONArray("in_progress").objs()
         val queue = c.optJSONArray("queue").objs()
         if (prog.isEmpty() && queue.isEmpty()) return
-        Section("Video pipeline", null, { go("Film") }) {
+        Section("Pipeline", null, { go("Film") }) {
             // Stage counts first, so a video stuck in one stage stands out.
             val stages = listOf("Research/Planning" to "Planning", "Scripting" to "Scripting", "Filming" to "Filming", "Editing" to "Editing")
             val counts = stages.map { (k, n) -> n to prog.count { it.optString("status").equals(k, true) || (k.startsWith("Research") && it.optString("status").startsWith("Research", true)) } } + ("Queued" to queue.size)
@@ -1593,7 +1601,7 @@ class MainActivity : ComponentActivity() {
     private fun InspiredCard(s: Snapshot) {
         val l = s.feed?.optJSONObject("life")?.optJSONArray("inspired").objs()
         if (l.isEmpty()) return
-        Section("Get inspired") { Panel { l.forEach { Line(it.optString("idea"), it.optString("kind").takeIf { k -> k.isNotEmpty() }) } } }
+        Section("Inspiration") { Panel { l.forEach { Line(it.optString("idea"), it.optString("kind").takeIf { k -> k.isNotEmpty() }) } } }
     }
 
     @Composable
@@ -2022,7 +2030,7 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(Unit) { loadFlat() }
         val f = flat
         val month = LocalDate.now(Cfg.zone).format(DateTimeFormatter.ofPattern("MMMM", UK))
-        Section("Flat this month", "Notion", { open(Links.n("31d4afc93b0080d09181e30de2acf638")) }) {
+        Section("Flat", "Notion", { open(Links.n("31d4afc93b0080d09181e30de2acf638")) }) {
             flatErr?.let { Flag(it) }
             if (f == null && flatErr == null) Panel { SkeletonBlock(LocalTh.current.fg.copy(alpha = 0.10f)) }
             if (f != null) {
@@ -2076,7 +2084,9 @@ class MainActivity : ComponentActivity() {
     private fun WeekCard(s: Snapshot) {
         val th = LocalTh.current
         val today = LocalDate.now(Cfg.zone)
-        val monday = today.with(java.time.DayOfWeek.MONDAY)
+        // Swipe the card (or use the arrows) for other weeks, as on Woozy Fit's calendar.
+        var wk by rememberSaveable { mutableIntStateOf(0) }
+        val monday = today.with(java.time.DayOfWeek.MONDAY).plusWeeks(wk.toLong())
         val fit = s.plan?.optJSONObject("fit")
         val work = fit?.optJSONObject("workouts")
         val dinners = fit?.optJSONObject("dinners")
@@ -2111,7 +2121,22 @@ class MainActivity : ComponentActivity() {
                 if (theme.isBlank() && wos.isEmpty() && evs.isEmpty() && due.isEmpty()) T("Free", 13.sp, th.muted)
             }
         }
-        Section("This week", null, { open(Links.TASKS) }) {
+        val weekTitle = when (wk) { 0 -> "This week"; 1 -> "Next week"; -1 -> "Last week"; else -> Fmt.dayMonth(monday) + " - " + Fmt.dayMonth(monday.plusDays(6)) }
+        Section(weekTitle, null, { open(Links.TASKS) }) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                T(Fmt.dayMonth(monday) + " - " + Fmt.dayMonth(monday.plusDays(6)), 13.sp, th.muted, Modifier.weight(1f), weight = FontWeight.Medium)
+                if (wk != 0) T("Today", 13.sp, th.tab[0], Modifier.clip(RoundedCornerShape(50)).tickable { wk = 0 }.padding(horizontal = 12.dp, vertical = 8.dp), weight = FontWeight.SemiBold)
+                listOf(-1 to "Previous week", 1 to "Next week").forEach { (d, label) ->
+                    Box(Modifier.size(40.dp).clip(CircleShape).tickable(onClickLabel = label) { wk += d }, contentAlignment = Alignment.Center) {
+                        T(if (d < 0) "\u2039" else "\u203A", 22.sp, th.fg, weight = FontWeight.SemiBold)
+                    }
+                }
+            }
+            val swipe = Modifier.pointerInput(Unit) {
+                var total = 0f
+                detectHorizontalDragGestures(onDragStart = { total = 0f }, onDragEnd = { if (total < -120f) wk += 1 else if (total > 120f) wk -= 1 }) { _, dx -> total += dx }
+            }
+            Column(swipe, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (wide()) {
                 val cols = 4
                 // Cell -1 is Priorities, 0 to 6 are Monday to Sunday.
@@ -2129,8 +2154,9 @@ class MainActivity : ComponentActivity() {
                 }
             } else {
                 if (prios.isNotEmpty()) cell("Priorities", "this week", false, Modifier.fillMaxWidth()) { prios.forEach { t -> item(t.title) { open(t.url) } } }
-                // Phone: today and the days left this week.
-                (0L..6L).map { monday.plusDays(it) }.filter { !it.isBefore(today) }.forEach { d -> day(d, Modifier.fillMaxWidth()) }
+                // Phone: today and the days left this week (other weeks: all seven days).
+                (0L..6L).map { monday.plusDays(it) }.filter { wk != 0 || !it.isBefore(today) }.forEach { d -> day(d, Modifier.fillMaxWidth()) }
+            }
             }
         }
     }
@@ -2140,7 +2166,7 @@ class MainActivity : ComponentActivity() {
     private fun SlippingCard(s: Snapshot) {
         val th = LocalTh.current
         val rows = Trends.of(s.plan, s.feed)
-        Section("Improving or slipping") {
+        Section("Trends") {
             Panel {
                 if (rows.isEmpty()) Muted("Needs about four months of history in Woozy Fit and Health Connect. It fills in by itself.")
                 rows.forEachIndexed { i, t ->
@@ -2178,7 +2204,7 @@ class MainActivity : ComponentActivity() {
         val dayN = PlanCfg.of(cfg).optJSONObject("checklist")?.optInt("day", 1) ?: 1
         val today = LocalDate.now(Cfg.zone)
         val n = items.count { it in done }
-        Section("Money day checklist", null, { openSettings("planning") }) {
+        Section("Checklist", null, { openSettings("planning") }) {
             Column(Modifier.fillMaxWidth().card(22.dp).padding(vertical = 12.dp)) {
                 Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     T("Money day: " + Fmt.dayMonth(today.withDayOfMonth(dayN.coerceIn(1, today.lengthOfMonth()))), 13.sp, th.muted)
@@ -2204,7 +2230,7 @@ class MainActivity : ComponentActivity() {
         val y = PlanCfg.of(cfg).optJSONObject("year") ?: JSONObject()
         val theme = y.optString("theme")
         val goals = y.optJSONArray("goals").objs()
-        Section("Year plan " + LocalDate.now(Cfg.zone).year, null, { openSettings("planning") }) {
+        Section("Year " + LocalDate.now(Cfg.zone).year, null, { openSettings("planning") }) {
             Column(Modifier.fillMaxWidth().card(22.dp).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (theme.isNotBlank()) T(theme, 20.sp, th.fg, weight = FontWeight.SemiBold, tracking = (-0.2).sp)
                 if (goals.isEmpty()) T("Add a theme and goals in Settings > Plans.", 14.sp, th.muted)
@@ -2243,7 +2269,7 @@ class MainActivity : ComponentActivity() {
         val best = c.optJSONObject("best_day")
         val fix = c.optJSONObject("top_fix")
         if (posts.isEmpty() && cons == null && best == null && fix == null) return
-        Section("How your posts are doing") {
+        Section("Performance") {
             if (fix != null && fix.optString("text").isNotBlank()) Column(Modifier.fillMaxWidth().card(22.dp, tc).padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 T("Top fix" + (if (fix.optBoolean("backed")) ", backed by your data" else ", worth testing"), 13.sp, th.muted, weight = FontWeight.SemiBold)
                 T(fix.optString("text"), 16.sp, th.fg, weight = FontWeight.Medium)
@@ -2291,7 +2317,7 @@ class MainActivity : ComponentActivity() {
         val topics = tr?.optJSONArray("topics").objs()
         val tags = PlanCfg.of(cfg).optJSONArray("hashtags").strs()
         val saved = PlanCfg.of(cfg).optJSONArray("ideas").objs().map { it.optString("t") }.toSet()
-        Section("Trending in your niche", null, { openSettings("planning") }) {
+        Section("Trending", null, { openSettings("planning") }) {
             Panel {
                 if (topics.isEmpty()) Muted(if (tr == null) "Arrives with the morning refresh." else "Nothing new taking off today.")
                 topics.take(6).forEach { o ->
