@@ -406,3 +406,13 @@ Not checked: anything on a real phone or tablet.
 - Countdowns now come from the calendar: the next 5 all-day events, chores and reminders left out, names cut to about 14 letters (Notion only as a fallback). After each refresh HQ sends them to KWGT: $br(hq, cd1_name)$, $br(hq, cd1_days)$, $br(hq, cd1_date)$ up to cd5, plus $br(hq, cd_count)$.
 - Sidebar title WOOZY HQ (app and desktop). Phones stay portrait. Done pill for card editing placed against the window.
 - Checked: CI build, diff read. Not checked on a device; KWGT receiving the variables not tested.
+
+## 15 Dec 2026: round 2
+- Countdown names are one word: Date w Antonia is Date, Avengers: Doomsday is Doom, Watch Tour / Echo Team Day is Watch. A glued "DatewAntonia" also gives Date. "short: X" in the event description overrides.
+- Bank and Moneyhub hints no longer show under Connect to unlock (app and desktop).
+- Apartment page in HQ and on the desktop, built from Apartment_Dashboard_v21 in Drive (no Excel came through as an attachment). Edits save to the Notion page "HQ Apartment model".
+- Pull to refresh in both apps is now a small glass button with a ring that fills as you pull.
+- Fit: pause, "Still going?" card after 3 h, live record toast, medal sheet after a workout, "What you did" card with Copy as text, preview rows open How to, missed banner opens that workout, Eaten ring, water task scrolls to Water.
+- Desktop published (version 1797352001-c1b4).
+- Inspiration for usable pages: rebeccabuilds 2027 picks life areas and turns each into a goal, a cadence (daily or weekly) and one task for today, with a month of sticky notes. pebbleplanner.app gave nothing readable without running it.
+- Checked: CI green on both repos up to 04d7162 / e137c0e, diffs read, name rule run against the real titles. Not checked on a device; KWGT not retested.
