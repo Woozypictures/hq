@@ -1,0 +1,79 @@
+# Fix list (15 Dec 2026)
+
+Your list from 15 Dec merged with the fix tally in AUDIT_PARITY.md. Where an audit item says the same thing as yours, it is folded into yours (audit ref in brackets). Kept identical in hq and hq-fit.
+
+Decisions (15 Dec): Notion stays behind HQ and HQ edits it in the background; title is WOOZY HQ; Fit set rows use GymMane-style steppers; countdowns come from all-day calendar events and are sent to KWGT.
+
+Status: [ ] to do, [x] done, [~] partly done.
+
+## A. Fit workout screen
+
+- [ ] A1 Workout preview: hero gets the same rounded corners as other cards; date "Friday 11 Dec"; "Start workout" (F3 R5, R6)
+- [ ] A2 No Finish / Discard under the card. Leaving (X, Back, chevron) opens one sheet: Keep running, Finish, Discard (red) (F5 R15)
+- [ ] A3 Everfit-style row of icons under the exercise name instead of the ⋮ menu, with a pinned note (F4 R3 remove, R4 move kept for later)
+- [ ] A4 Rest notification: no counter where the time stamp sits; a clear "Rest" countdown in the body, then "Next: …" (F5 R5)
+- [ ] A5 Rest is a card in the middle with the workout dimmed behind, not a row in the header
+- [ ] A6 Header reworked: section name (Warm up, Workout, Cool down) and the workout clock; no dot, dots or line
+- [ ] A7 Set rows like GymMane: # · REPS − n + · WEIGHT − n + · circle tick; one weight and style throughout; last time shown quietly
+- [ ] A8 Keypad: only the field you tapped; Done closes it; no exercise name; the page scrolls so the field stays in view; outside tap closes it and does nothing else; Back closes it first (F4 R17-R20)
+- [ ] A9 "Keep going" stays on the page; "1 exercise"; "Start section" (F5 R14, F3 R11)
+- [ ] A10 Add warm-up hidden once a working set is done; toast clear of the card (F4 R21, R22)
+- [ ] A11 Check rest after keypad Done (F5 R16)
+
+## B. Fit, other bugs and gaps
+
+- [ ] B1 Back from a past workout returns to History (F7 R8)
+- [ ] B2 Timeline in 24-hour time (F7 R9)
+- [ ] B3 Empty "New workout" templates removed from pickers (F3 R17)
+- [ ] B4 Plurals: "1 set", "1 exercise" (F7 R5)
+- [ ] B5 New exercise reachable from Exercises and the picker; form with area and kit chips; goes back after Save (F6 R3, R4)
+- [ ] B6 Remove exercise mid-workout with Undo (F4 R3)
+- [ ] B7 Preview rows open the how-to; "Moved to …" toast with Undo (F3 R7, R9)
+- [ ] B8 Library: Clear filters on "Nothing matches", glass menus, exercises you use first (F6 R2, R7, R10)
+- [ ] B9 Swap sheet thumbnails and tidy labels (F5 R13)
+- [ ] B10 Missed workout banner opens the missed workout (F3 R15)
+- [ ] B11 Edit workout rows in m:ss with steppers (F3 R16)
+- [ ] B12 Energy rings with nothing eaten; water task scrolls to Water (F2 R14, R12)
+- [ ] B13 Past workout view lists exercises and sets (F7 R10)
+- [ ] B14 Settings search field matches the library search (F8 R9)
+- [ ] B15 Progress photos card in HQ Health (your list)
+- [ ] Later: pause, "End at …", live PR trophy, medal celebration, copy as text, empty workout, steps sheet, past-day sheet, weekly goal on Home, onboarding items (audit tally 21-40)
+
+## C. Shared and HQ shell
+
+- [ ] C1 Every Fit nav change mirrored in HQ (GlassNav byte-identical)
+- [ ] C2 Smoother animations in both apps (profile the page and tab transitions)
+- [ ] C3 HQ phone stays portrait (tablet free)
+- [ ] C4 Title WOOZY HQ
+- [ ] C5 HQ sub-tabs as one long glass pill, same press, hold and drag as the nav
+- [ ] C6 Card edit: Done visible without scrolling and tappable (not slide); counters and bars do not reload while editing (Fit and HQ)
+- [ ] C7 Rearranging cards across columns behaves
+- [ ] C8 Profile black screen bug
+- [ ] C9 Settings: gap under the header and search; refresh icon placement
+- [ ] C10 Desktop: Settings tapped twice goes back to a blank tab
+- [ ] C11 Desktop scroll fade matches the apps
+- [ ] C12 Square KWGT-style bars kept but made nicer, filling smoothly
+
+## D. HQ content
+
+- [ ] D1 Home order: Today's one thing, Morning brief, Upcoming events, then the rest, lighter and more visual
+- [ ] D2 Today's schedule and Upcoming events merged
+- [ ] D3 Trackers merged into one Health card: macros as now, then steps, sleep, heart rate
+- [ ] D4 Calendar: Fit-style week card, swipe between weeks; today in the theme blue; rounded day highlight
+- [ ] D5 Pomodoro timer on Career
+- [ ] D6 Bank connector removed for now
+- [ ] D7 Tab overviews are summaries like Home; detail pages hold the detail
+- [ ] D8 Shorter headers (Total, Checklist, Inspiration, Admin …)
+- [ ] D9 Audit every page for leftovers (Life › Overview backlog lines, Archive) and remove them
+- [ ] D10 Pages editable in HQ, saved to Notion in the background (Notes, Habits, Fitness, Archive …); nothing opens Notion
+- [ ] D11 Reading page: quote, reading list with status, chapters, progress, authors, 10-book challenge, book detail with a 3D book
+- [ ] D12 Portfolios: chart per portfolio (Freetrade, Binance, ISA, Pension)
+- [ ] D13 Create › Overview cards: YouTube and others open in the app or browser, not a blocked frame
+- [ ] D14 Health › Workouts training calendar card height
+- [ ] D15 Apartment dashboard (waiting for your final doc)
+- [ ] D16 Pebble planner reels for ideas (send them when ready)
+
+## E. Countdowns
+
+- [ ] E1 HQ picks the top 3 (tablet 4-5) important all-day calendar events, ignoring chores (bedsheets, car wash, priest, money, birthdays, Voxi renewal), with short names
+- [ ] E2 HQ sends them to KWGT: $br(hq, cd1_name)$, $br(hq, cd1_days)$, $br(hq, cd1_date)$ … up to cd5

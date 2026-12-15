@@ -101,7 +101,19 @@ fun FloatingDonePill(visible: Boolean, dark: Boolean, aboveNav: Dp, label: Strin
     val shape = RoundedCornerShape(50)
     val tint = if (dark) Color(0xFF1C1D1F).copy(alpha = 0.86f) else Color(0xFFF8F9FB).copy(alpha = 0.90f)
     val ink = if (dark) Color(0xFFF2F1EC) else Color(0xFF141414)
-    Popup(alignment = Alignment.BottomCenter, properties = PopupProperties(focusable = false, clippingEnabled = false)) {
+    // Placed against the window, not the card list it is called from: a long list used to push it off the bottom
+    // until you scrolled all the way down.
+    val atWindowBottom = remember {
+        object : androidx.compose.ui.window.PopupPositionProvider {
+            override fun calculatePosition(
+                anchorBounds: androidx.compose.ui.unit.IntRect,
+                windowSize: androidx.compose.ui.unit.IntSize,
+                layoutDirection: androidx.compose.ui.unit.LayoutDirection,
+                popupContentSize: androidx.compose.ui.unit.IntSize,
+            ) = androidx.compose.ui.unit.IntOffset((windowSize.width - popupContentSize.width) / 2, windowSize.height - popupContentSize.height)
+        }
+    }
+    Popup(popupPositionProvider = atWindowBottom, properties = PopupProperties(focusable = false, clippingEnabled = false)) {
         Box(
             Modifier
                 .padding(bottom = nb + aboveNav + 14.dp)

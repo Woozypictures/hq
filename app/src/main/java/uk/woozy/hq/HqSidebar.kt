@@ -143,7 +143,7 @@ fun GlassSidebar(
                     Icon(if (turn > 90f) Icons.Rounded.MenuOpen else Icons.Rounded.Menu, contentDescription = if (open) "Close menu" else "Open menu",
                         tint = style.ink, modifier = Modifier.size(26.dp).graphicsLayer { rotationY = if (turn > 90f) turn - 180f else turn })
                 }
-                if (k > 0f) Text("HQ", maxLines = 1, style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = style.ink),
+                if (k > 0f) Text("WOOZY HQ", maxLines = 1, style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = style.ink),
                     modifier = Modifier.graphicsLayer { alpha = k; translationX = (1f - k) * -24f })
             }
             Spacer(Modifier.height(10.dp))

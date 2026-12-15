@@ -363,6 +363,77 @@ object CalendarSrc {
     }
 }
 
+/**
+ * Countdowns from the calendar: the next important all-day events (exams, trips, films, holidays and the like),
+ * soonest first. Chores and reminders are left out. Names are cut short to fit a widget.
+ */
+object CountdownSrc {
+    private val IGNORE = listOf(
+        "bedsheet", "bed sheet", "car wash", "priest", "money", "birthday", "bday", "voxi", "renewal", "renew",
+        "bin", "payday", "pay day", "rent", "bill", "direct debit", "laundry", "clean", "reminder", "pay ",
+    )
+
+    fun read(c: Context, max: Int = 5): List<Countdown> {
+        if (!CalendarSrc.granted(c)) throw SecurityException("Calendar access not granted")
+        val zone = ZoneId.systemDefault()
+        val today = LocalDate.now(zone)
+        val start = today.atStartOfDay(zone).toInstant().toEpochMilli()
+        val end = start + Duration.ofDays(400).toMillis()
+        val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also { ContentUris.appendId(it, start); ContentUris.appendId(it, end) }.build()
+        val seen = HashSet<String>()
+        val out = mutableListOf<Countdown>()
+        c.contentResolver.query(uri, arrayOf(
+            CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN, CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.VISIBLE,
+        ), null, null, CalendarContract.Instances.BEGIN + " ASC")?.use { cur ->
+            while (cur.moveToNext() && out.size < max) {
+                if (cur.getInt(3) == 0 || cur.getInt(2) != 1) continue
+                val title = cur.getString(0)?.trim().orEmpty()
+                if (title.isEmpty()) continue
+                val low = " " + title.lowercase() + " "
+                if (IGNORE.any { low.contains(it) }) continue
+                if (!seen.add(title.lowercase())) continue // a multi-day event counts once, from its first day
+                // All-day instances are stored at UTC midnight.
+                val day = Instant.ofEpochMilli(cur.getLong(1)).atZone(java.time.ZoneOffset.UTC).toLocalDate()
+                if (day.isBefore(today)) continue
+                out += Countdown(short(title), day.toString(), java.time.temporal.ChronoUnit.DAYS.between(today, day), "")
+            }
+        }
+        return out
+    }
+
+    /** Emoji and brackets out, then cut at a word so it fits about 14 letters. */
+    fun short(t: String): String {
+        val clean = t.replace(Regex("[\\(\\[].*?[\\)\\]]"), "").replace(Regex("[^\\p{L}\\p{N} &'-]"), "").replace(Regex("\\s+"), " ").trim()
+        if (clean.length <= 14) return clean
+        val words = clean.split(' ')
+        var acc = ""
+        for (w in words) { val next = if (acc.isEmpty()) w else "$acc $w"; if (next.length > 14) break; acc = next }
+        return acc.ifEmpty { clean.take(14) }
+    }
+}
+
+/** Sends the countdowns to KWGT: $br(hq, cd1_name)$, $br(hq, cd1_days)$, $br(hq, cd1_date)$ ... up to cd5, and cd_count. */
+object Kustom {
+    fun send(c: Context, list: List<Countdown>) {
+        val names = ArrayList<String>(); val values = ArrayList<String>()
+        for (i in 0 until 5) {
+            val cd = list.getOrNull(i)
+            names += "cd${i + 1}_name"; values += cd?.name.orEmpty()
+            names += "cd${i + 1}_days"; values += cd?.days?.toString().orEmpty()
+            names += "cd${i + 1}_date"; values += cd?.date?.let { runCatching { LocalDate.parse(it).format(java.time.format.DateTimeFormatter.ofPattern("d MMM", java.util.Locale.UK)) }.getOrNull() }.orEmpty()
+        }
+        names += "cd_count"; values += list.size.toString()
+        val i = android.content.Intent("org.kustom.action.SEND_VAR")
+            .putExtra("org.kustom.action.EXT_NAME", "hq")
+            .putExtra("org.kustom.action.VAR_NAME_ARRAY", names.toTypedArray())
+            .putExtra("org.kustom.action.VAR_VALUE_ARRAY", values.toTypedArray())
+        // Kustom's widget, wallpaper and lock screen apps; an explicit package so Android delivers it.
+        listOf("org.kustom.widget", "org.kustom.wallpaper", "org.kustom.lockscreen").forEach { pkg ->
+            runCatching { c.sendBroadcast(android.content.Intent(i).setPackage(pkg)) }
+        }
+    }
+}
+
 object HealthSrc {
     val PERMS = setOf(
         HealthPermission.getReadPermission(StepsRecord::class),
@@ -571,7 +642,8 @@ object Repo {
 
         coroutineScope {
             val tasks = async { runCatching { if (token.isEmpty()) error(needsToken) else NotionSrc.tasks(token) } }
-            val cds = async { runCatching { if (token.isEmpty()) error(needsToken) else NotionSrc.countdowns(token) } }
+            // Countdowns come from the calendar now (all-day events); Notion is only a fallback without calendar access.
+            val cds = async { runCatching { CountdownSrc.read(c) }.recoverCatching { if (token.isEmpty()) error(needsToken) else NotionSrc.countdowns(token) } }
             val feed = async { runCatching { if (token.isEmpty()) error(needsToken) else NotionSrc.feed(token) } }
             val avatar = async { runCatching { if (token.isNotEmpty()) Avatar.syncWithNotion(c, token); Unit } }
             val events = async { runCatching { CalendarSrc.read(c) } }
@@ -595,7 +667,7 @@ object Repo {
             val s0 = Snapshot(
                 updated = System.currentTimeMillis(),
                 tasks = track("Notion tasks", tasks.await(), old.tasks),
-                countdowns = track("Notion countdowns", cds.await(), old.countdowns),
+                countdowns = track("Countdowns", cds.await(), old.countdowns),
                 feed = track("HQ Feed", feed.await(), old.feed),
                 events = track("Calendar", events.await(), old.events),
                 health = hOut,
@@ -614,6 +686,7 @@ object Repo {
             }
             Store.setLocalAt(c, System.currentTimeMillis())
             HqWidget.updateAll(c)
+            s.countdowns?.let { runCatching { Kustom.send(c, it) } }
             if (token.isNotEmpty()) {
                 // Desktop changes first (they can change the look), then the snapshot the desktop reads.
                 runCatching { FitDesk.sync(c, token, manual) }

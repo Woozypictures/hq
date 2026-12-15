@@ -401,3 +401,8 @@ Not checked: anything on a real phone or tablet.
 ## 11 Dec 2026 (afternoon): topo that reshapes
 - GlassNav recopied: one set of topo lines recomputed from a slowly warped landscape, so they reshape instead of drifting. Desktop matches and is republished (owner only).
 - Checked: CI green, diff read. Not checked on a device.
+
+## 15 Dec 2026: fix list round 1 (FIXES.md)
+- Countdowns now come from the calendar: the next 5 all-day events, chores and reminders left out, names cut to about 14 letters (Notion only as a fallback). After each refresh HQ sends them to KWGT: $br(hq, cd1_name)$, $br(hq, cd1_days)$, $br(hq, cd1_date)$ up to cd5, plus $br(hq, cd_count)$.
+- Sidebar title WOOZY HQ (app and desktop). Phones stay portrait. Done pill for card editing placed against the window.
+- Checked: CI build, diff read. Not checked on a device; KWGT receiving the variables not tested.
