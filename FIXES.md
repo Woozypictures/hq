@@ -95,3 +95,6 @@ Status: [ ] to do, [x] done, [~] partly done. Round 1 shipped 15 Dec (Fit v0.278
 - E2: KWGT variables confirmed working by Mahesh. New $br(hq, cd1_link)$ ... cd5_link: the calendar event's address, for a KWGT Open link touch action. HQ's own countdown tiles open the same event directly.
 - Desktop: date line no longer refreshes; sub-pages are one long sliding glass pill when the menu is closed (as HQ). Desktop 1797377636-bd73.
 - E2: cdN_link changed to hq://event/<id> so the tap opens Samsung Calendar through HQ (the content:// link opened Google).
+
+## Round 6 (16 Dec)
+- Audit tally finished: This workout sheet with jump and move, countdown and skip ticks, deload note, how-to History / Edit / Delete, inline set stepper, Log a workout sheet, resume at launch, notifications-off warning, battery ask after the first workout, recovery key confirm, empty-state buttons, Reduce effects (all three, synced), My equipment, First step medal. Not checked on a device.
