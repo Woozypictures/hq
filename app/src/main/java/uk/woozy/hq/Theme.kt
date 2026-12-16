@@ -136,7 +136,7 @@ internal fun T(
 ) {
     val th = LocalTh.current
     // Privacy mode: inside Private { }, any text with a figure in it is blurred (dots below Android 12); labels and charts stay.
-    val hideIt = Privacy.hidden && LocalHideText.current && text.any { it.isDigit() }
+    val hideIt = LocalHideText.current && text.any { it.isDigit() }
     val blurOk = android.os.Build.VERSION.SDK_INT >= 31
     val shown = if (hideIt && !blurOk) text.map { if (it.isDigit()) '\u2022' else it }.joinToString("") else text
     Text(

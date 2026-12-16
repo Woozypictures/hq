@@ -34,19 +34,22 @@ object Privacy {
 internal val LocalHideText = androidx.compose.runtime.compositionLocalOf { false }
 
 /**
- * Wraps money content. Only the figures are blurred, like a banking app: labels, bars and charts stay. The content stays
- * in place when toggled (nothing reloads), and while hidden taps stop here so no sheet with figures can open.
+ * Wraps money content. Only the figures are blurred, like a banking app: labels, bars and charts stay. It starts hidden;
+ * a tap on the card shows it (the tap is not passed on), and the eye hides everything again. The content stays in place
+ * when toggled, so nothing reloads.
  */
 @Composable
 internal fun Private(content: @Composable () -> Unit) {
     val hide = Privacy.hidden
-    androidx.compose.runtime.CompositionLocalProvider(LocalHideText provides true) {
+    var shown by androidx.compose.runtime.remember(hide) { mutableStateOf(false) }
+    val active = hide && !shown
+    androidx.compose.runtime.CompositionLocalProvider(LocalHideText provides active) {
         Box(Modifier.fillMaxWidth()) {
             content()
-            if (hide) Box(
+            if (active) Box(
                 Modifier.matchParentSize()
-                    .pointerInput(Unit) { detectTapGestures { } }
-                    .semantics { contentDescription = "Figures hidden. Press the eye to show." },
+                    .pointerInput(Unit) { detectTapGestures { shown = true } }
+                    .semantics { contentDescription = "Figures hidden. Tap to show." },
             )
         }
     }
