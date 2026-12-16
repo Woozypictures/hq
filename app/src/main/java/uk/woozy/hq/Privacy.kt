@@ -30,24 +30,24 @@ object Privacy {
     var hidden by mutableStateOf(false)
 }
 
-/** Wraps money content: the same content stays in place (so nothing reloads), blurred and covered while privacy mode is on. */
+/** True inside [Private]: text with figures in it is blurred while privacy mode is on (see T in Theme.kt). */
+internal val LocalHideText = androidx.compose.runtime.compositionLocalOf { false }
+
+/**
+ * Wraps money content. Only the figures are blurred, like a banking app: labels, bars and charts stay. The content stays
+ * in place when toggled (nothing reloads), and while hidden taps stop here so no sheet with figures can open.
+ */
 @Composable
 internal fun Private(content: @Composable () -> Unit) {
     val hide = Privacy.hidden
-    val th = LocalTh.current
-    val blurOk = Build.VERSION.SDK_INT >= 31
-    Box(Modifier.fillMaxWidth()) {
-        Box(
-            (if (hide && blurOk) Modifier.blur(22.dp, BlurredEdgeTreatment.Unbounded) else Modifier)
-                .then(if (hide) Modifier.clearAndSetSemantics { } else Modifier),
-        ) { content() }
-        if (hide) Box(
-            Modifier.matchParentSize().clip(RoundedCornerShape(22.dp))
-                // Below Android 12 there is no blur, so the cover is solid instead.
-                .background(if (blurOk) th.panel.copy(alpha = 0.28f) else th.panel)
-                // Taps stop here, so nothing underneath opens; a drag still scrolls the page.
-                .pointerInput(Unit) { detectTapGestures { } }
-                .semantics { contentDescription = "Hidden. Press the eye to show." },
-        )
+    androidx.compose.runtime.CompositionLocalProvider(LocalHideText provides true) {
+        Box(Modifier.fillMaxWidth()) {
+            content()
+            if (hide) Box(
+                Modifier.matchParentSize()
+                    .pointerInput(Unit) { detectTapGestures { } }
+                    .semantics { contentDescription = "Figures hidden. Press the eye to show." },
+            )
+        }
     }
 }

@@ -135,47 +135,40 @@ class HqWidget : AppWidgetProvider() {
                 while (i < words.size && title.measureText((first + " " + words[i]).trim()) <= lw) { first = (first + " " + words[i]).trim(); i++ }
                 if (first.isEmpty()) lines += top else { lines += first; lines += words.drop(i).joinToString(" ") }
             } else lines += top
-            // Under the top task: today's score from the Home card, with a thin bar (what counts is dayParts, shared with Home).
-            val parts = if (tall) dayParts(LocalDate.now(), s, Cfg.get(c), List(4) { androidx.compose.ui.graphics.Color.White }) else emptyList()
-            val dayTotal = parts.sumOf { it.total }; val dayDone = parts.sumOf { it.done }
-            val second = if (tall && dayTotal > 0) "Today ${Math.round(dayDone * 100f / dayTotal)}% · $dayDone of $dayTotal done" else null
-            val barH = 3f * d; val barGap = 6f * d
             val gapL = 6f * d
             val lineGap = 4f * d
-            val blockL = label.textSize + gapL + lines.size * title.textSize + (lines.size - 1) * lineGap + (if (second != null) gapL + 2f * d + muted.textSize + barGap + barH else 0f)
+            val blockL = label.textSize + gapL + lines.size * title.textSize + (lines.size - 1) * lineGap
             var y = (h - blockL) / 2f + label.textSize * 0.82f
             text(lbl, left, y, label, lw)
             y += gapL
             lines.forEach { l -> y += title.textSize; text(l, left, y, title, lw); y += lineGap }
             y -= lineGap
-            if (second != null) {
-                y += gapL + 2f * d + muted.textSize; text(second, left, y, muted, lw)
-                val bt = y + barGap; val br = barH / 2f
-                cv.drawRoundRect(RectF(left, bt, left + lw, bt + barH), br, br, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = BAR })
-                val fw = lw * dayDone.toFloat() / dayTotal
-                if (fw > 0f) cv.drawRoundRect(RectF(left, bt, left + maxOf(fw, barH), bt + barH), br, br, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = TXT2 })
-            }
 
             // Hairline divider, the rim colour at its right-hand strength.
             val divTop = h * 0.26f; val divBot = h * 0.74f
             cv.drawLine(split, divTop, split, divBot, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x3AFFFFFF; strokeWidth = 1f * d })
 
-            // Right zone: next event(s) over today's training, right-aligned. An event already under way says "Now".
-            val evs = nextEvents(s, if (tall) 2 else 1).map { clean(it) }.ifEmpty { listOf("No more events") }
-            val today = LocalDate.now().toString()
-            val f = s.fit
-            val plan = when {
-                f == null -> ""
-                f.date == today && !f.workoutToday.isNullOrBlank() -> clean(f.workoutToday) + if (f.workoutDone) " · Done" else ""
-                f.date == today -> "Rest Day"
-                else -> ""
-            }
-            val gapR = 7f * d
-            val blockR = evs.size * detail.textSize + (evs.size - 1) * gapR + (if (plan.isEmpty()) 0f else gapR + muted.textSize)
-            var yr = (h - blockR) / 2f + detail.textSize * 0.82f
-            val rw = right - split - gutter
-            evs.forEachIndexed { i, e -> if (i > 0) yr += gapR + detail.textSize; text(e, right, yr, detail, rw, right = true) }
-            if (plan.isNotEmpty()) { yr += gapR + muted.textSize; text(plan, right, yr, muted, rw, right = true) }
+            // Right zone: today's score from the Home card (same dayParts), as a percentage, "x of y done" and a blocked bar
+            // like the steps and calories widgets.
+            val parts = dayParts(LocalDate.now(), s, Cfg.get(c), List(4) { androidx.compose.ui.graphics.Color.White })
+            val dayTotal = parts.sumOf { it.total }; val dayDone = parts.sumOf { it.done }
+            val pct = if (dayTotal == 0) 0 else Math.round(dayDone * 100f / dayTotal)
+            val rx = split + gutter; val rw = right - rx
+            val big = tp(22f * scale, TXT, bold)
+            val lab2 = "TODAY"
+            val sub = if (dayTotal == 0) "Nothing to tick off" else "$dayDone of $dayTotal done"
+            val segH = 14f * d
+            val blockR = label.textSize + gapL + big.textSize + gapL + detail.textSize + gapL + segH
+            var yr = (h - blockR) / 2f + label.textSize * 0.82f
+            text(lab2, rx, yr, label, rw)
+            yr += gapL + big.textSize; text("$pct%", rx, yr, big, rw)
+            yr += gapL + detail.textSize; text(sub, rx, yr, detail, rw)
+            yr += gapL
+            val n = 24; val gap = 2f * d; val sw = (rw - gap * (n - 1)) / n
+            val on = if (dayTotal == 0) 0 else Math.round(n * dayDone.toFloat() / dayTotal)
+            val off = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = BAR }
+            val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = TXT }
+            for (i in 0 until n) { val x0 = rx + i * (sw + gap); cv.drawRoundRect(RectF(x0, yr, x0 + sw, yr + segH), sw / 2f, sw / 2f, if (i < on) fill else off) }
             return bmp
         }
 

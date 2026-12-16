@@ -1,5 +1,6 @@
 package uk.woozy.hq
 
+import androidx.compose.ui.draw.blur
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -134,8 +135,12 @@ internal fun T(
     tracking: TextUnit = TextUnit.Unspecified, italic: Boolean = false,
 ) {
     val th = LocalTh.current
+    // Privacy mode: inside Private { }, any text with a figure in it is blurred (dots below Android 12); labels and charts stay.
+    val hideIt = Privacy.hidden && LocalHideText.current && text.any { it.isDigit() }
+    val blurOk = android.os.Build.VERSION.SDK_INT >= 31
+    val shown = if (hideIt && !blurOk) text.map { if (it.isDigit()) '\u2022' else it }.joinToString("") else text
     Text(
-        if (caps && th.glass) text.uppercase() else text, modifier = modifier, maxLines = maxLines, overflow = TextOverflow.Ellipsis,
+        if (caps && th.glass) shown.uppercase() else shown, modifier = if (hideIt && blurOk) modifier.blur(9.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded) else modifier, maxLines = maxLines, overflow = TextOverflow.Ellipsis,
         style = TextStyle(
             fontFamily = GSans, fontSize = snapType(size), color = color, fontWeight = snapWeight(weight), letterSpacing = tracking,
             fontStyle = if (italic) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal,
