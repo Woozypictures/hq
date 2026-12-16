@@ -4,7 +4,7 @@ import android.content.Context
 import org.json.JSONObject
 
 /**
- * One colour scheme and appearance across HQ, Woozy Fit and the desktop. Each place stores when it last changed
+ * One colour scheme, appearance and Reduce effects across HQ, Woozy Fit and the desktop. Each place stores when it last changed
  * ("ui_at"); the newest change wins. HQ is the hub: it compares with Woozy Fit through Fit's provider
  * (`ui_get` / `ui_set`), takes desktop changes from the HQ Fit Inbox (`ui.set` ops) and reports the result
  * to the desktop in the HQ Health page JSON.
@@ -22,12 +22,12 @@ object UiSync {
     }
 
     /** Takes a change made in Fit or on the desktop when it is newer than HQ's own. */
-    fun adopt(c: Context, theme: String, appearance: String, at: Long): Boolean {
+    fun adopt(c: Context, theme: String, appearance: String, at: Long, reduce: Boolean? = null): Boolean {
         if (at <= at(c)) return false
         val s = Cfg.get(c)
         val t = theme.takeIf { it in THEME_IDS } ?: s.theme
         val a = appearance.takeIf { it in setOf("system", "light", "dark") } ?: s.appearance
-        Cfg.set(c, s.copy(theme = t, appearance = a))
+        Cfg.set(c, s.copy(theme = t, appearance = a, reduceEffects = reduce ?: s.reduceEffects))
         pr(c).edit().putLong("ui_at", at).apply()
         return true
     }
@@ -40,7 +40,7 @@ object UiSync {
 
     fun pushToFit(c: Context) {
         val s = Cfg.get(c)
-        call(c, "ui_set", JSONObject().put("theme", s.theme).put("appearance", s.appearance).put("at", at(c)).toString())
+        call(c, "ui_set", JSONObject().put("theme", s.theme).put("appearance", s.appearance).put("reduce", s.reduceEffects).put("at", at(c)).toString())
     }
 
     /** A profile picture chosen in Woozy Fit, newer than HQ's: HQ takes it (and Notion and the desktop follow). */
@@ -63,7 +63,7 @@ object UiSync {
             runCatching { pushToFit(c) }
             return false
         }
-        if (fAt > mine) return adopt(c, f.optString("theme"), f.optString("appearance"), fAt)
+        if (fAt > mine) return adopt(c, f.optString("theme"), f.optString("appearance"), fAt, if (f.has("reduce")) f.optBoolean("reduce") else null)
         if (mine > fAt) runCatching { pushToFit(c) }
         return false
     }

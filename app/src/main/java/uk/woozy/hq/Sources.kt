@@ -767,7 +767,7 @@ object HealthShare {
         if (body.length() == 0) return
         // The desktop follows the phone's look: same colour scheme and light/dark setting.
         val cf = Cfg.get(c)
-        body.put("ui", JSONObject().put("theme", cf.theme).put("appearance", cf.appearance).put("at", UiSync.at(c)).put("name", Store.name(c))
+        body.put("ui", JSONObject().put("theme", cf.theme).put("appearance", cf.appearance).put("reduce", cf.reduceEffects).put("at", UiSync.at(c)).put("name", Store.name(c))
             .put("avatar", Avatar.small(c) ?: JSONObject.NULL).put("avatarAt", Avatar.at(c)))
         // Everything HQ shows, so the desktop draws the same cards from the same data.
         runCatching { Mirror.add(c, token, s, body) }
@@ -816,7 +816,7 @@ object FitDesk {
                 for (i in 0 until fresh.length()) {
                     val o = fresh.getJSONObject(i)
                     when (o.optString("op")) {
-                        "ui.set" -> UiSync.adopt(c, o.optString("theme"), o.optString("appearance"), o.optLong("at"))
+                        "ui.set" -> UiSync.adopt(c, o.optString("theme"), o.optString("appearance"), o.optLong("at"), if (o.has("reduce")) o.optBoolean("reduce") else null)
                         "cfg.set" -> Mirror.adoptSettings(c, o.optJSONObject("cfg") ?: JSONObject(), o.optJSONObject("profile"), o.optLong("at"))
                         "avatar.set" -> runCatching { Avatar.adopt(c, android.util.Base64.decode(o.optString("data"), android.util.Base64.DEFAULT), o.optLong("at")) }
                     }

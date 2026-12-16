@@ -61,6 +61,8 @@ data class Settings(
     val refreshOnLaunch: Boolean = true,
     val retainData: Boolean = true,
     val showErrors: Boolean = true,
+    /** Reduce effects: still background lines, solid glass, pages fade. Shared with Woozy Fit and the desktop. */
+    val reduceEffects: Boolean = false,
     val nOverdue: Boolean = false,
     val nCountdowns: Boolean = false,
     val nFailed: Boolean = false,
@@ -78,7 +80,7 @@ data class Settings(
         put("homeHidden", JSONArray(homeHidden.toList()))
         put("tabOrder", JSONObject().also { o -> tabOrder.forEach { (k, v) -> o.put(k, JSONArray(v)) } })
         put("autoRefresh", autoRefresh); put("intervalMin", intervalMin); put("refreshOnLaunch", refreshOnLaunch)
-        put("retainData", retainData); put("showErrors", showErrors)
+        put("retainData", retainData); put("showErrors", showErrors); put("reduceEffects", reduceEffects)
         put("nOverdue", nOverdue); put("nCountdowns", nCountdowns); put("nFailed", nFailed); put("nSources", nSources)
         put("planSeed", true)
         put("plan", runCatching { JSONObject(plan) }.getOrElse { JSONObject(PlanCfg.DEFAULT) })
@@ -141,6 +143,7 @@ data class Settings(
                 refreshOnLaunch = bool("refreshOnLaunch", b.refreshOnLaunch),
                 retainData = bool("retainData", b.retainData),
                 showErrors = bool("showErrors", b.showErrors),
+                reduceEffects = bool("reduceEffects", b.reduceEffects),
                 nOverdue = bool("nOverdue", b.nOverdue), nCountdowns = bool("nCountdowns", b.nCountdowns),
                 nFailed = bool("nFailed", b.nFailed), nSources = bool("nSources", b.nSources),
                 plan = o.optJSONObject("plan")?.toString() ?: b.plan,

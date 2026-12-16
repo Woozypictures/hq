@@ -361,6 +361,8 @@ fun SettingsScreen(
             }
             Section("general", "Display") {
                 Opts("Appearance", listOf("system" to "Match phone", "light" to "Light", "dark" to "Dark"), s.appearance) { onChange(s.copy(appearance = it)) }
+                // Still background, solid glass, pages fade (GymMane's Saver). Same in Woozy Fit and on the desktop.
+                Opts("Effects", listOf("full" to "Full", "reduced" to "Reduced"), if (s.reduceEffects) "reduced" else "full") { onChange(s.copy(reduceEffects = it == "reduced")) }
                 SchemePicker(s.theme) { onChange(s.copy(theme = it)) }
                 Opts("Temperature", listOf("C" to "Celsius", "F" to "Fahrenheit"), s.tempUnit) { onChange(s.copy(tempUnit = it)) }
                 Opts("Weight", listOf("kg" to "kg", "lb" to "lb", "st" to "st + lb"), s.weightUnit) { onChange(s.copy(weightUnit = it)) }
@@ -657,7 +659,7 @@ fun SettingsScreen(
 data class SettingPage(val group: String, val key: String, val icon: ImageVector, val title: String, val caption: String, val words: String)
 
 val SETTING_PAGES = listOf(
-    SettingPage("Your app", "general", Icons.Rounded.Palette, "Appearance", "Light or dark, colours, units, date and time", "display theme dark light colour color scheme units temperature celsius fahrenheit weight kg lb stone distance currency date format time 24 hour week starts timezone"),
+    SettingPage("Your app", "general", Icons.Rounded.Palette, "Appearance", "Light or dark, colours, units, date and time", "display theme dark light colour color scheme effects reduce motion animation blur glass units temperature celsius fahrenheit weight kg lb stone distance currency date format time 24 hour week starts timezone"),
     SettingPage("Your app", "notifications", Icons.Rounded.Notifications, "Notifications", "Overdue tasks, countdowns, problems", "notify alerts overdue tasks countdowns failed refresh sources"),
     SettingPage("Home and extras", "dashboard", Icons.Rounded.SwapVert, "Home", "Which cards show on Home, and their order", "home cards order rearrange hide show wide steps sleep heart rate glance reset preview"),
     SettingPage("Home and extras", "planning", Icons.Rounded.Flag, "Plans", "Habits, year goals, money day, day themes, hashtags", "habits plan plans year goals theme money day checklist monthly bills savings week day themes hashtags trending ideas"),

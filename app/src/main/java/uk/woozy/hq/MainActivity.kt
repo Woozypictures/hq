@@ -215,6 +215,7 @@ class MainActivity : ComponentActivity() {
             else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         Demo.apply(this, intent)
         cfg = Cfg.get(this)
+        ReduceEffects.on = cfg.reduceEffects
         snap = Store.load(this)
         sideOpen = uiPrefs.getBoolean("side_open", false)
         loadDiag()
@@ -222,6 +223,8 @@ class MainActivity : ComponentActivity() {
         RefreshWorker.ensure(this)
         setContent {
             val th = resolveTheme(cfg.theme, cfg.appearance, isSystemInDarkTheme())
+            // Follows the setting, including a change adopted from Woozy Fit or the desktop on refresh.
+            SideEffect { ReduceEffects.on = cfg.reduceEffects }
             val view = LocalView.current
             SideEffect {
                 val c = WindowCompat.getInsetsController(window, view)
@@ -370,7 +373,7 @@ class MainActivity : ComponentActivity() {
         cfg = n
         Cfg.set(this, n)
         // Other settings: newest change wins between HQ and the desktop.
-        if (old.copy(theme = n.theme, appearance = n.appearance) != n) {
+        if (old.copy(theme = n.theme, appearance = n.appearance, reduceEffects = n.reduceEffects) != n) {
             Mirror.changedHere(this)
             // Send it to the desktop now (after a short pause, so dragging a card sends once), not at the next refresh.
             val app = applicationContext
@@ -381,7 +384,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         // Same look everywhere: tell Woozy Fit now; the desktop follows from the next snapshot.
-        if (old.theme != n.theme || old.appearance != n.appearance) {
+        if (old.theme != n.theme || old.appearance != n.appearance || old.reduceEffects != n.reduceEffects) {
             val app = applicationContext
             lifecycleScope.launch(Dispatchers.IO) { UiSync.changedHere(app); runCatching { val t = Store.token(app); if (t.isNotEmpty()) HealthShare.push(app, t, Store.load(app), false) } }
         }

@@ -19,7 +19,7 @@ object Mirror {
     /** Settings and profile changed on the desktop. Only the keys sent are changed; the look has its own sync. */
     fun adoptSettings(c: Context, part: JSONObject, profile: JSONObject?, at: Long): Boolean {
         if (at <= cfgAt(c)) return false
-        part.remove("theme"); part.remove("appearance")
+        part.remove("theme"); part.remove("appearance"); part.remove("reduceEffects")
         val merged = Cfg.get(c).toJson()
         part.keys().forEach { k -> merged.put(k, part.get(k)) }
         Cfg.set(c, Settings.fromJson(merged, Cfg.get(c)))

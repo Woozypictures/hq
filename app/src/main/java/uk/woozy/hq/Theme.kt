@@ -411,11 +411,14 @@ internal fun pageEnter(dir: Int, side: Boolean = true): androidx.compose.animati
     else androidx.compose.animation.slideInVertically(spec) { h -> dir * h / 40 }
     // Move and fade only: scaling a whole page re-draws every card (and its glass) each frame, which is what made
     // page changes stutter. Same in Woozy Fit and on the desktop.
-    return move + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, delayMillis = 40, easing = gmEase))
+    val fade = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, delayMillis = 40, easing = gmEase))
+    // Reduce effects: pages fade only.
+    return if (ReduceEffects.on) fade else move + fade
 }
 internal fun pageExit(dir: Int, side: Boolean = true): androidx.compose.animation.ExitTransition {
     val spec = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(140, easing = androidx.compose.animation.core.FastOutLinearInEasing)
     val move = if (side) androidx.compose.animation.slideOutHorizontally(spec) { w -> -dir * w / 22 }
     else androidx.compose.animation.slideOutVertically(spec) { h -> -dir * h / 110 }
-    return move + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(100))
+    val fade = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(100))
+    return if (ReduceEffects.on) fade else move + fade
 }

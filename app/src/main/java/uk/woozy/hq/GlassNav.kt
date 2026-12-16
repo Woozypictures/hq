@@ -164,13 +164,24 @@ fun Modifier.glassSource(backdrop: GlassBackdrop): Modifier = this
         drawLayer(backdrop.layer)
     }
 
-/** True when the phone's "Remove animations" is on: glass drops its glow and springs and uses a thicker tint. */
+/**
+ * The app's own "Reduce effects" (Appearance), shared by HQ, Woozy Fit and the desktop like the colour scheme:
+ * the background lines stay still, glass is drawn solid without blur, and pages fade instead of sliding.
+ * Each app sets [on] from its settings at start and whenever it changes.
+ */
+object ReduceEffects { var on by mutableStateOf(false) }
+
+/**
+ * True when the phone's "Remove animations" is on, or Reduce effects is: glass drops its glow and springs and uses
+ * a thicker tint, and the moving parts keep still.
+ */
 @Composable
 fun rememberReduceMotion(): Boolean {
     val context = androidx.compose.ui.platform.LocalContext.current
-    return remember {
+    val system = remember {
         runCatching { android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }.getOrDefault(false)
     }
+    return system || ReduceEffects.on
 }
 
 /** Fine film grain, made once and tiled: the matte, misty feel of frosted glass (also hides blur banding on OLED). */
@@ -222,8 +233,10 @@ fun Modifier.glass(backdrop: GlassBackdrop, style: GlassStyle, shape: Shape, blu
         }
         .clip(shape)
         .drawBehind {
-            if (canBlur && size.width > 0f && size.height > 0f) drawBlurredBackdrop(blurLayer, backdrop, pos, (if (dark) blur + 4f else blur).dp.toPx(), saturate = true)
-            val tint = if (!canBlur) style.tintNoBlur else if (reduce) style.tintNoBlur.copy(alpha = 0.8f) else style.tint
+            // Reduce effects: no live blur at all, the solid tint instead (cheaper to draw on every frame).
+            val solid = ReduceEffects.on
+            if (canBlur && !solid && size.width > 0f && size.height > 0f) drawBlurredBackdrop(blurLayer, backdrop, pos, (if (dark) blur + 4f else blur).dp.toPx(), saturate = true)
+            val tint = if (!canBlur || solid) style.tintNoBlur else if (reduce) style.tintNoBlur.copy(alpha = 0.8f) else style.tint
             drawRect(tint)
             drawRect(grainShader, alpha = if (dark) WoozyTokens.Glass.grainDark else WoozyTokens.Glass.grainLight, blendMode = androidx.compose.ui.graphics.BlendMode.Overlay)
             // Soft top sheen: light falling into the glass from above, gone by 40% of the height.
