@@ -465,3 +465,6 @@ Everything left in the AUDIT_PARITY.md fix tally is built.
 - Desktop: card rise cut from 0.56 s plus 0.35 s stagger to 0.3 s plus 0.15 s, no scaling; background contour lines pause during page changes, scrolling and drags.
 - Checked: desktop in headless Chromium (no script errors, eye toggles, blur applies, survives reload). Not checked: any of the Android changes on a device, and real GPU smoothness. CI result recorded below once green.
 - 16 Dec (round 7b): widget is priority, divider, then Today %, "x of y done" and a blocked bar (events and training removed). Privacy defaults on and blurs only figures (text with a digit) inside money cards, not the cards. Desktop pill is only as wide as its tabs and the capsule follows the finger between tabs, as the nav does. Not checked on a device.
+
+## 16 Dec (night): Apartment page on the phone
+The privacy wrapper put every card of Life > Apartment in a Box, which stacks them, so they overlapped. It now lays them out in a column with the page's 20 dp spacing. Checked: CI build, diff read. Not checked on the phone.

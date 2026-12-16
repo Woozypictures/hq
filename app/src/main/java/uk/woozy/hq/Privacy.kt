@@ -45,7 +45,8 @@ internal fun Private(content: @Composable () -> Unit) {
     val active = hide && !shown
     androidx.compose.runtime.CompositionLocalProvider(LocalHideText provides active) {
         Box(Modifier.fillMaxWidth()) {
-            content()
+            // A Box stacks whatever it holds, and a page emits several cards in a row: lay them out as the page's own column does.
+            androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth(), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(20.dp)) { content() }
             if (active) Box(
                 Modifier.matchParentSize()
                     .pointerInput(Unit) { detectTapGestures { shown = true } }
