@@ -454,3 +454,4 @@ Everything left in the AUDIT_PARITY.md fix tally is built.
 - Already there, checked in code: set type explanations (F4 R16), draining rest fill on the rest card and pill (F5 R1), recovery key gate keyboard padding and warning colour (F1 R7, R8).
 - Desktop 1797379366-b73f: Effects option; checked in local headless Chromium (toggle, body class, no blur, queued ui.set). Not seen with live data.
 - Checked: CI green (Fit acf480d, HQ 959b832), diffs read, GlassNav still identical apart from the theme lines. Not checked on a device: none of round 6. No workout was started.
+- Closed by Mahesh (16 Dec): C8 black screen, KWGT variables and calendar tap, desktop Done button. Next: check rounds 3 to 6 on the phone together, then build the HQ tabs.
