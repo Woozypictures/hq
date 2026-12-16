@@ -135,16 +135,26 @@ class HqWidget : AppWidgetProvider() {
                 while (i < words.size && title.measureText((first + " " + words[i]).trim()) <= lw) { first = (first + " " + words[i]).trim(); i++ }
                 if (first.isEmpty()) lines += top else { lines += first; lines += words.drop(i).joinToString(" ") }
             } else lines += top
-            val second = if (tall) tasks.getOrNull(1) else null
+            // Under the top task: today's score from the Home card, with a thin bar (what counts is dayParts, shared with Home).
+            val parts = if (tall) dayParts(LocalDate.now(), s, Cfg.get(c), List(4) { androidx.compose.ui.graphics.Color.White }) else emptyList()
+            val dayTotal = parts.sumOf { it.total }; val dayDone = parts.sumOf { it.done }
+            val second = if (tall && dayTotal > 0) "Today ${Math.round(dayDone * 100f / dayTotal)}% · $dayDone of $dayTotal done" else null
+            val barH = 3f * d; val barGap = 6f * d
             val gapL = 6f * d
             val lineGap = 4f * d
-            val blockL = label.textSize + gapL + lines.size * title.textSize + (lines.size - 1) * lineGap + (if (second != null) gapL + 2f * d + muted.textSize else 0f)
+            val blockL = label.textSize + gapL + lines.size * title.textSize + (lines.size - 1) * lineGap + (if (second != null) gapL + 2f * d + muted.textSize + barGap + barH else 0f)
             var y = (h - blockL) / 2f + label.textSize * 0.82f
             text(lbl, left, y, label, lw)
             y += gapL
             lines.forEach { l -> y += title.textSize; text(l, left, y, title, lw); y += lineGap }
             y -= lineGap
-            if (second != null) { y += gapL + 2f * d + muted.textSize; text("Then: $second", left, y, muted, lw) }
+            if (second != null) {
+                y += gapL + 2f * d + muted.textSize; text(second, left, y, muted, lw)
+                val bt = y + barGap; val br = barH / 2f
+                cv.drawRoundRect(RectF(left, bt, left + lw, bt + barH), br, br, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = BAR })
+                val fw = lw * dayDone.toFloat() / dayTotal
+                if (fw > 0f) cv.drawRoundRect(RectF(left, bt, left + maxOf(fw, barH), bt + barH), br, br, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = TXT2 })
+            }
 
             // Hairline divider, the rim colour at its right-hand strength.
             val divTop = h * 0.26f; val divBot = h * 0.74f

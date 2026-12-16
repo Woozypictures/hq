@@ -1,0 +1,11 @@
+# Baseline profile: tells Android to compile Compose, the animation code and this app ahead of time, so the first
+# scroll, drag and page change are not run through the slow interpreter. Wildcards are resolved against the app's dex.
+HSPLandroidx/compose/**;->**(**)**
+HSPLandroidx/activity/compose/**;->**(**)**
+HSPLandroidx/lifecycle/**;->**(**)**
+HSPLkotlinx/coroutines/**;->**(**)**
+HSPLuk/woozy/**;->**(**)**
+Landroidx/compose/**;
+Landroidx/activity/compose/**;
+Lkotlinx/coroutines/**;
+Luk/woozy/**;

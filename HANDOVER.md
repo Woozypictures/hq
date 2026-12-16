@@ -456,3 +456,11 @@ Everything left in the AUDIT_PARITY.md fix tally is built.
 - Checked: CI green (Fit acf480d, HQ 959b832), diffs read, GlassNav still identical apart from the theme lines. Not checked on a device: none of round 6. No workout was started.
 - Closed by Mahesh (16 Dec): C8 black screen, KWGT variables and calendar tap, desktop Done button. Next: check rounds 3 to 6 on the phone together, then build the HQ tabs.
 - Ideas to consider for the HQ tabs (from the reels and links, not decided yet): energy check-in (Low / Okay / On fire), Carried over with Move all to today plus Next 7 days, life areas to goal / cadence / one task today, richer summary tiles (change chip, 7-bar trend, Updated date), project pages (X of Y, DO FIRST, This week, Add to a week), and smaller ones (Tonight's three, Brain dump, days-until pill). Details in the DASHBOARD project doc claude/handover-15-dec.md.
+
+## 16 Dec (later): round 7
+- Widget: under the top priority it now shows "Today 40% . 2 of 5 done" with a thin bar (the Home card's score, same dayParts), replacing "Then: next task". Redraws when a habit is ticked.
+- Sub-tab pill (GlassSubTabs) now moves like the nav pill: finger-following capsule, lift, stretch, glow. GlassNav.kt still identical in both apps.
+- Smoothness: baseline profile and profileinstaller added to both apps (neither had one); plan JSON is parsed once, not on every redraw. A baseline profile only takes effect after Android next optimises the app (usually overnight on charge).
+- Privacy mode (HQ and desktop): eye beside the avatar on Life blurs Flat, Money, Apartment, Portfolios and Finances. Per device, not synced. Fit has no money screens, so nothing there.
+- Desktop: card rise cut from 0.56 s plus 0.35 s stagger to 0.3 s plus 0.15 s, no scaling; background contour lines pause during page changes, scrolling and drags.
+- Checked: desktop in headless Chromium (no script errors, eye toggles, blur applies, survives reload). Not checked: any of the Android changes on a device, and real GPU smoothness. CI result recorded below once green.

@@ -2,6 +2,8 @@ package uk.woozy.hq
 
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.outlined.Brush
 import androidx.compose.material.icons.outlined.Work
@@ -216,6 +218,7 @@ class MainActivity : ComponentActivity() {
         Demo.apply(this, intent)
         cfg = Cfg.get(this)
         ReduceEffects.on = cfg.reduceEffects
+        Privacy.hidden = cfg.hideMoney
         snap = Store.load(this)
         sideOpen = uiPrefs.getBoolean("side_open", false)
         loadDiag()
@@ -224,7 +227,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val th = resolveTheme(cfg.theme, cfg.appearance, isSystemInDarkTheme())
             // Follows the setting, including a change adopted from Woozy Fit or the desktop on refresh.
-            SideEffect { ReduceEffects.on = cfg.reduceEffects }
+            SideEffect { ReduceEffects.on = cfg.reduceEffects; Privacy.hidden = cfg.hideMoney }
             val view = LocalView.current
             SideEffect {
                 val c = WindowCompat.getInsetsController(window, view)
@@ -392,7 +395,8 @@ class MainActivity : ComponentActivity() {
         val wantsNotif = (n.nOverdue && !old.nOverdue) || (n.nCountdowns && !old.nCountdowns) ||
             (n.nFailed && !old.nFailed) || (n.nSources && !old.nSources)
         if (wantsNotif && !Notifier.allowed(this) && Build.VERSION.SDK_INT >= 33) notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS)
-        if (old.timezone != n.timezone) HqWidget.updateAll(this)
+        val todayK = java.time.LocalDate.now().toString()
+        if (old.timezone != n.timezone || PlanCfg.habitsDone(old, todayK) != PlanCfg.habitsDone(n, todayK) || PlanCfg.habits(old) != PlanCfg.habits(n)) HqWidget.updateAll(this)
     }
 
     private fun refresh(manual: Boolean) {
@@ -736,8 +740,26 @@ class MainActivity : ComponentActivity() {
                 if (homeEditing) Box(
                     Modifier.clip(RoundedCornerShape(50)).background(th.tab[0]).pressable { homeEditing = false }.padding(horizontal = 20.dp, vertical = 10.dp),
                 ) { T("Done", 15.sp, th.onTab, weight = FontWeight.SemiBold) }
-                else AvatarButton()
+                else {
+                    if (tab == 1) PrivacyEye()
+                    AvatarButton()
+                }
             }
+        }
+    }
+
+    /** The eye beside the avatar on Life: shows or hides money everywhere (blur and frost). */
+    @Composable
+    private fun PrivacyEye() {
+        val th = LocalTh.current
+        val hide = Privacy.hidden
+        Box(
+            Modifier.size(44.dp).clip(CircleShape).background(if (th.glass) Color(0x1FFFFFFF) else lerp(th.panel, th.fg, 0.12f))
+                .tickable(onClickLabel = if (hide) "Show money" else "Hide money") { update(cfg.copy(hideMoney = !hide)) }
+                .semantics { contentDescription = if (hide) "Money hidden. Show" else "Money shown. Hide" },
+            contentAlignment = Alignment.Center,
+        ) {
+            androidx.compose.material3.Icon(if (hide) androidx.compose.material.icons.Icons.Rounded.VisibilityOff else androidx.compose.material.icons.Icons.Rounded.Visibility, null, tint = th.fg, modifier = Modifier.size(22.dp))
         }
     }
 
@@ -966,8 +988,8 @@ class MainActivity : ComponentActivity() {
         val areas = SUB_AREAS[name]
         // This page's own cards and tasks, then the Notion page itself, drawn and edited here (nothing opens Notion).
         val main: @Composable () -> Unit = {
-            if (name == "Apartment") FlatCard(tc)
-            if (name == "Portfolios") PortfolioPage(tc)
+            if (name == "Apartment") Private { FlatCard(tc) }
+            if (name == "Portfolios") Private { PortfolioPage(tc) }
             if (name == "Reading") ReadingPage(tc)
             if (areas != null) Section("Tasks") { TasksPanel(s, tasksIn(s, *areas.toTypedArray()), "No tasks here", "lane") }
         }
@@ -975,10 +997,10 @@ class MainActivity : ComponentActivity() {
         val hasMain = custom || areas != null
         if (wide() && hasMain) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp)) { main() }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp)) { if (!custom) TreePage(id, tc) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp)) { if (!custom) { if (name == "Finances") Private { TreePage(id, tc) } else TreePage(id, tc) } }
         } else {
             main()
-            if (!custom) TreePage(id, tc)
+            if (!custom) { if (name == "Finances") Private { TreePage(id, tc) } else TreePage(id, tc) }
         }
     }
 
@@ -1056,7 +1078,7 @@ class MainActivity : ComponentActivity() {
         val tc = LocalTh.current.tab[1]
         if (sub == "Apartment") {
             LaunchedEffect(Unit) { loadApt() }
-            ApartmentPage(apt, aptErr, tc, onSave = ::saveApt) { FlatCard(tc) }
+            Private { ApartmentPage(apt, aptErr, tc, onSave = ::saveApt) { FlatCard(tc) } }
             return
         }
         if (sub.isNotEmpty()) { Links.LIFE_PAGES.firstOrNull { it.first == sub }?.let { SubPageView(tc, it.first, it.second, s) }; return }
@@ -1069,11 +1091,11 @@ class MainActivity : ComponentActivity() {
         Rearrange("life", listOf("progress", "checklist", "flat", "money", "inspired", "prod", "admin")) { k ->
             when (k) {
                 "checklist" -> ChecklistCard()
-                "money" -> MoneyCard(s, tc)
+                "money" -> Private { MoneyCard(s, tc) }
                 "inspired" -> InspiredCard(s)
                 "prod" -> ProdCard(s)
                 "progress" -> Section("Progress") { Panel { LifeBars(tc) } }
-                "flat" -> FlatCard(tc)
+                "flat" -> Private { FlatCard(tc) }
                 else -> Section("Admin", "Open", { open(Links.LIFE) }) {
                     TasksPanel(s, tasksIn(s, "Flat", "Money", "Life admin"), "Nothing on for flat, money or admin", "area")
                 }

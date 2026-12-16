@@ -41,10 +41,18 @@ object PlanCfg {
         .put("ideas", JSONArray())
         .toString()
 
-    fun of(s: Settings): JSONObject = runCatching { JSONObject(s.plan) }.getOrElse { JSONObject(DEFAULT) }
+    // Reading the plan happens many times per recomposition (every day ring, habit and card), so the parsed plan is kept
+    // until the text changes. Callers of [of] only read it; [edit] always works on its own copy.
+    private class Parsed(val text: String, val json: JSONObject)
+    @Volatile private var memo: Parsed? = null
+    private fun parse(t: String): JSONObject = runCatching { JSONObject(t) }.getOrElse { JSONObject(DEFAULT) }
+    fun of(s: Settings): JSONObject {
+        memo?.let { if (it.text == s.plan) return it.json }
+        return parse(s.plan).also { memo = Parsed(s.plan, it) }
+    }
 
     /** Returns settings with [edit] applied to a copy of the plan. */
-    fun edit(s: Settings, edit: (JSONObject) -> Unit): Settings { val o = of(s); edit(o); return s.copy(plan = o.toString()) }
+    fun edit(s: Settings, edit: (JSONObject) -> Unit): Settings { val o = parse(s.plan); edit(o); return s.copy(plan = o.toString()) }
 
     fun month(d: LocalDate = LocalDate.now(Cfg.zone)) = YearMonth.from(d).toString()
 

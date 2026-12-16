@@ -1226,9 +1226,11 @@ fun GlassDropdownItem(text: @Composable () -> Unit, onClick: () -> Unit) {
 }
 
 /**
- * Sub-pages of a tab as one long glass pill (HQ's Overview, Apartment, Money...): the same capsule as the nav pill
- * slides behind the picked one, a drag along the pill moves it with a tick on each label and picks where you let go,
- * and the row scrolls so the picked label stays in view. Solid glass, so it can sit inside the scrolling page.
+ * Sub-pages of a tab as one long glass pill (HQ's Overview, Apartment, Money...). It moves exactly like the nav pill:
+ * the capsule stretches toward the picked label and settles (460 ms, leading edge first), a finger on the pill lifts it
+ * (it grows, catches the light and follows the finger with a tick on each label) and picks where you let go, and a
+ * touch blooms a soft glow. When the labels overflow, holding near either end scrolls the pill along. All the motion
+ * is drawn, not recomposed, so a drag costs one redraw per frame.
  */
 @Composable
 fun GlassSubTabs(
@@ -1244,27 +1246,46 @@ fun GlassSubTabs(
     val lefts = remember(labels) { androidx.compose.runtime.mutableStateListOf<Float>().apply { repeat(labels.size) { add(0f) } } }
     val widths = remember(labels) { androidx.compose.runtime.mutableStateListOf<Float>().apply { repeat(labels.size) { add(0f) } } }
     var dragIdx by remember { mutableStateOf(-1) }
-    val shownIdx = if (dragIdx >= 0) dragIdx else selected.coerceIn(0, (labels.size - 1).coerceAtLeast(0))
+    var fingerX by remember { mutableStateOf(0f) }
+    val sel = selected.coerceIn(0, (labels.size - 1).coerceAtLeast(0))
+    val shownIdx = if (dragIdx >= 0) dragIdx else sel
     val reduce = rememberReduceMotion()
-    val spec = if (reduce) tween<androidx.compose.ui.unit.Dp>(0) else androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = 420f)
-    val capL by animateDpAsState(with(density) { (lefts.getOrElse(shownIdx) { 0f }).toDp() }, spec, label = "subL")
-    val capW by animateDpAsState(with(density) { (widths.getOrElse(shownIdx) { 0f }).toDp() }, spec, label = "subW")
-    androidx.compose.runtime.LaunchedEffect(selected, lefts.toList()) {
-        val l = lefts.getOrElse(selected) { 0f }; val w = widths.getOrElse(selected) { 0f }
-        if (w > 0f) {
+    val ready = widths.isNotEmpty() && widths.all { it > 0f }
+    val dragging = dragIdx >= 0
+    // The capsule: where it sits and how it stretches, as in GlassPillNav.
+    val move = remember { androidx.compose.animation.core.Animatable(1f) }
+    val liftA = remember { androidx.compose.animation.core.Animatable(0f) }
+    val shown = remember { floatArrayOf(Float.NaN, Float.NaN) }
+    var fromL by remember { mutableStateOf(0f) }
+    var fromR by remember { mutableStateOf(0f) }
+    val targetL = lefts.getOrElse(sel) { 0f }; val targetW = widths.getOrElse(sel) { 0f }
+    androidx.compose.runtime.LaunchedEffect(sel, ready, dragging, targetL, targetW) {
+        if (dragging || !ready) return@LaunchedEffect
+        if (shown[0].isNaN()) { fromL = targetL; fromR = targetL + targetW } else { fromL = shown[0]; fromR = shown[1] }
+        move.snapTo(0f)
+        move.animateTo(1f, tween(if (reduce) 0 else 460, easing = androidx.compose.animation.core.LinearEasing))
+    }
+    androidx.compose.runtime.LaunchedEffect(dragging) {
+        liftA.animateTo(if (dragging && !reduce) 1f else 0f, tween(if (dragging) 260 else 380, easing = androidx.compose.animation.core.CubicBezierEasing(0.3f, 1.25f, 0.5f, 1f)))
+    }
+    var glowAt by remember { mutableStateOf(-1) }
+    var glowTick by remember { mutableStateOf(0) }
+    val glow = remember { androidx.compose.animation.core.Animatable(0f) }
+    androidx.compose.runtime.LaunchedEffect(glowTick) {
+        if (glowAt >= 0 && !reduce) { glow.snapTo(0.9f); glow.animateTo(0f, tween(520, easing = FastOutSlowInEasing)) }
+    }
+    // Keep the picked label in view.
+    androidx.compose.runtime.LaunchedEffect(sel, targetL, targetW) {
+        if (targetW > 0f && !dragging) {
             val pad = with(density) { 24.dp.toPx() }
-            if (l - pad < scroll.value) scroll.animateScrollTo((l - pad).toInt().coerceAtLeast(0))
-            else if (l + w + pad > scroll.value + scroll.viewportSize) scroll.animateScrollTo((l + w + pad - scroll.viewportSize).toInt())
+            if (targetL - pad < scroll.value) scroll.animateScrollTo((targetL - pad).toInt().coerceAtLeast(0))
+            else if (targetL + targetW + pad > scroll.value + scroll.viewportSize) scroll.animateScrollTo((targetL + targetW + pad - scroll.viewportSize).toInt())
         }
     }
     val shape = RoundedCornerShape(WoozyTokens.Radius.pill)
-    // Same feel as the nav pill: put a finger down and slide across to pick, with a tick on each label. When the
-    // labels overflow, holding near either end scrolls the pill along so you can reach the rest.
-    var fingerX by remember { mutableStateOf(0f) }
     fun idxAt(viewX: Float): Int? { val x = viewX + scroll.value; return lefts.indices.firstOrNull { x >= lefts[it] && x < lefts[it] + widths[it] } }
     fun move(viewX: Float) { fingerX = viewX; val i = idxAt(viewX); if (i != null && i != dragIdx) { dragIdx = i; haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) } }
-    fun end() { val i = dragIdx; dragIdx = -1; if (i >= 0 && i != selected) onSelect(i) }
-    val dragging = dragIdx >= 0
+    fun end() { val i = dragIdx; dragIdx = -1; if (i >= 0 && i != selected) { glowAt = i; glowTick++; onSelect(i) } }
     androidx.compose.runtime.LaunchedEffect(dragging) {
         if (!dragging) return@LaunchedEffect
         val edge = with(density) { 40.dp.toPx() }
@@ -1275,6 +1296,8 @@ fun GlassSubTabs(
             kotlinx.coroutines.delay(16)
         }
     }
+    val leadE = remember { androidx.compose.animation.core.CubicBezierEasing(0.2f, 1.35f, 0.35f, 1f) }
+    val trailE = remember { androidx.compose.animation.core.CubicBezierEasing(0.45f, 0f, 0.2f, 1f) }
     Box(
         modifier.fillMaxWidth().height(48.dp).solidGlass(style, shape)
             .pointerInput(labels) {
@@ -1285,29 +1308,76 @@ fun GlassSubTabs(
                 )
             },
     ) {
-        Box(Modifier.fillMaxSize().horizontalScroll(scroll, enabled = false)) {
-            Box(
-                Modifier.padding(vertical = 5.dp).offset(x = capL).width(capW).fillMaxHeight()
-                    .clip(shape).background(style.capsule)
-                    .graphicsLayer { val k = if (dragIdx >= 0) 1.04f else 1f; scaleX = k; scaleY = k },
-            )
+        Box(
+            Modifier.fillMaxSize().horizontalScroll(scroll, enabled = false).drawBehind {
+                if (!ready) return@drawBehind
+                val pad = 5.dp.toPx()
+                val lift = liftA.value
+                var left: Float; var right: Float; var squash = 1f
+                val di = dragIdx
+                if (di >= 0) {
+                    // Held: the capsule follows the finger, its width easing between the labels it passes over.
+                    val c = fingerX + scroll.value
+                    val ci = lefts[di] + widths[di] / 2f
+                    val j = if (c >= ci) di + 1 else di - 1
+                    val w = if (j !in lefts.indices) widths[di] else {
+                        val cj = lefts[j] + widths[j] / 2f
+                        val f = (kotlin.math.abs(c - ci) / kotlin.math.abs(cj - ci).coerceAtLeast(1f)).coerceIn(0f, 1f)
+                        widths[di] + (widths[j] - widths[di]) * f
+                    }
+                    left = (c - w / 2f).coerceIn(lefts.first(), (lefts.last() + widths.last() - w).coerceAtLeast(lefts.first())); right = left + w
+                } else {
+                    val tl = lefts[sel]; val tr = tl + widths[sel]
+                    if (shown[0].isNaN()) { left = tl; right = tr } else {
+                        val t = move.value
+                        val toRight = tl >= fromL
+                        val lead = leadE.transform(t); val trail = trailE.transform(t)
+                        left = fromL + (tl - fromL) * (if (toRight) trail else lead)
+                        right = fromR + (tr - fromR) * (if (toRight) lead else trail)
+                        if (tl != fromL) squash = 1f - 0.14f * (1f - kotlin.math.abs(2 * t - 1))
+                    }
+                }
+                shown[0] = left; shown[1] = right
+                val grow = 6.dp.toPx() * lift
+                val pinch = 8.dp.toPx() * (1f - squash) - 3.dp.toPx() * lift
+                val x = left - grow; val y = pad + pinch
+                val cw = (right - left + grow * 2f).coerceAtLeast(1f); val ch = (size.height - y * 2f).coerceAtLeast(1f)
+                // Press glow, blooming from the touched label.
+                val ga = glowAt
+                if (glow.value > 0f && ga in lefts.indices) {
+                    val cx = lefts[ga] + widths[ga] / 2f
+                    val r = size.height * (1.2f + (1f - glow.value) * 1.4f)
+                    drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color.White.copy(alpha = 0.22f * glow.value), Color.Transparent), center = Offset(cx, size.height / 2f), radius = r), radius = r, center = Offset(cx, size.height / 2f))
+                }
+                val cr = androidx.compose.ui.geometry.CornerRadius(ch / 2f)
+                drawRoundRect(style.capsule, Offset(x, y), androidx.compose.ui.geometry.Size(cw, ch), cr)
+                if (lift > 0.01f) {
+                    drawRoundRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f * lift), Color.White.copy(alpha = 0.06f * lift)), startY = y, endY = y + ch), Offset(x, y), androidx.compose.ui.geometry.Size(cw, ch), cr)
+                    drawRoundRect(Color.White.copy(alpha = 0.55f * lift), Offset(x, y), androidx.compose.ui.geometry.Size(cw, ch), cr, style = androidx.compose.ui.graphics.drawscope.Stroke(crispLine(1.dp.toPx())))
+                }
+                // The same top light as the pill, so it reads as a pressed-in lens.
+                drawRoundRect(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.White.copy(alpha = if (style.tint.red < 0.5f) 0.10f else 0.35f), 0.5f to Color.Transparent, startY = y, endY = y + ch),
+                    Offset(x, y), androidx.compose.ui.geometry.Size(cw, ch), cr, style = androidx.compose.ui.graphics.drawscope.Stroke(crispLine(0.75.dp.toPx())),
+                )
+            },
+        ) {
             Row(Modifier.fillMaxHeight().padding(horizontal = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                 labels.forEachIndexed { i, label ->
                     val on = i == shownIdx
+                    val ink by androidx.compose.animation.animateColorAsState(if (on) style.ink else style.muted, tween(160), label = "subInk")
                     Box(
                         Modifier.fillMaxHeight()
                             .onSizeChanged { widths[i] = it.width.toFloat() }
                             .onPlaced { c -> lefts[i] = c.positionInParent().x + with(density) { 5.dp.toPx() } }
                             .clip(shape)
-                            .tickable(onClickLabel = label) { if (i == selected) Unit else onSelect(i) }
-                            .semantics { this.selected = on }
+                            .tickable(onClickLabel = label) { if (i != selected) { glowAt = i; glowTick++; onSelect(i) } }
+                            .semantics { this.selected = i == sel }
                             .padding(horizontal = 16.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        androidx.compose.material3.Text(
-                            label, maxLines = 1,
-                            style = androidx.compose.ui.text.TextStyle(fontSize = 14.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, color = if (on) style.ink else style.muted),
-                        )
+                        // One weight for every label, so the row never reflows while the capsule is on its way.
+                        androidx.compose.material3.Text(label, maxLines = 1, style = androidx.compose.ui.text.TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = ink))
                     }
                 }
             }
