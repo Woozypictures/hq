@@ -132,7 +132,7 @@ fun GlassSidebar(
     Box(
         modifier.fillMaxHeight().width(width).windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(start = 12.dp, top = 12.dp, bottom = 12.dp),
-        contentAlignment = Alignment.TopStart,
+        contentAlignment = Alignment.CenterStart,
     ) {
     Box(Modifier.fillMaxWidth().glass(backdrop, style, panel)) {
         Column(Modifier.padding(horizontal = 10.dp, vertical = 12.dp)) {
