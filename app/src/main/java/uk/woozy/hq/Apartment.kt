@@ -268,7 +268,7 @@ internal fun SquareBar(frac: Float, color: Color, modifier: Modifier = Modifier)
 @Composable
 private fun AptTile(label: String, value: String, sub: String, modifier: Modifier, onClick: (() -> Unit)?) {
     val th = LocalTh.current
-    Column(modifier.card(16.dp).then(if (onClick != null) Modifier.tickable(onClickLabel = "Change $label", onClick = onClick) else Modifier).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(modifier.card(16.dp).then(if (onClick != null) Modifier.pressable(onClick = onClick).semantics { onClick(label = "Change $label", action = null) } else Modifier).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         T(label, 13.sp, th.muted, maxLines = 1)
         T(value, 22.sp, th.fg, weight = FontWeight.Bold, maxLines = 1)
         T(sub, 12.sp, th.muted, maxLines = 2)

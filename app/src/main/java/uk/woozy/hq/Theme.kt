@@ -243,6 +243,9 @@ internal fun resolveTheme(id: String, appearance: String, systemDark: Boolean): 
 
 private val risen = HashSet<String>()
 
+/** True inside a card of the rearrangeable grid, which rises in and scrolls away as a whole (so a Section inside skips its own). */
+internal val LocalInCardGrid = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 /** Same entrance as Woozy Fit's cards: the first time a card shows in a session it rises into place on a spring. */
 @Composable
 internal fun Modifier.riseIn(id: String, index: Int = 0): Modifier {

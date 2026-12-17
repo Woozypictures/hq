@@ -899,8 +899,12 @@ class MainActivity : ComponentActivity() {
         val dragging = grid.key == gk
         // No wiggle: cards stay still, the one you pick up lifts and tilts and follows the finger anywhere, across
         // columns too, and the others glide aside on springs.
+        // Same as Woozy Fit's card grid: each card rises in once, a beat after the one before, and shrinks and fades
+        // as it scrolls off the top. The card's own Section skips its copy of these (LocalInCardGrid).
         Box(
-            Modifier.gridSlot(grid, gk)
+            Modifier.riseIn("cards:$gk", visible.indexOf(key).coerceAtLeast(0))
+                .then(if (editing) Modifier else Modifier.scrollAway())
+                .gridSlot(grid, gk)
                 .animatePlacement(editing && !dragging)
                 .liftWhileDragging(dragging) { if (grid.key == gk) grid.offset else androidx.compose.ui.geometry.Offset.Zero }
                 .zIndex(if (dragging) 1f else 0f)
@@ -914,7 +918,7 @@ class MainActivity : ComponentActivity() {
                     )
                 },
         ) {
-            content()
+            androidx.compose.runtime.CompositionLocalProvider(LocalInCardGrid provides true) { content() }
             if (editing) Box(
                 Modifier.align(Alignment.TopEnd).padding(8.dp).size(44.dp).clip(RoundedCornerShape(50)).background(LocalTh.current.panel.copy(alpha = 0.92f)).pointerInput(key) {
                     detectDragGestures(
@@ -1323,7 +1327,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun PlatformHero(label: String, big: String, bigNote: String?, others: List<Pair<String, String>>, onClick: () -> Unit) {
         val th = LocalTh.current
-        Column(Modifier.fillMaxWidth().card(22.dp).tickable(onClick = onClick).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.fillMaxWidth().card(22.dp).pressable(onClick = onClick).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Column {
                 T(label, 14.sp, th.muted, weight = FontWeight.Medium)
                 T(big, 56.sp, th.fg, weight = FontWeight.Bold, tracking = (-2).sp)
@@ -1831,7 +1835,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun MiniStat(title: String, value: String, sub: String?, pct: Float?, modifier: Modifier, onClick: () -> Unit) {
         val th = LocalTh.current
-        Column(modifier.heightIn(min = 96.dp).card(16.dp).tickable(onClick = onClick).padding(if (th.flat) 16.dp else 12.dp), verticalArrangement = Arrangement.SpaceBetween) {
+        Column(modifier.heightIn(min = 96.dp).card(16.dp).pressable(onClick = onClick).padding(if (th.flat) 16.dp else 12.dp), verticalArrangement = Arrangement.SpaceBetween) {
             if (th.flat) T(title, 13.sp, th.muted) else T(title, 12.sp, th.muted, weight = FontWeight.SemiBold, caps = true)
             Column {
                 T(value, if (th.flat) 28.sp else 22.sp, th.fg, weight = FontWeight.Bold, maxLines = 1, tracking = if (th.flat) (-0.5).sp else TextUnit.Unspecified)

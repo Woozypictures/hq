@@ -488,3 +488,9 @@ Checked: CI build, desktop in a browser at 1400 and 412 px (chips save, cells op
 - Career > Goals is now HQ's own page: goals with dated steps, progress counted, Active and Done, a link to the Notion Goals page. Stored in the plan (plan.goals), so it syncs with the desktop.
 - Notion tasks query now filters to open tasks or tasks due from 14 days ago, includes Park tasks that have a date in the next 14 days, and keeps done ones from that window in doneTasks. New write calls: createTask, setTaskDone, setTaskDue.
 - Checked: CI compile, desktop in a browser at 1500 and 412 px (bar, popovers, Work and Goals adding and ticking). Not checked: the tablet, the phone, or real Notion writes from the app.
+
+## 17 Dec morning: Fit's motion in HQ
+- Home and tab cards now rise in one after another and shrink and fade as they scroll off the top, the same as Fit's card grid (riseIn and scrollAway on each card in Draggable; a Section inside a card skips its own copy via LocalInCardGrid).
+- Tappable cards (glance tiles, summary tiles, Apartment tiles) shrink to 0.97 on press (pressable), as Fit's HqCard does, instead of only ticking.
+- Desktop: cards fade and shrink as they leave the top (CSS scroll-driven animation; browsers without it keep the plain scroll). Press and rise were already there.
+- Checked: CI, desktop in a browser. Not checked: on the phone or tablet.
