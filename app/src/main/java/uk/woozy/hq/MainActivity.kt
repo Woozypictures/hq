@@ -1,6 +1,11 @@
 package uk.woozy.hq
 
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
@@ -159,7 +164,7 @@ private val TAB_ICONS = listOf(
     icon("M20,6h-4L16,4c0,-1.11 -0.89,-2 -2,-2h-4c-1.11,0 -2,0.89 -2,2v2L4,6c-1.11,0 -1.99,0.89 -1.99,2L2,19c0,1.11 0.89,2 2,2h16c1.11,0 2,-0.89 2,-2L22,8c0,-1.11 -0.89,-2 -2,-2zM10,4h4v2h-4L10,4z"),
     icon("M7,14c-1.66,0 -3,1.34 -3,3 0,1.31 -1.16,2 -2,2 0.92,1.22 2.49,2 4,2 2.21,0 4,-1.79 4,-4 0,-1.66 -1.34,-3 -3,-3zM20.71,4.63l-1.34,-1.34c-0.39,-0.39 -1.02,-0.39 -1.41,0L9,12.25 11.75,15l8.96,-8.96c0.39,-0.39 0.39,-1.02 0,-1.41z"),
 )
-private val TAB_NAMES = listOf("Home", "Life", "Health", "Career", "Create")
+internal val TAB_NAMES = listOf("Home", "Life", "Health", "Career", "Create")
 // Outlined when not picked, filled when picked (as in Woozy Fit).
 private val TAB_OUTLINES = listOf(
     androidx.compose.material.icons.Icons.Outlined.Dashboard,
@@ -586,10 +591,28 @@ class MainActivity : ComponentActivity() {
         val navBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         // Tablet: no bottom pill, so content only clears the system bar.
         val navInset = if (isWide) navBar else navBar + GlassNavHeight + GlassNavLift
-        val sideW = if (isWide) sidebarWidth(sideOpen) else 0.dp
+        val gsTop = remember(th) { glassStyle(th.dark, th.fg, th.muted) }
+        var topDialog by remember { mutableStateOf("") }
         Box(Modifier.fillMaxSize().background(th.bg)) {
-        Column(Modifier.fillMaxSize().glassSource(backdrop).topoBackground(th.tab[0].copy(alpha = 0.12f)).padding(start = if (isWide) sideW + 4.dp else 0.dp)) {
+        Column(Modifier.fillMaxSize().glassSource(backdrop).topoBackground(th.tab[0].copy(alpha = 0.12f))) {
             val pages = when (tab) { 1 -> Links.LIFE_PAGES; 2 -> Links.HEALTH_PAGES; 3 -> Links.CAREER_PAGES; 4 -> Links.CREATE_PAGES; else -> emptyList() }
+            // Tablet: Pebble's layout. The name, the tabs as a pill and the actions on one line; the pages underlined below.
+            if (isWide) GlassTopBar(
+                brand = "Woozy HQ", accent = th.tab[0],
+                items = TAB_NAMES.mapIndexed { i, n -> val k = navBadges(s)["$i"] ?: 0; GlassItem(n, TAB_OUTLINES[i], TAB_ICONS[i], badge = k > 0, badgeLabel = "$k new") },
+                selected = tab, onSelect = { i -> if (i == tab) { sub = "" } else { tab = i; sub = "" } },
+                subPages = pages.map { it.first }, selectedSub = sub, onSub = { sub = it }, subColour = th.tab[tab],
+                date = LocalDate.now(Cfg.zone).format(DateTimeFormatter.ofPattern("EEE d MMMM", UK)),
+                actions = listOf(
+                    GlassAction("Search", androidx.compose.material.icons.Icons.Rounded.Search, { topDialog = "search" }),
+                    GlassAction("Quick add", androidx.compose.material.icons.Icons.Rounded.Add, { topDialog = "add" }),
+                    GlassAction("Notifications", androidx.compose.material.icons.Icons.Rounded.Notifications, { topDialog = "needs" }, dot = needsYou(s).isNotEmpty()),
+                    GlassAction(if (th.dark) "Switch to light" else "Switch to dark", if (th.dark) androidx.compose.material.icons.Icons.Rounded.LightMode else androidx.compose.material.icons.Icons.Rounded.DarkMode,
+                        { update(cfg.copy(appearance = if (th.dark) "light" else "dark")) }),
+                    GlassAction("Settings and profile", null, { openSettings() }, content = { AvatarFace(44.dp) }),
+                ),
+                backdrop = backdrop, style = gsTop,
+            )
             @OptIn(ExperimentalMaterial3Api::class)
             SmoothRefreshBox(isRefreshing = loading, onRefresh = { refresh(true) }, container = th.panel, accent = th.tab[0], modifier = Modifier.weight(1f).fillMaxWidth().topEdgeFade()) {
             // Same as Woozy Fit (GymMane's page change): the old tab fades out first, shrinking a touch, then the new
@@ -603,14 +626,14 @@ class MainActivity : ComponentActivity() {
                     Modifier.fillMaxSize().verticalScroll(scrollOf(t))
                         // Use the whole width beside the sidebar, up to 1600 dp, then centred (same as the desktop).
                         .wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 1600.dp)
-                        .statusBarsPadding()
-                        .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp + navInset),
+                        .then(if (isWide) Modifier else Modifier.statusBarsPadding())
+                        .padding(start = if (isWide) 24.dp else 16.dp, end = if (isWide) 24.dp else 16.dp, top = 12.dp, bottom = 24.dp + navInset),
                     verticalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
-                    Header(s, t, if (isWide && sideOpen) sub.ifEmpty { "Overview" } else null)
+                    Header(s, t, if (isWide) sub.ifEmpty { null } else null, isWide)
                     val pg = when (t) { 1 -> Links.LIFE_PAGES; 2 -> Links.HEALTH_PAGES; 3 -> Links.CAREER_PAGES; 4 -> Links.CREATE_PAGES; else -> emptyList() }
                     // With the tablet menu open the sub-pages live in it, so the chips step aside.
-                    if (pg.isNotEmpty() && !(isWide && sideOpen)) SubNav(th.tab[t], pg, sub) { sub = it }
+                    if (pg.isNotEmpty() && !isWide) SubNav(th.tab[t], pg, sub) { sub = it }
                     // A section change is a page change in Fit, so it rises in the same way (no sideways shift).
                     // The page on its way out keeps the section it had, so only the new page changes.
                     val shownSub = remember { mutableStateOf(sub) }
@@ -635,7 +658,12 @@ class MainActivity : ComponentActivity() {
             }
         }
         // Same as Woozy Fit: once the big header has scrolled off, a small centred title slides in at the top.
-        TabTopBar(if (tab == 0) LocalDate.now(Cfg.zone).format(DateTimeFormatter.ofPattern("EEEE d MMMM", UK)) else sub.ifEmpty { TAB_NAMES[tab] }, scroll, Modifier.align(Alignment.TopCenter).padding(start = if (isWide) sideW + 4.dp else 0.dp))
+        if (!isWide) TabTopBar(if (tab == 0) LocalDate.now(Cfg.zone).format(DateTimeFormatter.ofPattern("EEEE d MMMM", UK)) else sub.ifEmpty { TAB_NAMES[tab] }, scroll, Modifier.align(Alignment.TopCenter))
+        when (topDialog) {
+            "search" -> SearchDialog(s, { topDialog = "" }, onPage = { i, p -> tab = i; sub = p }, onOpen = ::open, onSettings = { openSettings(it) })
+            "add" -> QuickAddDialog(mapOf(1 to "Life admin", 2 to "Health", 3 to "Work", 4 to "Content")[tab] ?: "", "", { topDialog = "" }) { ti, ar, du, pr -> addTask(ti, ar, du, pr) }
+            "needs" -> NeedsYouDialog(s, { topDialog = "" }, onOpen = ::open, onTab = { tab = it; sub = "" })
+        }
         GlassBottomFade(th.bg, Modifier.align(Alignment.BottomCenter))
         var showToast by remember { mutableStateOf(false) }
         LaunchedEffect(toastTick) { if (toastTick > 0) { showToast = true; kotlinx.coroutines.delay(if (toastMsg.startsWith("Refreshed")) 2200 else 4000); showToast = false } }
@@ -659,15 +687,7 @@ class MainActivity : ComponentActivity() {
             else navScope.launch { if (reduceNav) scroll.scrollTo(0) else scroll.animateScrollTo(0, androidx.compose.animation.core.tween(360, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
         }
         var holdTab by remember { mutableStateOf<Pair<Int, Float>?>(null) }
-        if (isWide) GlassSidebar(
-            width = sideW, open = sideOpen, onToggle = { toggleSide(!sideOpen) },
-            items = navItems, colours = th.tab,
-            selected = tab, onSelect = { i -> if (i == tab) reselect(i) else { tab = i; sub = "" } },
-            subPages = { i -> (when (i) { 1 -> Links.LIFE_PAGES; 2 -> Links.HEALTH_PAGES; 3 -> Links.CAREER_PAGES; 4 -> Links.CREATE_PAGES; else -> emptyList() }).map { it.first } },
-            selectedSub = sub, onSub = { sub = it }, onSettings = { openSettings() },
-            backdrop = backdrop, style = gs, modifier = Modifier.align(Alignment.CenterStart),
-            badge = { k -> navBadges(snap)[k] ?: 0 },
-        ) else GlassPillNav(
+        if (!isWide) GlassPillNav(
             items = navItems,
             // As in Fit: the capsule glides the moment you tap and the page follows a beat later.
             selected = pillTab, onSelect = { i -> pillTab = i; navScope.launch { kotlinx.coroutines.delay(60); tab = i; sub = "" } },
@@ -711,7 +731,7 @@ class MainActivity : ComponentActivity() {
 
     /** Same header as Woozy Fit's Home: weekday, big date, then the greeting (Home only) with a one-line note under it. */
     @Composable
-    private fun Header(s: Snapshot, tab: Int, page: String? = null) {
+    private fun Header(s: Snapshot, tab: Int, page: String? = null, wide: Boolean = false) {
         val th = LocalTh.current
         val now = LocalDate.now(Cfg.zone)
         val hour = java.time.LocalTime.now(Cfg.zone).hour
@@ -722,15 +742,19 @@ class MainActivity : ComponentActivity() {
                     // Three lines at most, same as Woozy Fit: date, greeting.
                     // Freshness: when the data is over 30 minutes old, say when Notion and Health last refreshed.
                     val age = if (s.updated > 0) (System.currentTimeMillis() - s.updated) / 60_000 else 0
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    // On tablets the date is in the top bar; only the freshness line stays here.
+                    if (!wide) Row(verticalAlignment = Alignment.CenterVertically) {
                         T(now.format(DateTimeFormatter.ofPattern("EEEE d MMMM", UK)) + (if (s.updated > 0 && age > 30) " \u00B7 updated " + Fmt.clock(s.updated) else ""), 13.sp, if (age > 120) th.warn else th.muted, weight = FontWeight.Medium)
+                        SyncDot(loading || syncing)
+                    } else if (s.updated > 0 && age > 30) Row(verticalAlignment = Alignment.CenterVertically) {
+                        T("Updated " + Fmt.clock(s.updated), 13.sp, if (age > 120) th.warn else th.muted, weight = FontWeight.Medium)
                         SyncDot(loading || syncing)
                     }
                     T("$greet, ${Store.name(this@MainActivity).trim().substringBefore(' ')}.", if (th.flat) 28.sp else 24.sp, th.fg, weight = FontWeight.Bold, maxLines = 2, tracking = if (th.flat) (-0.6).sp else TextUnit.Unspecified)
                 } else {
                     // Other tabs: the date on the small line, then the page's name. With the tablet menu open the tab's name is
                     // already in it, so the title is the page (Overview, Fitness, Food...); with the chips instead, the tab.
-                    T(now.format(DateTimeFormatter.ofPattern("EEEE d MMMM", UK)), 13.sp, th.muted, weight = FontWeight.Medium, caps = true)
+                    if (!wide) T(now.format(DateTimeFormatter.ofPattern("EEEE d MMMM", UK)), 13.sp, th.muted, weight = FontWeight.Medium, caps = true)
                     T(page ?: TAB_NAMES.getOrElse(tab) { "" }, if (th.flat) 40.sp else 32.sp, th.fg, weight = FontWeight.Bold, caps = true, tracking = if (th.flat) (-1).sp else TextUnit.Unspecified)
                 }
             }
@@ -742,7 +766,7 @@ class MainActivity : ComponentActivity() {
                 ) { T("Done", 15.sp, th.onTab, weight = FontWeight.SemiBold) }
                 else {
                     if (tab == 1) PrivacyEye()
-                    AvatarButton()
+                    if (!wide) AvatarButton()
                 }
             }
         }
@@ -775,6 +799,38 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Tap to open Settings, same as Woozy Fit. The picture is the Notion DASHBOARD page icon, refreshed with everything else. Shows an M on a plain circle until there is one. */
+    /** The profile picture (or initial) at [size], for the tablet top bar. */
+    @Composable
+    private fun AvatarFace(size: Dp) {
+        val th = LocalTh.current
+        val bitmap = remember(snap.updated, avatarTick) { Avatar.load(this@MainActivity) }
+        if (bitmap != null) androidx.compose.foundation.Image(bitmap.asImageBitmap(), null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.size(size).clip(CircleShape))
+        else T(Store.name(this@MainActivity).take(1).uppercase().ifEmpty { "M" }, 17.sp, th.fg, weight = FontWeight.Bold)
+    }
+
+    // ---------- Notion task changes (quick add and the Work page) ----------
+    /** Runs a change to the Tasks database, then refreshes. [local] shows it straight away. */
+    private fun taskOp(done: String, local: ((Snapshot) -> Snapshot)? = null, op: (String) -> Unit) {
+        val tok = Store.token(this)
+        if (tok.isEmpty()) { toast("Add your Notion token in Settings > Data and connections"); return }
+        val before = snap
+        if (local != null) snap = local(snap)
+        lifecycleScope.launch {
+            val r = withContext(Dispatchers.IO) { runCatching { op(tok) } }
+            if (r.isSuccess) { say(done); refresh(false) } else { if (local != null) snap = before; say("Could not save to Notion. Try again.") }
+        }
+    }
+    private fun say(t: String) { toastMsg = t; toastTick = System.currentTimeMillis() }
+    private fun addTask(title: String, area: String, due: String, priority: String) =
+        taskOp("Added: $title", { it.copy(tasks = it.tasks.orEmpty() + Task(title, area, "", 0.0, due, "", "", priority)) }) { NotionSrc.createTask(it, title, area, due, priority) }
+    private fun tickTask(t: Task) = taskOp(if (t.done) "Back to do: ${t.title}" else "Done: ${t.title}", { sn ->
+        if (t.done) sn.copy(doneTasks = sn.doneTasks.orEmpty() - t, tasks = sn.tasks.orEmpty() + t.copy(done = false))
+        else sn.copy(tasks = sn.tasks.orEmpty() - t, doneTasks = sn.doneTasks.orEmpty() + t.copy(done = true))
+    }) { NotionSrc.setTaskDone(it, t.id, !t.done) }
+    private fun moveTasks(list: List<Task>, day: String) = taskOp(if (list.size == 1) "Moved to ${Fmt.date(LocalDate.parse(day))}" else "Moved ${list.size} tasks", { sn ->
+        sn.copy(tasks = sn.tasks.orEmpty().map { x -> if (list.any { it.id == x.id }) x.copy(due = day) else x })
+    }) { tok -> list.filter { it.id.isNotEmpty() }.forEach { NotionSrc.setTaskDue(tok, it.id, day) } }
+
     @Composable
     private fun AvatarButton() {
         val th = LocalTh.current
@@ -942,7 +998,7 @@ class MainActivity : ComponentActivity() {
     /** Card columns on a wide screen: three when the space beside the menu is 1,100 dp or more, otherwise two. */
     @Composable
     private fun cardCols(): Int {
-        val w = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp - (if (sideOpen) SidebarOpen.value else SidebarRail.value).toInt()
+        val w = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp - 48
         return if (w >= 1100) 3 else 2
     }
 
@@ -1166,6 +1222,8 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun CareerTab(s: Snapshot, sub: String) {
         val tc = LocalTh.current.tab[3]
+        if (sub == "Work") { WorkPage(s, tc, wide(), ::tickTask, ::moveTasks, ::addTask, ::open); return }
+        if (sub == "Goals") { GoalsPage(cfg, tc, wide(), { update(it) }) { open(Links.CAREER_PAGES.first { it.first == "Goals" }.second) }; return }
         if (sub.isNotEmpty()) { Links.CAREER_PAGES.firstOrNull { it.first == sub }?.let { SubPageView(tc, it.first, it.second, s) }; return }
         run {
             val cima = s.countdowns?.firstOrNull { it.name.contains("CIMA", true) || it.name.contains("E2", true) }
@@ -1174,8 +1232,8 @@ class MainActivity : ComponentActivity() {
                 Triple("CIMA", cima?.days?.toString() ?: "-", if (cima != null) "days to the exam" else "no date yet"),
                 Triple("Tasks", "$study", if (study == 1) "CIMA or work task" else "CIMA and work tasks"),
                 Triple("Focus", "${FocusStore.done(this@MainActivity)}", "sessions today"),
-                Triple("Goals", "Open", "the year's goals"),
-            )) { mapOf("CIMA" to "CIMA", "Tasks" to "CIMA", "Goals" to "Goals")[it] }
+                PlanCfg.goals(cfg).count { !it.done }.let { n -> Triple("Goals", "$n", if (n == 1) "goal on the go" else "goals on the go") },
+            )) { mapOf("CIMA" to "CIMA", "Tasks" to "Work", "Goals" to "Goals")[it] }
         }
         Rearrange("career", listOf("focus", "year", "cima", "exams", "study")) { k ->
             when (k) {

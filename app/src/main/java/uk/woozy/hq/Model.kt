@@ -4,7 +4,7 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
-data class Task(val title: String, val area: String, val lane: String, val score: Double, val due: String, val url: String)
+data class Task(val title: String, val area: String, val lane: String, val score: Double, val due: String, val url: String, val id: String = "", val priority: String = "", val done: Boolean = false)
 data class Countdown(val name: String, val date: String, val days: Long, val url: String)
 data class Event(val id: Long, val title: String, val start: Long, val end: Long, val allDay: Boolean)
 data class Health(
@@ -59,6 +59,8 @@ data class SportData(val at: Long, val sessions: List<Session>, val hrvLatest: D
 data class Snapshot(
     val updated: Long = 0,
     val tasks: List<Task>? = null,
+    /** Tasks ticked done that were due in the last or next two weeks, for "X of Y done" on the Work page. */
+    val doneTasks: List<Task>? = null,
     val countdowns: List<Countdown>? = null,
     val events: List<Event>? = null,
     val health: Health? = null,
@@ -108,12 +110,15 @@ object Store {
     private fun JSONObject.dOrNull(k: String): Double? = if (has(k) && !isNull(k)) getDouble(k) else null
     private fun JSONObject.lOrNull(k: String): Long? = if (has(k) && !isNull(k)) getLong(k) else null
 
+    private fun taskJson(t: Task) = JSONObject().put("title", t.title).put("area", t.area).put("lane", t.lane)
+        .put("score", t.score).put("due", t.due).put("url", t.url).put("id", t.id).put("priority", t.priority).put("done", t.done)
+    private fun taskOf(o: JSONObject) = Task(o.optString("title"), o.optString("area"), o.optString("lane"), o.optDouble("score"),
+        o.optString("due"), o.optString("url"), o.optString("id"), o.optString("priority"), o.optBoolean("done"))
+
     internal fun toJson(s: Snapshot): JSONObject = JSONObject().apply {
         put("updated", s.updated)
-        s.tasks?.let { l -> put("tasks", JSONArray(l.map {
-            JSONObject().put("title", it.title).put("area", it.area).put("lane", it.lane)
-                .put("score", it.score).put("due", it.due).put("url", it.url)
-        })) }
+        s.tasks?.let { l -> put("tasks", JSONArray(l.map(::taskJson))) }
+        s.doneTasks?.let { l -> put("done_tasks", JSONArray(l.map(::taskJson))) }
         s.countdowns?.let { l -> put("countdowns", JSONArray(l.map {
             JSONObject().put("name", it.name).put("date", it.date).put("days", it.days).put("url", it.url)
         })) }
@@ -143,8 +148,8 @@ object Store {
 
     private fun fromJson(o: JSONObject) = Snapshot(
         updated = o.optLong("updated"),
-        tasks = o.list("tasks") { Task(it.optString("title"), it.optString("area"), it.optString("lane"),
-            it.optDouble("score"), it.optString("due"), it.optString("url")) },
+        tasks = o.list("tasks", ::taskOf),
+        doneTasks = o.list("done_tasks", ::taskOf),
         countdowns = o.list("countdowns") { Countdown(it.optString("name"), it.optString("date"),
             it.optLong("days"), it.optString("url")) },
         events = o.list("events") { Event(it.optLong("id"), it.optString("title"), it.optLong("start"),

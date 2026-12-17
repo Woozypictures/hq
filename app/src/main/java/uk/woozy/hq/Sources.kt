@@ -49,7 +49,7 @@ object Links {
         "Travel" to n("99e37ebcb21a4a55a229d5e2e7e74bfc"), "Personal care" to n("3bd6e2d57eb545d3ab6d821b2d5d1bbd"),
         "Portfolios" to n("926465794aad4a5197de71eb21e5f8f8"), "Archive" to n("595c786542d74f239295aebce0022e22"))
     val HEALTH_PAGES = listOf("Fitness" to n("835ca4fa122e41ef9956d58451935cb1"), "Habits" to n("7ce78dd4e707420c846c9be153232c34"))
-    val CAREER_PAGES = listOf("CIMA" to n("697d8747766a419c83a05a500c5d2dbf"), "Goals" to n("8e5b030f904e4b8ab1cda6d8974719cf"), "Be Greater" to n("d06bec76307649c287d8db606ea4f487"))
+    val CAREER_PAGES = listOf("Work" to "", "CIMA" to n("697d8747766a419c83a05a500c5d2dbf"), "Goals" to n("8e5b030f904e4b8ab1cda6d8974719cf"), "Be Greater" to n("d06bec76307649c287d8db606ea4f487"))
     /** Create sub-pages. The planner pages and Posts are HQ's own (no Notion link), then the Notion pages. */
     val CREATE_PAGES = listOf("Ideas" to "", "Develop" to "", "Film" to "", "Calendar" to "", "Posts" to "", "Content" to n("e5fc16e75b32433d995b3c9524d84c3c"), "Music" to n("7fecbd7641b04a1493871bfd467b73a4"),
         "Moodboard" to n("a715bad2ea2349fda7b72b7368f66726"), "Reading" to n("abb746c59e624c53adc15daeea7ebefe"))
@@ -215,16 +215,51 @@ object NotionSrc {
         return out
     }
 
+    /** Open tasks (Park only when it has a due date in the next two weeks, so a dated task always shows), plus tasks
+     *  done that were due in the last or next two weeks (done = true), for the Work page's counts. */
     fun tasks(token: String): List<Task> {
-        val r = call(token, "POST", "data_sources/$TASKS_DS/query", JSONObject().put("page_size", 100))
+        val today = java.time.LocalDate.now(Cfg.zone)
+        val lo = today.minusDays(14).toString(); val hi = today.plusDays(14).toString()
+        // Open tasks, or ones due in the window: done tasks from long ago never crowd out the 100.
+        val filter = JSONObject().put("or", JSONArray()
+            .put(JSONObject().put("property", "Status").put("status", JSONObject().put("does_not_equal", "Done")))
+            .put(JSONObject().put("property", "Due").put("date", JSONObject().put("on_or_after", lo))))
+        val r = call(token, "POST", "data_sources/$TASKS_DS/query", JSONObject().put("page_size", 100).put("filter", filter))
         val res = r.getJSONArray("results")
         return (0 until res.length()).map { res.getJSONObject(it) }.mapNotNull { p ->
             val lane = prop(p, "Lane")
             val status = prop(p, "Status")
-            if (status == "Done" || lane == "Done" || lane == "Park") return@mapNotNull null
+            val due = prop(p, "Due")
+            val inWindow = due.length >= 10 && due.take(10) in lo..hi
+            val done = status == "Done" || lane == "Done" || prop(p, "Done") == "true"
+            if (done && !inWindow) return@mapNotNull null
+            if (!done && lane == "Park" && !inWindow) return@mapNotNull null
             Task(prop(p, "Task"), prop(p, "Area"), lane, prop(p, "Score").toDoubleOrNull() ?: 0.0,
-                prop(p, "Due"), p.optString("url"))
+                due, p.optString("url"), p.optString("id"), prop(p, "Priority"), done)
         }.sortedWith(compareBy<Task> { if (it.lane == "Do now") 0 else 1 }.thenByDescending { it.score })
+    }
+
+    /** New task in the Tasks database. [due] is yyyy-mm-dd or empty; [priority] High, Normal, Low or empty. */
+    fun createTask(token: String, title: String, area: String, due: String, priority: String) {
+        val props = JSONObject().put("Task", JSONObject().put("title", JSONArray().put(JSONObject().put("text", JSONObject().put("content", title)))))
+            .put("Status", JSONObject().put("status", JSONObject().put("name", "To do")))
+        if (area.isNotBlank()) props.put("Area", JSONObject().put("select", JSONObject().put("name", area)))
+        if (priority.isNotBlank()) props.put("Priority", JSONObject().put("select", JSONObject().put("name", priority)))
+        if (due.isNotBlank()) props.put("Due", JSONObject().put("date", JSONObject().put("start", due)))
+        call(token, "POST", "pages", JSONObject().put("parent", JSONObject().put("type", "data_source_id").put("data_source_id", TASKS_DS)).put("properties", props))
+    }
+
+    /** Tick a task done or back to to do. */
+    fun setTaskDone(token: String, id: String, done: Boolean) {
+        call(token, "PATCH", "pages/${id.replace("-", "")}", JSONObject().put("properties", JSONObject()
+            .put("Status", JSONObject().put("status", JSONObject().put("name", if (done) "Done" else "To do")))
+            .put("Done", JSONObject().put("checkbox", done))))
+    }
+
+    /** Move a task to another day (yyyy-mm-dd). */
+    fun setTaskDue(token: String, id: String, due: String) {
+        call(token, "PATCH", "pages/${id.replace("-", "")}", JSONObject().put("properties", JSONObject()
+            .put("Due", JSONObject().put("date", JSONObject().put("start", due)))))
     }
 
     fun countdowns(token: String): List<Countdown> {
@@ -681,7 +716,8 @@ object Repo {
             val (hOut, xOut) = FitSrc.overlay(hVal, xVal, fit)
             val s0 = Snapshot(
                 updated = System.currentTimeMillis(),
-                tasks = track("Notion tasks", tasks.await(), old.tasks),
+                tasks = track("Notion tasks", tasks.await(), old.tasks?.let { it + old.doneTasks.orEmpty() })?.filter { !it.done },
+                doneTasks = tasks.await().getOrNull()?.filter { it.done } ?: old.doneTasks,
                 countdowns = track("Countdowns", cds.await(), old.countdowns),
                 feed = track("HQ Feed", feed.await(), old.feed),
                 events = track("Calendar", events.await(), old.events),

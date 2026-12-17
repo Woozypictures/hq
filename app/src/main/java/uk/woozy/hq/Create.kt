@@ -271,7 +271,7 @@ private fun PField(label: String, value: String, hint: String, multi: Boolean = 
 
 /** A plain text box that hands back what you typed (search and quick add). */
 @Composable
-private fun PInput(value: String, hint: String, modifier: Modifier = Modifier, onDone: (() -> Unit)? = null, onChange: (String) -> Unit) {
+internal fun PInput(value: String, hint: String, modifier: Modifier = Modifier, onDone: (() -> Unit)? = null, onChange: (String) -> Unit) {
     val th = LocalTh.current
     BasicTextField(
         value = value, onValueChange = onChange, singleLine = true,

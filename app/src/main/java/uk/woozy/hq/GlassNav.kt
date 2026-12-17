@@ -1,4 +1,6 @@
 package uk.woozy.hq
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.onPlaced
@@ -1385,3 +1387,106 @@ fun GlassSubTabs(
     }
 }
 
+
+/** One round button on the right of [GlassTopBar]. [dot] marks something new; [content] replaces the icon (the profile picture). */
+data class GlassAction(val label: String, val icon: ImageVector?, val onClick: () -> Unit, val dot: Boolean = false, val content: (@Composable () -> Unit)? = null)
+
+/**
+ * Tablet and desktop navigation (840 dp and wider), laid out like Pebble Planner: the name and a beta tag on the
+ * left, the tabs as one glass pill beside it, round actions on the right (search, quick add, notifications,
+ * day or night, profile). Under it, the tab's pages as underlined tabs with the date on the right.
+ * Phones keep [GlassPillNav].
+ */
+@Composable
+fun GlassTopBar(
+    brand: String,
+    accent: Color,
+    items: List<GlassItem>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    subPages: List<String>,
+    selectedSub: String,
+    onSub: (String) -> Unit,
+    subColour: Color,
+    date: String,
+    actions: List<GlassAction>,
+    backdrop: GlassBackdrop,
+    style: GlassStyle,
+    modifier: Modifier = Modifier,
+) {
+    val haptic = LocalHapticFeedback.current
+    val onInk = if (style.ink.luminance() > 0.5f) Color(0xFF141414) else Color.White
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(start = 24.dp, end = 24.dp, top = 12.dp)) {
+    // Narrow tablets: tabs show their names only when picked, so the actions always fit.
+    val compact = maxWidth < 1000.dp
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(brand, maxLines = 1, style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = style.ink))
+            Box(Modifier.padding(start = 8.dp).clip(RoundedCornerShape(50)).background(accent).padding(horizontal = 8.dp, vertical = 3.dp)) {
+                Text("beta", style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (accent.luminance() > 0.5f) Color.Black else Color.White))
+            }
+            Spacer(Modifier.width(18.dp))
+            Row(
+                Modifier.glass(backdrop, style, RoundedCornerShape(50)).padding(5.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                items.forEachIndexed { i, it ->
+                    val on = i == selected
+                    val bg by androidx.compose.animation.animateColorAsState(if (on) style.ink else Color.Transparent, label = "topTab")
+                    Row(
+                        Modifier.height(40.dp).clip(RoundedCornerShape(50)).background(bg)
+                            .selectable(selected = on, role = Role.Tab, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onSelect(i)
+                            }
+                            .semantics { contentDescription = it.label + if (it.badge) ", " + (it.badgeLabel ?: "new") else "" }
+                            .padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    ) {
+                        androidx.compose.material3.Icon(if (on) it.iconOn else it.icon, null, tint = if (on) onInk else style.muted, modifier = Modifier.size(18.dp))
+                        if (on || !compact) Text(it.label, maxLines = 1, style = TextStyle(fontSize = 15.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, color = if (on) onInk else style.muted))
+                        if (it.badge) Box(Modifier.size(6.dp).clip(CircleShape).background(if (on) onInk else style.ink))
+                    }
+                }
+            }
+            Spacer(Modifier.weight(1f).widthIn(min = 16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                actions.forEach { a ->
+                    Box(
+                        Modifier.size(44.dp).glass(backdrop, style, CircleShape).clip(CircleShape)
+                            .selectable(selected = false, role = Role.Button, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); a.onClick()
+                            }
+                            .semantics { contentDescription = a.label + if (a.dot) ", something new" else "" },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (a.content != null) a.content.invoke()
+                        else if (a.icon != null) androidx.compose.material3.Icon(a.icon, null, tint = style.ink, modifier = Modifier.size(20.dp))
+                        if (a.dot) Box(Modifier.align(Alignment.TopEnd).padding(top = 9.dp, end = 10.dp).size(8.dp).clip(CircleShape).background(Color(0xFFD14B2A)))
+                    }
+                }
+            }
+        }
+        val hair = style.outline
+        Row(
+            Modifier.fillMaxWidth().padding(top = 6.dp).height(42.dp).drawBehind { drawLine(hair, Offset(0f, size.height - 0.5f), Offset(size.width, size.height - 0.5f), 1.dp.toPx()) },
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            Row(Modifier.weight(1f).horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(26.dp)) {
+                val labels = if (subPages.isEmpty()) emptyList() else listOf("") + subPages
+                labels.forEach { p ->
+                    val on = p == selectedSub
+                    Box(
+                        Modifier.selectable(selected = on, role = Role.Tab, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onSub(p)
+                        }.drawBehind { if (on) drawRoundRect(subColour, Offset(0f, size.height - 2.dp.toPx()), androidx.compose.ui.geometry.Size(size.width, 2.dp.toPx()), androidx.compose.ui.geometry.CornerRadius(2.dp.toPx())) }
+                            .padding(start = 2.dp, end = 2.dp, bottom = 11.dp),
+                    ) {
+                        Text(p.ifEmpty { "Overview" }, maxLines = 1, style = TextStyle(fontSize = 15.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, color = if (on) style.ink else style.muted))
+                    }
+                }
+            }
+            Text(date, maxLines = 1, modifier = Modifier.padding(start = 16.dp, bottom = 11.dp), style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium, color = style.muted))
+        }
+    }
+    }
+}

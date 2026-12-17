@@ -118,6 +118,24 @@ object PlanCfg {
         c.keys().asSequence().toList().filter { it < cut }.forEach { c.remove(it) }
     }
 
+    /** Goals with dated steps (Pebble's Goals, on Career): plan.goals = [{id, name, done, steps: [{t, d, done}]}]. */
+    data class Step(val t: String, val d: String, val done: Boolean)
+    data class Goal(val id: String, val name: String, val done: Boolean, val steps: List<Step>)
+    fun goals(s: Settings): List<Goal> {
+        val a = of(s).optJSONArray("goals") ?: return emptyList()
+        return (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { g ->
+            val st = g.optJSONArray("steps")
+            Goal(g.optString("id"), g.optString("name"), g.optBoolean("done"),
+                if (st == null) emptyList() else (0 until st.length()).mapNotNull { st.optJSONObject(it) }.map { Step(it.optString("t"), it.optString("d"), it.optBoolean("done")) })
+        }
+    }
+    fun setGoals(s: Settings, list: List<Goal>): Settings = edit(s) { o ->
+        o.put("goals", JSONArray(list.map { g ->
+            JSONObject().put("id", g.id).put("name", g.name).put("done", g.done)
+                .put("steps", JSONArray(g.steps.map { JSONObject().put("t", it.t).put("d", it.d).put("done", it.done) }))
+        }))
+    }
+
     fun dayTheme(s: Settings, d: LocalDate): String = of(s).optJSONObject("days")?.optString(d.dayOfWeek.name.take(3)).orEmpty()
 }
 
