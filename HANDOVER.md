@@ -468,3 +468,8 @@ Everything left in the AUDIT_PARITY.md fix tally is built.
 
 ## 16 Dec (night): Apartment page on the phone
 The privacy wrapper put every card of Life > Apartment in a Box, which stacks them, so they overlapped. It now lays them out in a column with the page's 20 dp spacing. Checked: CI build, diff read. Not checked on the phone.
+
+## 17 Dec (early): sidebar
+- Changed: sidebar panel is only as tall as its contents and centred vertically; beta tag next to WOOZY HQ in the selected tab's colour. Kept in step with Fit's GlassSidebar and the desktop artifact.
+- Checked: CI build green. Desktop checked in a browser test.
+- Not checked on device: the tablet sidebar.
