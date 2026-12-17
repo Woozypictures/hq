@@ -1029,6 +1029,8 @@ class MainActivity : ComponentActivity() {
         DayHero(homeDay, s, cfg, wide())
         Spacer(Modifier.height(14.dp))
         DayStrip(homeDay, s, cfg) { homeDay = it }
+        Spacer(Modifier.height(14.dp))
+        AreasCard(s, cfg, homeDay, wide(), go)
         Spacer(Modifier.height(18.dp))
         Rearrange("home", HOME_CARDS, hidden, extra = { k ->
             if (k == "vitals") Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1038,7 +1040,7 @@ class MainActivity : ComponentActivity() {
         }) { key ->
             when (key) {
                 "schedule" -> ScheduleCard(homeDay, s) { openCalendar() }
-                "trackers" -> TrackersCard(s, stepsGoal, homeDay != java.time.LocalDate.now()) { openFit() }
+                "trackers" -> TrackersCard(s, stepsGoal, homeDay != java.time.LocalDate.now(), homeDay, cfg, { update(it) }) { openFit() }
                 "habits" -> HabitsCard(homeDay, cfg, { h -> update(PlanCfg.toggleHabit(cfg, homeDay.toString(), h)) }) { openSettings("planning") }
                 "tasks" -> Section("Priorities", "All tasks", { open(Links.TASKS) }) { TasksPanel(s, s.tasks?.take(6), "Nothing to do. Nice.", "lane") }
                 "one" -> OneThingCard(s)

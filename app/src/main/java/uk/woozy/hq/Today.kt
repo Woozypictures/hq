@@ -274,7 +274,7 @@ internal fun ScheduleCard(d: java.time.LocalDate, s: Snapshot, onOpen: () -> Uni
     val now = System.currentTimeMillis()
     val title = (if (d == java.time.LocalDate.now()) "Today" else d.format(java.time.format.DateTimeFormatter.ofPattern("EEEE", java.util.Locale.UK))) + "'s schedule"
     Section(title, "Open", onOpen) { Panel {
-        if (evs.isEmpty() && (wo == null || wo.length() == 0)) Muted("Nothing on")
+        if (evs.isEmpty() && (wo == null || wo.length() == 0)) EmptyNote("Free all day", "Calendar events and planned workouts show here.", "Open calendar", onOpen)
         evs.forEach { e ->
             val past = !e.allDay && e.end in 1 until now
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -298,7 +298,7 @@ internal fun ScheduleCard(d: java.time.LocalDate, s: Snapshot, onOpen: () -> Uni
 
 /** Water, food and steps for today, from Woozy Fit and Health Connect. */
 @Composable
-internal fun TrackersCard(s: Snapshot, stepsGoal: Int, otherDay: Boolean, onFit: () -> Unit) {
+internal fun TrackersCard(s: Snapshot, stepsGoal: Int, otherDay: Boolean, d: java.time.LocalDate, cfg: Settings, onCheck: (Settings) -> Unit, onFit: () -> Unit) {
     val th = LocalTh.current
     val fit = s.fit
     val wt = s.plan?.optJSONObject("fit")?.optInt("water_target", 2000)?.takeIf { it > 0 } ?: 2000
@@ -325,7 +325,84 @@ internal fun TrackersCard(s: Snapshot, stepsGoal: Int, otherDay: Boolean, onFit:
         bar("Food", fit?.kcal, fit?.kcalTarget, " kcal")
         bar("Protein", fit?.proteinG, fit?.proteinTarget, " g")
         bar("Steps", s.health?.steps?.toDouble(), stepsGoal.toDouble(), "")
+        if (!d.isAfter(java.time.LocalDate.now())) CheckIn(d, cfg, onCheck)
     } }
+}
+
+/** Mood and energy for the chosen day, one tap each (Pebble's trackers). Tap again to clear. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CheckIn(d: java.time.LocalDate, cfg: Settings, onCheck: (Settings) -> Unit) {
+    val th = LocalTh.current
+    val k = d.toString()
+    val (mood, energy) = PlanCfg.checkin(cfg, k)
+    val day = if (d == java.time.LocalDate.now()) "" else ", " + d.format(java.time.format.DateTimeFormatter.ofPattern("EEE d", java.util.Locale.UK))
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        T("Mood$day", 15.sp, th.fg, weight = FontWeight.Medium)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            PlanCfg.MOODS.forEach { m -> HqChip(m, m == mood, th.tab[2]) { onCheck(PlanCfg.setCheckin(cfg, k, m, null)) } }
+        }
+        T("Energy$day", 15.sp, th.fg, weight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            (1..5).forEach { e -> HqChip("$e", e == energy, th.tab[2]) { onCheck(PlanCfg.setCheckin(cfg, k, null, e)) } }
+        }
+    }
+}
+
+/** One cell per tab with a short status, laid out like Pebble's Work / Fitness / Self-care row. Tap a cell to open its tab. */
+@Composable
+internal fun AreasCard(s: Snapshot, cfg: Settings, d: java.time.LocalDate, wide: Boolean, go: (Int) -> Unit) {
+    val th = LocalTh.current
+    val today = java.time.LocalDate.now().toString()
+    fun tasks(vararg areas: String) = s.tasks.orEmpty().filter { it.area in areas }
+    fun taskLines(t: List<Task>): Pair<String, String> {
+        val late = t.count { it.due.length >= 10 && it.due.take(10) < today }
+        val due = t.count { it.due.take(10) == today }
+        return (if (t.isEmpty()) "Nothing open" else "${t.size} open") to when {
+            late > 0 -> "$late overdue"
+            due > 0 -> "$due due today"
+            else -> "None due today"
+        }
+    }
+    val parts = dayParts(d, s, cfg, th.tab.drop(1)).filter { it.name != "Habits" }
+    val wo = s.plan?.optJSONObject("fit")?.optJSONObject("workouts")?.optJSONArray(d.toString())?.let { a ->
+        (0 until a.length()).mapNotNull { a.optJSONArray(it) }.firstOrNull { it.optString(1) != "skipped" }?.optString(0)
+    } ?: if (d.toString() == today) s.fit?.workoutToday else null
+    val hDone = parts.sumOf { it.done }; val hTot = parts.sumOf { it.total }
+    val cells = listOf(
+        Triple(1, "Life", taskLines(tasks("Flat", "Money", "Travel", "Life admin"))),
+        Triple(2, "Health", (wo?.takeIf { it.isNotBlank() } ?: "Rest day") to (if (hTot == 0) "Nothing logged yet" else "$hDone of $hTot done")),
+        Triple(3, "Career", taskLines(tasks("CIMA", "Work"))),
+        Triple(4, "Create", taskLines(tasks("Content", "Music"))),
+    )
+    @Composable fun Cell(c: Triple<Int, String, Pair<String, String>>, m: Modifier) {
+        Column(m.tickable(onClickLabel = "Open ${c.second}") { go(c.first) }.padding(horizontal = 16.dp, vertical = 14.dp)
+            .semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(th.tab[c.first]))
+                T(c.second, 13.sp, th.muted, Modifier.weight(1f), weight = FontWeight.SemiBold, maxLines = 1)
+                Icon(Icons.Rounded.ChevronRight, null, tint = th.muted, modifier = Modifier.size(16.dp))
+            }
+            T(c.third.first, 16.sp, th.fg, weight = FontWeight.SemiBold, maxLines = 1)
+            T(c.third.second, 13.sp, th.muted, maxLines = 1)
+        }
+    }
+    val rule = if (th.glass) Color(0x1FFFFFFF) else th.hair
+    Column(Modifier.riseIn("hq:areas", 1).scrollAway().fillMaxWidth().card(18.dp)) {
+        if (wide) Row(Modifier.height(IntrinsicSize.Min)) {
+            cells.forEachIndexed { i, c ->
+                if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 14.dp).background(rule))
+                Cell(c, Modifier.weight(1f))
+            }
+        } else cells.chunked(2).forEachIndexed { r, pair ->
+            if (r > 0) Box(Modifier.fillMaxWidth().height(1.dp).padding(horizontal = 16.dp).background(rule))
+            Row(Modifier.height(IntrinsicSize.Min)) {
+                Cell(pair[0], Modifier.weight(1f))
+                Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 14.dp).background(rule))
+                Cell(pair[1], Modifier.weight(1f))
+            }
+        }
+    }
 }
 
 /** Habits for the chosen day: tap to tick. The dots are the last seven days, oldest first. */
@@ -336,7 +413,7 @@ internal fun HabitsCard(d: java.time.LocalDate, cfg: Settings, onToggle: (String
     val done = PlanCfg.habitsDone(cfg, d.toString())
     val week = (6 downTo 0).map { d.minusDays(it.toLong()) }.map { PlanCfg.habitsDone(cfg, it.toString()) }
     Section("Habits", "Edit", onEdit) { Panel {
-        if (items.isEmpty()) Muted("Add habits in Settings > Plans")
+        if (items.isEmpty()) EmptyNote("No habits yet", "Tick them here each day. The dots show the last 7 days.", "Add habits", onEdit)
         items.forEach { h ->
             val on = h in done
             Row(Modifier.fillMaxWidth().tickable(onClickLabel = if (on) "Untick $h" else "Tick $h") { onToggle(h) }.padding(horizontal = 16.dp, vertical = 11.dp),

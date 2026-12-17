@@ -162,6 +162,17 @@ import java.util.Locale
         Box(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) { T(t, 14.sp, LocalTh.current.muted) }
     }
 
+    /** An empty card that says what goes here and offers one way to fill it. */
+    @Composable
+    internal fun EmptyNote(title: String, hint: String, action: String? = null, onAction: (() -> Unit)? = null) {
+        val th = LocalTh.current
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            T(title, 15.sp, th.fg, weight = FontWeight.SemiBold)
+            T(hint, 13.sp, th.muted)
+            if (action != null && onAction != null) Box(Modifier.padding(top = 8.dp)) { Pill(action, onAction) }
+        }
+    }
+
     @Composable
     internal fun Pill(label: String, onClick: () -> Unit) {
         val th = LocalTh.current

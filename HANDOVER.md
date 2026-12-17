@@ -473,3 +473,11 @@ The privacy wrapper put every card of Life > Apartment in a Box, which stacks th
 - Changed: sidebar panel is only as tall as its contents and centred vertically; beta tag next to WOOZY HQ in the selected tab's colour. Kept in step with Fit's GlassSidebar and the desktop artifact.
 - Checked: CI build green. Desktop checked in a browser test.
 - Not checked on device: the tablet sidebar.
+
+
+## 17 Dec: Home after a look at Pebble Planner
+Compared HQ's Home with pebbleplanner.app (trial). HQ already had its hero, week strip, schedule, trackers and habits. Added the three things Pebble does better, on the phone, tablet and desktop:
+- Areas row under the week strip: Life, Health, Career, Create, each with a one-line status; tap opens the tab.
+- Mood (Heavy to Great) and Energy (1 to 5) in Trackers for the chosen day, saved in the plan (plan.checkin), so it syncs with the desktop.
+- Empty Schedule and Habits cards say what goes there and offer one button.
+Checked: CI build, desktop in a browser at 1400 and 412 px (chips save, cells open their tab). Not checked: the phone or tablet.

@@ -102,6 +102,22 @@ object PlanCfg {
         done.put(m, JSONArray(cur))
     }
 
+    /** Mood and energy for a day (Pebble's trackers): plan.checkin[date] = {m, e}. Tapping the same value again clears it. */
+    val MOODS = listOf("Heavy", "Low", "Okay", "Good", "Great")
+    fun checkin(s: Settings, date: String): Pair<String?, Int?> {
+        val o = of(s).optJSONObject("checkin")?.optJSONObject(date) ?: return null to null
+        return o.optString("m").takeIf { it in MOODS } to o.optInt("e", 0).takeIf { it in 1..5 }
+    }
+    fun setCheckin(s: Settings, date: String, mood: String?, energy: Int?): Settings = edit(s) { o ->
+        val c = o.optJSONObject("checkin") ?: JSONObject().also { o.put("checkin", it) }
+        val cur = c.optJSONObject(date) ?: JSONObject()
+        if (mood != null) { if (cur.optString("m") == mood) cur.remove("m") else cur.put("m", mood) }
+        if (energy != null) { if (cur.optInt("e", 0) == energy) cur.remove("e") else cur.put("e", energy) }
+        if (cur.length() == 0) c.remove(date) else c.put(date, cur)
+        val cut = LocalDate.now(Cfg.zone).minusDays(60).toString()
+        c.keys().asSequence().toList().filter { it < cut }.forEach { c.remove(it) }
+    }
+
     fun dayTheme(s: Settings, d: LocalDate): String = of(s).optJSONObject("days")?.optString(d.dayOfWeek.name.take(3)).orEmpty()
 }
 
