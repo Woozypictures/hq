@@ -481,3 +481,10 @@ Compared HQ's Home with pebbleplanner.app (trial). HQ already had its hero, week
 - Mood (Heavy to Great) and Energy (1 to 5) in Trackers for the chosen day, saved in the plan (plan.checkin), so it syncs with the desktop.
 - Empty Schedule and Habits cards say what goes there and offer one button.
 Checked: CI build, desktop in a browser at 1400 and 412 px (chips save, cells open their tab). Not checked: the phone or tablet.
+
+## 17 Dec (later): top bar on tablets, Work and Goals in Career
+- Tablet (840 dp and wider) and desktop: the left sidebar is gone. GlassTopBar (GlassNav.kt, shared with Fit) puts the name and beta tag, the tab pill and five round buttons on one line: Search (pages, tasks, settings), Quick add (Notion task with area, day and priority), Notifications (Needs you: overdue and due tasks, today's workout, renewals within 30 days, heads-up problems; a dot when there is something), Day or night, Profile (Settings). The tab's pages are underlined tabs below, date on the right. Under 1000 dp the tabs show their names only when picked. Phones are unchanged (floating pill).
+- Career > Work (Pebble's Work page): plan for the day from Notion Tasks in Work and CIMA, X of Y done, add with priority (High, Normal, Low go into Notion's Priority), tick done, Carried over with Move all to today, This week with counts per day, Next 7 days, No date with a one-tap day.
+- Career > Goals is now HQ's own page: goals with dated steps, progress counted, Active and Done, a link to the Notion Goals page. Stored in the plan (plan.goals), so it syncs with the desktop.
+- Notion tasks query now filters to open tasks or tasks due from 14 days ago, includes Park tasks that have a date in the next 14 days, and keeps done ones from that window in doneTasks. New write calls: createTask, setTaskDone, setTaskDue.
+- Checked: CI compile, desktop in a browser at 1500 and 412 px (bar, popovers, Work and Goals adding and ticking). Not checked: the tablet, the phone, or real Notion writes from the app.

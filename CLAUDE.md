@@ -6,8 +6,8 @@ This file is kept identical in Woozypictures/hq and Woozypictures/hq-fit. Change
 Woozy Fit (phone), HQ (phone and tablet) and the HQ Desktop artifact (claude.ai artifact 14ba5b27-7874-4cf5-831d-b1cf96e322ff) are one product.
 - **Total parity:** the same look, colours, colour schemes, font (Google Sans, tabular numbers), card radius, glass, spacing, motion and haptics.
 - **Shared UI changes go to all three in the same session.** This covers navigation, settings, headers, sheets, buttons and empty states.
-- The desktop looks identical to HQ on the tablet. It uses the same left glass sidebar, the same tabs (Home, Life, Health, Career, Create) and the same cards. Fit's pages (Workout, Nutrition, Body) sit under Health.
-- On phones, both apps keep the floating glass pill. At 840 dp and wider (tablet, desktop), the left glass sidebar replaces it. GlassNav.kt stays byte-identical between the two apps apart from the package line.
+- The desktop looks identical to HQ on the tablet. It uses the same top bar, the same tabs (Home, Life, Health, Career, Create) and the same cards. Fit's pages (Workout, Nutrition, Body) sit under Health.
+- On phones, both apps keep the floating glass pill. At 840 dp and wider (tablet, desktop), the top bar replaces it (set 17 Dec, after Pebble Planner): the name and beta tag, the tabs as a glass pill, then search, quick add, notifications, day or night and the profile on the right; the tab's pages as underlined tabs below, with the date on the right. It is GlassTopBar in GlassNav.kt, which stays byte-identical between the two apps apart from the package line.
 - Everything syncs. Fit owns training, food, water and body data. Notion owns tasks and pages. The desktop writes through the HQ Fit Inbox and reads HQ Fit Sync.
 
 ## Every release
