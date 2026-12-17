@@ -54,6 +54,7 @@ import androidx.compose.ui.draw.clip
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
@@ -127,12 +128,14 @@ fun GlassSidebar(
         } }
     }
     val panel = RoundedCornerShape(28.dp)
+    // A compact floating panel: only as tall as its contents (scrolls if the screen is shorter), not the whole height.
     Box(
         modifier.fillMaxHeight().width(width).windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(start = 12.dp, top = 12.dp, bottom = 12.dp)
-            .glass(backdrop, style, panel),
+            .padding(start = 12.dp, top = 12.dp, bottom = 12.dp),
+        contentAlignment = Alignment.TopStart,
     ) {
-        Column(Modifier.fillMaxHeight().padding(horizontal = 10.dp, vertical = 12.dp)) {
+    Box(Modifier.fillMaxWidth().glass(backdrop, style, panel)) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 12.dp)) {
             // Hamburger: icon morphs between Menu and MenuOpen with a small turn.
             val turn by animateFloatAsState(if (open) 180f else 0f, if (reduce) tween(0) else spring(dampingRatio = 0.7f, stiffness = 420f), label = "burger")
             Row(
@@ -143,11 +146,17 @@ fun GlassSidebar(
                     Icon(if (turn > 90f) Icons.Rounded.MenuOpen else Icons.Rounded.Menu, contentDescription = if (open) "Close menu" else "Open menu",
                         tint = style.ink, modifier = Modifier.size(26.dp).graphicsLayer { rotationY = if (turn > 90f) turn - 180f else turn })
                 }
-                if (k > 0f) Text("WOOZY HQ", maxLines = 1, style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = style.ink),
-                    modifier = Modifier.graphicsLayer { alpha = k; translationX = (1f - k) * -24f })
+                if (k > 0f) Row(Modifier.graphicsLayer { alpha = k; translationX = (1f - k) * -24f }, verticalAlignment = Alignment.CenterVertically) {
+                    Text("WOOZY HQ", maxLines = 1, style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = style.ink))
+                    // Beta tag in the nav's own colour (the picked tab's accent).
+                    val tagBg = colours.getOrElse(selected) { style.ink }
+                    Box(Modifier.padding(start = 8.dp).background(tagBg, RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 3.dp)) {
+                        Text("beta", maxLines = 1, style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (tagBg.luminance() > 0.55f) Color.Black else Color.White))
+                    }
+                }
             }
             Spacer(Modifier.height(10.dp))
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+            Box(Modifier.weight(1f, fill = false).fillMaxWidth()) {
                 // Selected capsule slides between rows on a spring (same lens look as the phone pill).
                 if (capH.value > 0f) Box(
                     Modifier.offset { androidx.compose.ui.unit.IntOffset(0, capY.value.toInt()) }
@@ -230,6 +239,7 @@ fun GlassSidebar(
                     modifier = Modifier.graphicsLayer { alpha = k; translationX = (1f - k) * -24f })
             }
         }
+    }
     }
 }
 
