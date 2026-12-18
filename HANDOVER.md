@@ -1,3 +1,10 @@
+## 18 Dec: Notes through Google Drive (first piece of HQ owning its data)
+- Notion is no longer the data store. HQ keeps notes on the phone, Google Drive is the sync hub (folder HQ), the NAS pulls from Drive later.
+- Phone: Create > Notes (Notes.kt, Drive.kt). Signs in with Google's full Drive scope, short-lived tokens held in memory only. Writes phone-notes.json, reads the newest desk-notes file.
+- Desktop: Create > Notes. The Drive tool cannot overwrite, so each save creates a new dated desk-notes file and trashes the older ones. Reads phone-notes.json.
+- Merge: newest title and body win per note; when both sides edited the body, the other body is kept under Earlier versions (max 5); a delete holds unless the note is edited after it.
+- Checked: CI build green on both commits; merge rules covered by six unit tests in NotesMergeTest (written, run by CI); the desktop against a pretend Drive in a browser (new note, edit, phone edit arriving, delete, accents). Not checked: Google sign-in on a real phone, the real Drive round trip, the shape of download_file_content inside the artifact.
+
 # HQ handover (for audit)
 
 Owner: Mahesh Sharma. Written 10 Nov 2026. Personal system, single user, nothing is shared or public except the widget pages. No secrets are in this file or in the repo.
