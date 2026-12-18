@@ -748,9 +748,11 @@ class MainActivity : ComponentActivity() {
         val now = LocalDate.now(Cfg.zone)
         val hour = java.time.LocalTime.now(Cfg.zone).hour
         val greet = if (hour < 12) "Good morning" else if (hour < 18) "Good afternoon" else "Good evening"
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        val hero = wide && tab == 0
+        Row(Modifier.fillMaxWidth().then(if (hero) Modifier.card(28.dp).padding(horizontal = 30.dp, vertical = 26.dp) else Modifier), verticalAlignment = if (hero) Alignment.CenterVertically else Alignment.Top) {
             Column(Modifier.weight(1f)) {
                 if (tab == 0) {
+                    if (hero) T(now.format(DateTimeFormatter.ofPattern("EEEE d MMMM", UK)), 14.sp, th.muted, weight = FontWeight.Medium)
                     // Three lines at most, same as Woozy Fit: date, greeting.
                     // Freshness: when the data is over 30 minutes old, say when Notion and Health last refreshed.
                     val age = if (s.updated > 0) (System.currentTimeMillis() - s.updated) / 60_000 else 0
@@ -758,16 +760,32 @@ class MainActivity : ComponentActivity() {
                     if (!wide) Row(verticalAlignment = Alignment.CenterVertically) {
                         T(now.format(DateTimeFormatter.ofPattern("EEEE d MMMM", UK)) + (if (s.updated > 0 && age > 30) " \u00B7 updated " + Fmt.clock(s.updated) else ""), 13.sp, if (age > 120) th.warn else th.muted, weight = FontWeight.Medium)
                         SyncDot(loading || syncing)
-                    } else if (s.updated > 0 && age > 30) Row(verticalAlignment = Alignment.CenterVertically) {
+                    } else if (!hero && s.updated > 0 && age > 30) Row(verticalAlignment = Alignment.CenterVertically) {
                         T("Updated " + Fmt.clock(s.updated), 13.sp, if (age > 120) th.warn else th.muted, weight = FontWeight.Medium)
                         SyncDot(loading || syncing)
                     }
-                    T("$greet, ${Store.name(this@MainActivity).trim().substringBefore(' ')}.", if (th.flat) 28.sp else 24.sp, th.fg, weight = FontWeight.Bold, maxLines = 2, tracking = if (th.flat) (-0.6).sp else TextUnit.Unspecified)
+                    T("$greet, ${Store.name(this@MainActivity).trim().substringBefore(' ')}.", if (hero) 40.sp else if (th.flat) 28.sp else 24.sp, th.fg, weight = FontWeight.Bold, maxLines = 2, tracking = if (hero) (-1).sp else if (th.flat) (-0.6).sp else TextUnit.Unspecified)
                 } else {
                     // Other tabs: the date on the small line, then the page's name. With the tablet menu open the tab's name is
                     // already in it, so the title is the page (Overview, Fitness, Food...); with the chips instead, the tab.
                     if (!wide) T(now.format(DateTimeFormatter.ofPattern("EEEE d MMMM", UK)), 13.sp, th.muted, weight = FontWeight.Medium, caps = true)
                     T(page ?: TAB_NAMES.getOrElse(tab) { "" }, if (th.flat) 40.sp else 32.sp, th.fg, weight = FontWeight.Bold, caps = true, tracking = if (th.flat) (-1).sp else TextUnit.Unspecified)
+                }
+            }
+            if (hero) {
+                val open = s.tasks.orEmpty().count { !it.done }
+                val habitsN = PlanCfg.habits(cfg).size; val habitsD = PlanCfg.habitsDone(cfg, now.toString()).size
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    listOf(
+                        open.toString() to (if (open == 1) "task open" else "tasks open"),
+                        (s.health?.steps?.let { String.format(java.util.Locale.UK, "%,d", it) } ?: "-") to "steps today",
+                        (if (habitsN > 0) "$habitsD of $habitsN" else "-") to "habits done",
+                    ).forEach { (big, small) ->
+                        Column(Modifier.widthIn(min = 118.dp).clip(RoundedCornerShape(20.dp)).background(th.fg.copy(alpha = 0.05f)).padding(horizontal = 18.dp, vertical = 14.dp)) {
+                            T(big, 26.sp, th.fg, weight = FontWeight.ExtraBold)
+                            T(small, 12.5.sp, th.muted)
+                        }
+                    }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

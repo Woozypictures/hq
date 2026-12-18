@@ -42,6 +42,8 @@ data class Settings(
     val dateFormat: String = "DD/MM/YYYY",
     val timezone: String = "Europe/London",
     val weekStart: String = "MON",
+    val address: String = "they",
+    val language: String = "en-GB",
     val time24: Boolean = true,
     val stepsTarget: Int = 10000,
     val sleepTargetMin: Int = 480,
@@ -83,7 +85,7 @@ data class Settings(
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("theme", theme); put("appearance", appearance); put("homeWide", JSONArray(homeWide.toList())); put("macroSeed", true); put("carbsTarget", carbsTarget); put("fatTarget", fatTarget); put("tempUnit", tempUnit); put("distanceUnit", distanceUnit); put("weightUnit", weightUnit)
-        put("currency", currency); put("dateFormat", dateFormat); put("timezone", timezone); put("weekStart", weekStart)
+        put("currency", currency); put("dateFormat", dateFormat); put("timezone", timezone); put("weekStart", weekStart); put("address", address); put("language", language)
         put("time24", time24); put("stepsTarget", stepsTarget); put("sleepTargetMin", sleepTargetMin)
         put("caloriesTarget", caloriesTarget); put("proteinTarget", proteinTarget); put("fibreTarget", fibreTarget)
         put("waterTargetMl", waterTargetMl); put("weighInsPerWeek", weighInsPerWeek)
@@ -134,6 +136,8 @@ data class Settings(
                 dateFormat = str("dateFormat", setOf("DD/MM/YYYY", "MM/DD/YYYY", "YYYY-MM-DD", "D MMM YYYY"), b.dateFormat),
                 timezone = if (tz == "device" || runCatching { ZoneId.of(tz) }.isSuccess) tz else b.timezone,
                 weekStart = str("weekStart", setOf("MON", "SUN"), b.weekStart),
+                address = str("address", setOf("he", "she", "they"), b.address),
+                language = str("language", setOf("en-GB", "en-US"), b.language),
                 time24 = bool("time24", b.time24),
                 stepsTarget = int("stepsTarget", b.stepsTarget, 0, 100000),
                 sleepTargetMin = int("sleepTargetMin", b.sleepTargetMin, 0, 960),

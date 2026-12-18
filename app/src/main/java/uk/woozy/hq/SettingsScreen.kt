@@ -420,7 +420,7 @@ fun SettingsScreen(
                     }
                 }
             }
-            Section("general", "Display", split = true) {
+            Section("general", "Appearance", split = true) {
                 Part("Theme") {
                 Opts("Appearance", listOf("system" to "Match phone", "light" to "Light", "dark" to "Dark"), s.appearance) { onChange(s.copy(appearance = it)) }
                 // Still background, solid glass, pages fade (GymMane's Saver). Same in Woozy Fit and on the desktop.
@@ -428,18 +428,6 @@ fun SettingsScreen(
                 Opts("Text size", listOf("normal" to "Normal", "large" to "Large"), s.textSize) { onChange(s.copy(textSize = it)) }
                 }
                 Part("Colour scheme") { SchemePicker(s.theme) { onChange(s.copy(theme = it)) } }
-                Part("Units") {
-                Opts("Temperature", listOf("C" to "Celsius", "F" to "Fahrenheit"), s.tempUnit) { onChange(s.copy(tempUnit = it)) }
-                Opts("Weight", listOf("kg" to "kg", "lb" to "lb", "st" to "st + lb"), s.weightUnit) { onChange(s.copy(weightUnit = it)) }
-                Opts("Distance (saved for later)", listOf("km" to "km", "mi" to "miles"), s.distanceUnit) { onChange(s.copy(distanceUnit = it)) }
-                Opts("Currency (saved for later)", listOf("GBP" to "GBP", "USD" to "USD", "EUR" to "EUR"), s.currency) { onChange(s.copy(currency = it)) }
-                }
-                Part("Date and time") {
-                Opts("Date format", listOf("DD/MM/YYYY" to "DD/MM/YYYY", "MM/DD/YYYY" to "MM/DD/YYYY", "YYYY-MM-DD" to "YYYY-MM-DD", "D MMM YYYY" to "D MMM YYYY"), s.dateFormat) { onChange(s.copy(dateFormat = it)) }
-                Opts("Time", listOf("24" to "24-hour", "12" to "12-hour"), if (s.time24) "24" else "12") { onChange(s.copy(time24 = it == "24")) }
-                Opts("Week starts", listOf("MON" to "Monday", "SUN" to "Sunday"), s.weekStart) { onChange(s.copy(weekStart = it)) }
-                Opts("Timezone", ZONES.map { it to (if (it == "device") "Device" else it.substringAfter('/').replace('_', ' ')) }, s.timezone) { onChange(s.copy(timezone = it)) }
-                }
             }
 
 
@@ -449,6 +437,23 @@ fun SettingsScreen(
                 T("One picture for HQ, Woozy Fit, the desktop and your Notion DASHBOARD icon. The newest change is used everywhere.", 12.sp, th.muted)
                 Btn("Change picture") { actions.pickPhoto() }
                 TextField("Name", actions.name(), "Name") { actions.saveName(it) }
+                Opts("How to address you", listOf("he" to "He", "she" to "She", "they" to "They"), s.address) { onChange(s.copy(address = it)) }
+                }
+                Part("Region and format") {
+                Opts("Time zone", ZONES.map { it to (if (it == "device") "Same as this device" else it.substringAfter('/').replace('_', ' ')) }, s.timezone) { onChange(s.copy(timezone = it)) }
+                Opts("Language", listOf("en-GB" to "English (UK)", "en-US" to "English (US)"), s.language) { onChange(s.copy(language = it)) }
+                Opts("First day of the week", listOf("MON" to "Mon", "SUN" to "Sun"), s.weekStart) { onChange(s.copy(weekStart = it)) }
+                Opts("Time format", listOf("12" to "12 h", "24" to "24 h"), if (s.time24) "24" else "12") { onChange(s.copy(time24 = it == "24")) }
+                Opts("Date format", listOf("DD/MM/YYYY" to "DD/MM/YYYY", "MM/DD/YYYY" to "MM/DD/YYYY", "YYYY-MM-DD" to "YYYY-MM-DD", "D MMM YYYY" to "D MMM YYYY"), s.dateFormat) { onChange(s.copy(dateFormat = it)) }
+                }
+                Part("Units and currency") {
+                Opts("Temperature", listOf("C" to "Celsius", "F" to "Fahrenheit"), s.tempUnit) { onChange(s.copy(tempUnit = it)) }
+                Opts("Weight", listOf("kg" to "kg", "lb" to "lb", "st" to "st + lb"), s.weightUnit) { onChange(s.copy(weightUnit = it)) }
+                Opts("Distance (saved for later)", listOf("km" to "km", "mi" to "miles"), s.distanceUnit) { onChange(s.copy(distanceUnit = it)) }
+                Opts("Currency (saved for later)", listOf("GBP" to "GBP", "USD" to "USD", "EUR" to "EUR"), s.currency) { onChange(s.copy(currency = it)) }
+                }
+                Part("Life bar") {
+                DateField("Birthday (for the Life bar)", dob) { actions.saveDob(it) }
                 }
                 Part("Targets") {
                 if (snap.fit != null) T("Calories, protein, carbs, fat and water come from Woozy Fit. Open Woozy Fit > Settings > Targets to change them.", 12.sp, th.muted)
@@ -644,23 +649,47 @@ fun SettingsScreen(
                     }
                 }
             }
-            Section("connections", "Data and connections") {
-                T(if (tokenSaved) "Notion token saved" else "No Notion token yet", 14.sp, if (tokenSaved) th.ok else th.warn, weight = FontWeight.SemiBold)
-                TextField(if (tokenSaved) "Replace Notion token" else "Notion token", "", "Paste token (ntn_...)", secret = true) { if (it.isNotBlank()) actions.saveToken(it) }
-                DateField("Birthday (for the Life bar)", dob) { actions.saveDob(it) }
-                Spacer(Modifier.height(4.dp))
-                Btn("Allow calendar and Health Connect") { actions.allowAccess() }
-                Spacer(Modifier.height(10.dp))
-                T("Refresh", 13.sp, th.muted, weight = FontWeight.Medium)
-                Toggle("Refresh in the background", "Android runs this when it chooses, so timings are approximate.", s.autoRefresh) { onChange(s.copy(autoRefresh = it)) }
-                Opts("Every", INTERVALS.map { it to (if (it < 60) "$it min" else "${it / 60} h") }.map { it.first.toString() to it.second }, s.intervalMin.toString()) {
-                    onChange(s.copy(intervalMin = it.toInt()))
+            Section("connections", "Data", split = true) {
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                Part("Export") {
+                    T("Your preferences in one file. Open it in another HQ or keep a copy.", 12.sp, th.muted)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Btn("Export preferences") { actions.exportPrefs() }; Btn("Import from clipboard") { actions.importPrefs() } }
                 }
-                Toggle("Refresh when HQ opens", null, s.refreshOnLaunch) { onChange(s.copy(refreshOnLaunch = it)) }
-                Toggle("Keep last good data if a source fails", null, s.retainData) { onChange(s.copy(retainData = it)) }
-                Toggle("Show source problems on Home", null, s.showErrors) { onChange(s.copy(showErrors = it)) }
-                Spacer(Modifier.height(6.dp))
-                Btn("Refresh now") { actions.refreshNow() }
+                Part("Trash") {
+                    var tick by remember { mutableStateOf(0) }
+                    val cut = System.currentTimeMillis() - 30L * 86_400_000L
+                    val gone = remember(tick) { NotesStore.load(ctx).filter { it.deleted && it.td > cut }.sortedByDescending { it.td } }
+                    T("Deleted notes are kept for 30 days.", 12.sp, th.muted)
+                    if (gone.isEmpty()) T("Trash is empty.", 13.sp, th.muted)
+                    gone.forEach { n ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            T(n.title.ifBlank { "Untitled" }, 15.sp, th.fg, Modifier.weight(1f), maxLines = 1)
+                            Chip("Restore", false) { NotesStore.edit(ctx, n.id) { it.copy(deleted = false, tt = System.currentTimeMillis()) }; tick++ }
+                        }
+                    }
+                }
+                Part("Storage") {
+                    T("HQ keeps a cached copy of your data on this device so pages open fast.", 12.sp, th.muted)
+                    Btn("Clear cached data") { actions.clearCache() }
+                }
+                Part("Refresh") {
+                    Toggle("Refresh in the background", "Android runs this when it chooses, so timings are approximate.", s.autoRefresh) { onChange(s.copy(autoRefresh = it)) }
+                    Opts("Every", INTERVALS.map { it to (if (it < 60) "$it min" else "${it / 60} h") }.map { it.first.toString() to it.second }, s.intervalMin.toString()) {
+                        onChange(s.copy(intervalMin = it.toInt()))
+                    }
+                    Toggle("Refresh when HQ opens", null, s.refreshOnLaunch) { onChange(s.copy(refreshOnLaunch = it)) }
+                    Toggle("Keep last good data if a source fails", null, s.retainData) { onChange(s.copy(retainData = it)) }
+                    Toggle("Show source problems on Home", null, s.showErrors) { onChange(s.copy(showErrors = it)) }
+                    Spacer(Modifier.height(6.dp))
+                    Btn("Refresh now") { actions.refreshNow() }
+                }
+                Part("Notion and access") {
+                    T(if (tokenSaved) "Notion token saved" else "No Notion token yet", 14.sp, if (tokenSaved) th.ok else th.warn, weight = FontWeight.SemiBold)
+                    TextField(if (tokenSaved) "Replace Notion token" else "Notion token", "", "Paste token (ntn_...)", secret = true) { if (it.isNotBlank()) actions.saveToken(it) }
+                    Spacer(Modifier.height(4.dp))
+                    Btn("Allow calendar and Health Connect") { actions.allowAccess() }
+                    Btn("Manage Health Connect") { actions.manageHealth() }
+                }
             }
 
             Section("backup", "Account and sync", split = true) {
@@ -682,30 +711,22 @@ fun SettingsScreen(
             }
 
             Section("menu", "Sections and menu", split = true) {
-                Part("Open on") {
+                Part("Groups and pages") {
+                    listOf(1 to "Life", 2 to "Health", 3 to "Career", 4 to "Create").forEachIndexed { idx, (i, n) ->
+                        T(n, 13.sp, th.muted, Modifier.padding(top = if (idx == 0) 0.dp else 10.dp), weight = FontWeight.Medium)
+                        allPages(i).forEach { (name, _) -> val key = "$i/$name"; Toggle(name, null, key !in s.hiddenPages) { on -> onChange(s.copy(hiddenPages = if (on) s.hiddenPages - key else s.hiddenPages + key)) } }
+                    }
+                    T("Hidden pages leave the top bar and the menu. Search still finds them.", 12.sp, th.muted, Modifier.padding(top = 8.dp))
+                }
+                Part("Start page") {
+                    T("What opens when you come to HQ.", 12.sp, th.muted)
                     val opts = listOf("last" to "Where I left off", "home" to "Home", "life" to "Life", "health" to "Health", "career" to "Career", "create" to "Create")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { opts.forEach { (k, n) -> Chip(n, s.startPage == k) { onChange(s.copy(startPage = k)) } } }
                 }
-                listOf(1 to "Life", 2 to "Health", 3 to "Career", 4 to "Create").forEach { (i, n) ->
-                    Part("$n pages") {
-                        allPages(i).forEach { (name, _) -> val key = "$i/$name"; Toggle(name, null, key !in s.hiddenPages) { on -> onChange(s.copy(hiddenPages = if (on) s.hiddenPages - key else s.hiddenPages + key)) } }
-                    }
-                }
-                Part("Note") { T("Hidden pages leave the top bar and the menu. Search still finds them.", 12.sp, th.muted) }
-            }
-
-            Section("trash", "Trash", split = true) {
-                val ctx = androidx.compose.ui.platform.LocalContext.current
-                var tick by remember { mutableStateOf(0) }
-                val cut = System.currentTimeMillis() - 30L * 86_400_000L
-                val gone = remember(tick) { NotesStore.load(ctx).filter { it.deleted && it.td > cut }.sortedByDescending { it.td } }
-                Part("Last 30 days") {
-                    if (gone.isEmpty()) T("Nothing deleted in the last 30 days.", 13.sp, th.muted)
-                    gone.forEach { n ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            T(n.title.ifBlank { "Untitled" }, 15.sp, th.fg, Modifier.weight(1f), maxLines = 1)
-                            Chip("Restore", false) { NotesStore.edit(ctx, n.id) { it.copy(deleted = false, tt = System.currentTimeMillis()) }; tick++ }
-                        }
+                Part("Bottom bar on phone") {
+                    T("The floating bar on your phone shows the same tabs as the top bar on a tablet.", 12.sp, th.muted)
+                    listOf("Home", "Life", "Health", "Career", "Create").forEachIndexed { i, n ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) { T("Button ${i + 1}", 14.sp, th.fg, Modifier.weight(1f)); T(n, 14.sp, th.muted) }
                     }
                 }
             }
@@ -730,43 +751,43 @@ fun SettingsScreen(
             }
 
 
-            Section("advanced", "Advanced") {
-                T("Version $versionText", 14.sp, th.fg, weight = FontWeight.Medium)
-                T(if (snap.updated > 0) "Last refresh " + Fmt.clock(snap.updated) else "Not refreshed yet", 12.sp, th.muted)
-                Spacer(Modifier.height(8.dp))
-                T("Sources", 13.sp, th.muted, weight = FontWeight.Medium)
-                SOURCES.forEach { n ->
-                    val st = diag[n]
-                    Column(Modifier.padding(vertical = 4.dp)) {
-                        Row {
-                            T(n, 14.sp, th.fg, Modifier.weight(1f), weight = FontWeight.Medium)
-                            T(when { st == null -> "No data"; st.ok -> "OK"; st.cached -> "Failed, showing saved"; else -> "Failed" }, 13.sp, if (st == null) th.muted else if (st.ok) th.ok else th.warn)
-                        }
-                        if (st != null) {
-                            T("Tried " + (if (st.lastAttempt > 0) Fmt.clock(st.lastAttempt) else "-") + " · worked " + (if (st.lastSuccess > 0) Fmt.clock(st.lastSuccess) else "never"), 12.sp, th.muted)
-                            if (!st.ok) T(st.lastError, 12.sp, th.warn)
+            Section("advanced", "About", split = true) {
+                Part("Woozy HQ") {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) { T("Version", 15.sp, th.fg, Modifier.weight(1f)); T(versionText.substringBefore(" ("), 15.sp, th.muted) }
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) { T("Last refresh", 15.sp, th.fg, Modifier.weight(1f)); T(if (snap.updated > 0) Fmt.clock(snap.updated) else "Not yet", 15.sp, th.muted) }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Btn("Check for updates") { actions.openReleases() }; Btn("Open GitHub repo") { actions.openRepo() } }
+                    T("Created by Woozypictures. Your data stays with you.", 12.sp, th.muted, Modifier.padding(top = 6.dp))
+                    SOCIALS.forEach { url -> T(url.removePrefix("https://").trimEnd('/'), 14.sp, th.tab[0], Modifier.fillMaxWidth().tickable { actions.openUrl(url) }.padding(vertical = 6.dp), weight = FontWeight.Medium) }
+                }
+                Part("What\u2019s new") {
+                    listOf(
+                        "18 Dec" to "Settings rebuilt in Pebble\u2019s layout: Profile now holds region, units and currency, and Data holds export, trash and storage.",
+                        "18 Dec" to "Quiet hours and Morning summary added to Notifications.",
+                        "17 Dec" to "New top bar on tablet and desktop, with the Home tab and wider pages.",
+                        "15 Dec" to "Notes sync through Google Drive, with Fit backups every night.",
+                    ).forEach { (d, t) -> Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) { T(d, 14.sp, th.muted, Modifier.width(56.dp), weight = FontWeight.SemiBold); T(t, 14.sp, th.fg, Modifier.weight(1f)) } }
+                }
+                Part("Sources") {
+                    SOURCES.forEach { n ->
+                        val st = diag[n]
+                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                            T(n, 14.sp, th.fg, Modifier.weight(1f))
+                            T(when { st == null -> "No data"; st.ok -> "OK"; else -> "Failed" }, 13.sp, if (st == null) th.muted else if (st.ok) th.ok else th.warn)
                         }
                     }
+                    if (errlog.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        T("Recent errors", 13.sp, th.muted, weight = FontWeight.Medium)
+                        errlog.take(5).forEach { T(Fmt.clock(it.t) + " \u00b7 " + it.source + ": " + it.msg, 12.sp, th.muted) }
+                    }
                 }
-                if (errlog.isNotEmpty()) {
-                    Spacer(Modifier.height(8.dp))
-                    T("Recent errors", 13.sp, th.muted, weight = FontWeight.Medium)
-                    errlog.take(10).forEach { T(Fmt.clock(it.t) + " · " + it.source + ": " + it.msg, 12.sp, th.muted) }
-                }
-                Spacer(Modifier.height(8.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Btn("Manage Health Connect") { actions.manageHealth() }
-                    Btn("Export preferences") { actions.exportPrefs() }
-                    Btn("Import from clipboard") { actions.importPrefs() }
-                    Btn("Clear cached data") { actions.clearCache() }
-                    Btn("Open GitHub repo") { actions.openRepo() }
-                    Btn("Releases / updates") { actions.openReleases() }
-                    Btn(if (showLicence) "Hide font licence" else "Font licence") { showLicence = !showLicence }
-                }
-                if (showLicence) {
-                    Spacer(Modifier.height(8.dp))
-                    T("Google Sans, SIL Open Font License 1.1", 13.sp, th.fg, weight = FontWeight.SemiBold)
-                    T(actions.licenseText(), 12.sp, th.muted)
+                Part("Tools") {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Btn(if (showLicence) "Hide font licence" else "Font licence") { showLicence = !showLicence } }
+                    if (showLicence) {
+                        Spacer(Modifier.height(8.dp))
+                        T("Google Sans, SIL Open Font License 1.1", 13.sp, th.fg, weight = FontWeight.SemiBold)
+                        T(actions.licenseText(), 12.sp, th.muted)
+                    }
                 }
             }
             // About: identical to Woozy Fit's.
@@ -789,15 +810,14 @@ fun SettingsScreen(
 data class SettingPage(val group: String, val key: String, val icon: ImageVector, val title: String, val caption: String, val words: String)
 
 val SETTING_PAGES = listOf(
-    SettingPage("You", "profile", Icons.Rounded.Person, "Profile", "Name, picture, targets, health cards", "name picture avatar steps sleep calories protein carbs fat fibre water weigh-ins health cards targets goals"),
+    SettingPage("You", "profile", Icons.Rounded.Person, "Profile", "Name, picture, region, units, targets", "name picture avatar address how to address time zone timezone language week starts first day time format 12 24 hour date format units temperature celsius fahrenheit weight kg lb stone distance currency birthday life bar steps sleep calories protein carbs fat fibre water weigh-ins health cards targets goals"),
     SettingPage("You", "backup", Icons.Rounded.Cloud, "Account and sync", "Google Drive, notes, backups", "drive google notes sync backup account sign in"),
     SettingPage("Pages", "menu", Icons.Rounded.Menu, "Sections and menu", "What opens first, which pages show", "menu start page open first hide show pages tabs top bar sections"),
     SettingPage("Pages", "dashboard", Icons.Rounded.SwapVert, "Home", "Which cards show on Home, and their order", "home cards order rearrange hide show wide steps sleep heart rate glance reset preview"),
     SettingPage("Pages", "planning", Icons.Rounded.Flag, "Plans", "Habits, year goals, money day, day themes, hashtags", "habits plan plans year goals theme money day checklist monthly bills savings week day themes hashtags trending ideas"),
     SettingPage("App", "notifications", Icons.Rounded.Notifications, "Notifications", "Overdue tasks, countdowns, problems", "notify alerts overdue tasks countdowns failed refresh sources"),
-    SettingPage("App", "general", Icons.Rounded.Palette, "Appearance", "Light or dark, colours, units, date and time", "display theme dark light colour color scheme effects reduce motion animation blur glass units temperature celsius fahrenheit weight kg lb stone distance currency date format time 24 hour week starts timezone"),
-    SettingPage("Data and help", "connections", Icons.Rounded.Link, "Data and connections", "Notion token, birthday, refresh", "notion token birthday dob life bar calendar health connect permissions refresh background interval launch errors"),
-    SettingPage("Data and help", "trash", Icons.Rounded.Delete, "Trash", "Notes deleted in the last 30 days", "trash bin recycle deleted notes restore recover"),
+    SettingPage("App", "general", Icons.Rounded.Palette, "Appearance", "Light or dark, colours, text size, effects", "display theme dark light colour color scheme effects reduce motion animation blur glass text size"),
+    SettingPage("Data and help", "connections", Icons.Rounded.Link, "Data", "Export, trash, storage, refresh, Notion", "export import preferences clipboard trash bin recycle deleted notes restore recover storage cache clear notion token calendar health connect permissions refresh background interval launch errors"),
     SettingPage("Data and help", "advanced", Icons.Rounded.Info, "About", "Version, sources, export, licence", "about version sources errors export import preferences clipboard cache github releases licence font socials"),
 )
 
@@ -820,7 +840,7 @@ internal fun SettingRow(icon: ImageVector, title: String, caption: String, onCli
     }
 }
 
-val PAGE_TITLES = mapOf("backup" to "Account and sync", "menu" to "Sections and menu", "trash" to "Trash", "planning" to "Plans", "general" to "Appearance", "profile" to "Profile", "dashboard" to "Home", "connections" to "Data and connections", "notifications" to "Notifications", "advanced" to "About")
+val PAGE_TITLES = mapOf("backup" to "Account and sync", "menu" to "Sections and menu", "trash" to "Trash", "planning" to "Plans", "general" to "Appearance", "profile" to "Profile", "dashboard" to "Home", "connections" to "Data", "notifications" to "Notifications", "advanced" to "About")
 
 /** Woozypictures socials, shown in About in every app. */
 val SOCIALS = listOf(
