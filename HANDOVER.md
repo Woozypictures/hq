@@ -514,3 +514,9 @@ Checked: CI build, desktop in a browser at 1400 and 412 px (chips save, cells op
 
 
 - HQ also now has: Sections and menu (start page, hide pages), Trash (restore notes from the last 30 days), Account and sync (Drive sign in, sync notes), Text size, quick add Task or Note, and a profile menu (Settings, Account and sync). CI green at the Fix Cloud icon import commit. Not checked on a device.
+
+## 18 Dec late: Settings in Pebble's proportions (checked and not checked)
+- Cards: 28 corner radius, 22 padding, 16 gaps, 20 bold titles, 15 row labels, menu 330 wide, page title 40. Pages with two cards or fewer use one column, others two equal columns.
+- HQ and desktop: Quiet hours and Morning summary added to Notifications. Saved only, nothing sends yet.
+- Fit: Account and sync (Drive sign-in) and Sections and menu (open on a tab) added. Hiding tabs in Fit is not built.
+- Checked: desktop at 1920 wide in a browser with mock data, CI build green. Not checked: any phone or tablet.
