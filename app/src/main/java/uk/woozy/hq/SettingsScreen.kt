@@ -821,10 +821,11 @@ val SOCIALS = listOf(
 @Composable
 internal fun TwoCols(gap: Dp = 14.dp, content: @Composable () -> Unit) {
     androidx.compose.ui.layout.Layout(content) { ms, c ->
-        val g = gap.roundToPx(); val w = ((c.maxWidth - g) / 2).coerceAtLeast(0)
+        val g = gap.roundToPx(); val one = c.maxWidth < 700.dp.roundToPx()
+        val w = (if (one) c.maxWidth else (c.maxWidth - g) / 2).coerceAtLeast(0)
         val hs = intArrayOf(0, 0)
         val placed = ms.map { m ->
-            val k = if (hs[0] <= hs[1]) 0 else 1
+            val k = if (one || hs[0] <= hs[1]) 0 else 1
             val p = m.measure(androidx.compose.ui.unit.Constraints.fixedWidth(w))
             val y = hs[k]; hs[k] += p.height + g
             Triple(p, k, y)
