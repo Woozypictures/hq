@@ -154,7 +154,7 @@ fun SettingsScreen(
     @Composable fun Toggle(title: String, note: String?, on: Boolean, change: (Boolean) -> Unit) {
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                T(title, 16.sp, th.fg, weight = FontWeight.Medium)
+                T(title, if (wide) 15.sp else 16.sp, th.fg, weight = if (wide) FontWeight.SemiBold else FontWeight.Medium)
                 if (note != null) T(note, 12.sp, th.muted)
             }
             HapticSwitch(
@@ -184,7 +184,7 @@ fun SettingsScreen(
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                T(title, 16.sp, th.fg, weight = FontWeight.Medium)
+                T(title, if (wide) 15.sp else 16.sp, th.fg, weight = if (wide) FontWeight.SemiBold else FontWeight.Medium)
                 SavedNote(tick, note ?: if (value > 0) "" else "Not set")
             }
             BasicTextField(
@@ -260,15 +260,15 @@ fun SettingsScreen(
     @Composable fun Section(key: String, title: String, split: Boolean = false, content: @Composable () -> Unit) {
         if (open == key) {
             if (wide && split) TwoCols { content() }
-            else Column(Modifier.fillMaxWidth().card(if (th.flat) 22.dp else 18.dp).padding(16.dp)) { content() }
+            else Column(Modifier.fillMaxWidth().card(if (wide) 28.dp else if (th.flat) 22.dp else 18.dp).padding(if (wide) 22.dp else 16.dp)) { content() }
         }
     }
 
     /** One card of a page. On a wide screen it is its own card with a heading; on a phone it is a labelled group in the page's card. */
     @Composable fun Part(title: String, content: @Composable () -> Unit) {
-        if (wide) Column(Modifier.fillMaxWidth().card(22.dp).padding(16.dp)) {
-            T(title, 17.sp, th.fg, weight = FontWeight.SemiBold)
-            Spacer(Modifier.height(6.dp))
+        if (wide) Column(Modifier.fillMaxWidth().card(28.dp).padding(22.dp)) {
+            T(title, 20.sp, th.fg, weight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
             content()
         } else Column {
             T(title, 13.sp, th.muted, weight = FontWeight.Medium)
@@ -351,7 +351,7 @@ fun SettingsScreen(
     }
     @Composable fun WideMenu() {
         val onAccent = if (th.tab[0].luminance() > 0.5f) Color.Black else Color.White
-        Column(Modifier.width(260.dp).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp).card(22.dp).padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.width(330.dp).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp).card(28.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             SearchBox()
             val q = query.trim().lowercase()
             val list = if (q.isEmpty()) SETTING_PAGES else SETTING_PAGES.filter { e -> q.split(' ').filter { it.isNotBlank() }.all { w -> "${e.title} ${e.caption} ${e.words}".lowercase().contains(w) } }
@@ -379,7 +379,7 @@ fun SettingsScreen(
                 contentAlignment = Alignment.Center,
             ) { Icon(BACK_ARROW, contentDescription = "Back", tint = th.fg, modifier = Modifier.size(22.dp)) }
             Spacer(Modifier.width(14.dp))
-            T("Settings", 30.sp, th.fg, weight = FontWeight.Bold, maxLines = 1)
+            T("Settings", 40.sp, th.fg, weight = FontWeight.ExtraBold, maxLines = 1)
         } else {
         Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
             Box(
@@ -710,11 +710,23 @@ fun SettingsScreen(
                 }
             }
 
-            Section("notifications", "Notifications") {
-                Toggle("Overdue tasks", null, s.nOverdue) { onChange(s.copy(nOverdue = it)) }
-                Toggle("Upcoming countdowns", "Within 3 days", s.nCountdowns) { onChange(s.copy(nCountdowns = it)) }
-                Toggle("Failed refreshes", null, s.nFailed) { onChange(s.copy(nFailed = it)) }
-                Toggle("Source connection problems", null, s.nSources) { onChange(s.copy(nSources = it)) }
+            Section("notifications", "Notifications", split = true) {
+                Part("Alerts") {
+                    Toggle("Overdue tasks", null, s.nOverdue) { onChange(s.copy(nOverdue = it)) }
+                    Toggle("Upcoming countdowns", "Within 3 days", s.nCountdowns) { onChange(s.copy(nCountdowns = it)) }
+                    Toggle("Failed refreshes", null, s.nFailed) { onChange(s.copy(nFailed = it)) }
+                    Toggle("Source connection problems", null, s.nSources) { onChange(s.copy(nSources = it)) }
+                }
+                Part("Quiet hours") {
+                    Toggle("Do not disturb", "Alerts wait until the end of quiet hours", s.quietOn) { onChange(s.copy(quietOn = it)) }
+                    Opts("From", listOf("21:00", "22:00", "22:30", "23:00").map { it to it }, s.quietFrom) { onChange(s.copy(quietFrom = it)) }
+                    Opts("Until", listOf("06:00", "07:00", "08:00", "09:00").map { it to it }, s.quietTo) { onChange(s.copy(quietTo = it)) }
+                }
+                Part("Morning summary") {
+                    Toggle("Morning summary", "One short list of the day", s.nMorning) { onChange(s.copy(nMorning = it)) }
+                    Opts("Send at", listOf("07:00", "07:30", "08:00", "09:00").map { it to it }, s.morningAt) { onChange(s.copy(morningAt = it)) }
+                    T("Alerts show inside HQ for now. Your choices are saved, and phone alerts will use them when they are built.", 12.5.sp, th.muted)
+                }
             }
 
 
@@ -819,7 +831,7 @@ val SOCIALS = listOf(
 
 /** Cards in two columns: each card goes under whichever column is shorter. */
 @Composable
-internal fun TwoCols(gap: Dp = 14.dp, content: @Composable () -> Unit) {
+internal fun TwoCols(gap: Dp = 16.dp, content: @Composable () -> Unit) {
     androidx.compose.ui.layout.Layout(content) { ms, c ->
         val g = gap.roundToPx(); val one = c.maxWidth < 700.dp.roundToPx()
         val w = (if (one) c.maxWidth else (c.maxWidth - g) / 2).coerceAtLeast(0)

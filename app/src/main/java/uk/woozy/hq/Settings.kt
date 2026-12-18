@@ -66,6 +66,11 @@ data class Settings(
     /** Text size: "normal" or "large". Start page: "last", "home", "life", "health", "career" or "create". Hidden pages are "tab/Page". */
     val textSize: String = "normal",
     val startPage: String = "last",
+    val quietOn: Boolean = false,
+    val quietFrom: String = "22:30",
+    val quietTo: String = "07:00",
+    val nMorning: Boolean = false,
+    val morningAt: String = "07:30",
     val hiddenPages: Set<String> = emptySet(),
     /** Privacy mode: money is blurred until the eye in the Life header is pressed. Kept on this device only. */
     val hideMoney: Boolean = true,
@@ -87,7 +92,7 @@ data class Settings(
         put("tabOrder", JSONObject().also { o -> tabOrder.forEach { (k, v) -> o.put(k, JSONArray(v)) } })
         put("autoRefresh", autoRefresh); put("intervalMin", intervalMin); put("refreshOnLaunch", refreshOnLaunch)
         put("retainData", retainData); put("showErrors", showErrors); put("reduceEffects", reduceEffects); put("privacyOn", hideMoney)
-        put("textSize", textSize); put("startPage", startPage); put("hiddenPages", JSONArray(hiddenPages.toList()))
+        put("textSize", textSize); put("startPage", startPage); put("quietOn", quietOn); put("quietFrom", quietFrom); put("quietTo", quietTo); put("nMorning", nMorning); put("morningAt", morningAt); put("hiddenPages", JSONArray(hiddenPages.toList()))
         put("nOverdue", nOverdue); put("nCountdowns", nCountdowns); put("nFailed", nFailed); put("nSources", nSources)
         put("planSeed", true)
         put("plan", runCatching { JSONObject(plan) }.getOrElse { JSONObject(PlanCfg.DEFAULT) })
@@ -152,6 +157,8 @@ data class Settings(
                 showErrors = bool("showErrors", b.showErrors),
                 reduceEffects = bool("reduceEffects", b.reduceEffects),
                 textSize = o.optString("textSize", b.textSize).let { if (it == "large") "large" else "normal" },
+                quietOn = bool("quietOn", b.quietOn), quietFrom = o.optString("quietFrom", b.quietFrom), quietTo = o.optString("quietTo", b.quietTo),
+                nMorning = bool("nMorning", b.nMorning), morningAt = o.optString("morningAt", b.morningAt),
                 startPage = o.optString("startPage", b.startPage).let { if (it in listOf("last", "home", "life", "health", "career", "create")) it else "last" },
                 hiddenPages = list("hiddenPages")?.toSet() ?: b.hiddenPages,
                 hideMoney = bool("privacyOn", b.hideMoney),
