@@ -186,7 +186,7 @@ internal fun NotesPage(tc: Color) {
                 NotesStore.add(ctx, n); reload(); openId = n.id; tick++
             }
         }
-        T(status, 12.sp, th.muted)
+        if (status != "Synced" && status != "Syncing") T(status, 12.sp, th.muted)
         if (notes.isEmpty()) Panel { EmptyNote("No notes yet", "Tap New note to write one.") }
         notes.forEach { n ->
             Column(Modifier.fillMaxWidth().card(20.dp, tc).pressable { openId = n.id }.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -201,7 +201,7 @@ internal fun NotesPage(tc: Color) {
     // One note open: the title and the body save as you type.
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
         Pill("Back") { openId = null; reload() }
-        T(status, 12.sp, th.muted)
+        if (status != "Synced" && status != "Syncing") T(status, 12.sp, th.muted)
     }
     Column(Modifier.fillMaxWidth().card(22.dp, tc).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         NoteField(cur.title, "Title", 20.sp, FontWeight.SemiBold, true) { v ->
