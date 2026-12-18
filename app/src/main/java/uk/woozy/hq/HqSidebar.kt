@@ -147,12 +147,7 @@ fun GlassSidebar(
                         tint = style.ink, modifier = Modifier.size(26.dp).graphicsLayer { rotationY = if (turn > 90f) turn - 180f else turn })
                 }
                 if (k > 0f) Row(Modifier.graphicsLayer { alpha = k; translationX = (1f - k) * -24f }, verticalAlignment = Alignment.CenterVertically) {
-                    Text("WOOZY HQ", maxLines = 1, style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = style.ink))
-                    // Beta tag in the nav's own colour (the picked tab's accent).
-                    val tagBg = colours.getOrElse(selected) { style.ink }
-                    Box(Modifier.padding(start = 8.dp).background(tagBg, RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 3.dp)) {
-                        Text("beta", maxLines = 1, style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (tagBg.luminance() > 0.55f) Color.Black else Color.White))
-                    }
+                    Text("WOOZY HQ", maxLines = 1, style = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold, color = style.ink))
                 }
             }
             Spacer(Modifier.height(10.dp))

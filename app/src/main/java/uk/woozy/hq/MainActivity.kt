@@ -602,15 +602,15 @@ class MainActivity : ComponentActivity() {
             // Tablet: Pebble's layout. The name, the tabs as a pill and the actions on one line; the pages underlined below.
             if (isWide) GlassTopBar(
                 brand = "Woozy HQ", accent = th.tab[0],
-                // Home has no tab here: the name on the left goes there.
-                items = TAB_NAMES.mapIndexed { i, n -> val k = navBadges(s)["$i"] ?: 0; GlassItem(n, TAB_OUTLINES[i], TAB_ICONS[i], badge = k > 0, badgeLabel = "$k new") }.drop(1),
-                selected = tab - 1, onSelect = { j -> val i = j + 1; if (i == tab) { sub = "" } else { tab = i; sub = "" } },
+                items = TAB_NAMES.mapIndexed { i, n -> val k = navBadges(s)["$i"] ?: 0; GlassItem(n, TAB_OUTLINES[i], TAB_ICONS[i], badge = k > 0, badgeLabel = "$k new") },
+                selected = tab, onSelect = { i -> if (i == tab) { sub = "" } else { tab = i; sub = "" } },
                 onBrand = { tab = 0; sub = "" },
                 subPages = pages.map { it.first }, selectedSub = sub, onSub = { sub = it }, subColour = th.tab[tab],
                 actions = listOf(
                     GlassAction("Search", androidx.compose.material.icons.Icons.Rounded.Search, { topDialog = "search" }),
                     GlassAction("Quick add", androidx.compose.material.icons.Icons.Rounded.Add, { topDialog = "add" }),
                     GlassAction("Notifications", androidx.compose.material.icons.Icons.Rounded.Notifications, { topDialog = "needs" }, dot = needsYou(s).isNotEmpty()),
+                    GlassAction("Refresh", androidx.compose.material.icons.Icons.Rounded.Refresh, { refresh(true) }),
                     GlassAction(if (th.dark) "Switch to light" else "Switch to dark", if (th.dark) androidx.compose.material.icons.Icons.Rounded.LightMode else androidx.compose.material.icons.Icons.Rounded.DarkMode,
                         { update(cfg.copy(appearance = if (th.dark) "light" else "dark")) }),
                     GlassAction("Settings and profile", null, { openSettings() }, content = { AvatarFace(44.dp) }),

@@ -47,6 +47,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import kotlin.math.roundToInt
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -1388,11 +1389,23 @@ fun GlassSubTabs(
 }
 
 
+/** The highlighted capsule in the top pills: it slides and stretches to the chosen item with a soft spring, like the phone's pill. */
+@Composable
+private fun SlidingCapsule(pos: Pair<Int, Int>?, height: androidx.compose.ui.unit.Dp, colour: Color) {
+    if (pos == null) return
+    var ready by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { ready = true }
+    val spec = if (ready) androidx.compose.animation.core.spring<Int>(dampingRatio = 0.72f, stiffness = 380f) else androidx.compose.animation.core.snap()
+    val x by androidx.compose.animation.core.animateIntAsState(pos.first, spec, label = "capX")
+    val w by androidx.compose.animation.core.animateIntAsState(pos.second, spec, label = "capW")
+    Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(x, 0) }.width(with(androidx.compose.ui.platform.LocalDensity.current) { w.toDp() }).height(height).clip(RoundedCornerShape(50)).background(colour))
+}
+
 /** One round button on the right of [GlassTopBar]. [dot] marks something new; [content] replaces the icon (the profile picture). */
 data class GlassAction(val label: String, val icon: ImageVector?, val onClick: () -> Unit, val dot: Boolean = false, val content: (@Composable () -> Unit)? = null)
 
 /**
- * Tablet and desktop navigation (840 dp and wider), laid out like Pebble Planner: the name and a beta tag on the
+ * Tablet and desktop navigation (840 dp and wider), laid out like Pebble Planner: the name on the
  * left, the tabs as one glass pill beside it, round actions on the right (search, quick add, notifications,
  * day or night, profile). Under it, the tab's pages as a second glass pill you can slide. The name is a button
  * that goes home.
@@ -1430,21 +1443,20 @@ fun GlassTopBar(
                     .semantics { contentDescription = "$brand, go to the first page" },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(brand, maxLines = 1, style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = style.ink))
-                Box(Modifier.padding(start = 8.dp).clip(RoundedCornerShape(50)).background(accent).padding(horizontal = 8.dp, vertical = 3.dp)) {
-                    Text("beta", style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (accent.luminance() > 0.5f) Color.Black else Color.White))
-                }
+                Text(brand, maxLines = 1, style = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold, color = style.ink))
             }
             Spacer(Modifier.width(18.dp))
+            val tabPos = remember { androidx.compose.runtime.mutableStateMapOf<Int, Pair<Int, Int>>() }
+            Box(Modifier.glass(backdrop, style, RoundedCornerShape(50)).padding(5.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState())) {
+                SlidingCapsule(tabPos[selected], 40.dp, style.ink)
             Row(
-                Modifier.glass(backdrop, style, RoundedCornerShape(50)).padding(5.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically,
             ) {
                 items.forEachIndexed { i, it ->
                     val on = i == selected
-                    val bg by androidx.compose.animation.animateColorAsState(if (on) style.ink else Color.Transparent, label = "topTab")
                     Row(
-                        Modifier.height(40.dp).clip(RoundedCornerShape(50)).background(bg)
+                        Modifier.height(40.dp).clip(RoundedCornerShape(50))
+                            .onGloballyPositioned { c -> tabPos[i] = c.positionInParent().x.roundToInt() to c.size.width }
                             .selectable(selected = on, role = Role.Tab, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onSelect(i)
                             }
@@ -1457,6 +1469,7 @@ fun GlassTopBar(
                         if (it.badge) Box(Modifier.size(6.dp).clip(CircleShape).background(if (on) onInk else style.ink))
                     }
                 }
+            }
             }
             Spacer(Modifier.weight(1f).widthIn(min = 16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1476,16 +1489,18 @@ fun GlassTopBar(
                 }
             }
         }
-        if (subPages.isNotEmpty()) Row(
+        val subPos = remember { androidx.compose.runtime.mutableStateMapOf<Int, Pair<Int, Int>>() }
+        if (subPages.isNotEmpty()) Box(
             Modifier.padding(top = 6.dp).glass(backdrop, style, RoundedCornerShape(50)).padding(5.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
+            SlidingCapsule(subPos[listOf("").plus(subPages).indexOf(selectedSub)], 36.dp, subColour)
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
             val onSubInk = if (subColour.luminance() > 0.5f) Color(0xFF141414) else Color.White
-            listOf("") .plus(subPages).forEach { p ->
+            listOf("") .plus(subPages).forEachIndexed { pi, p ->
                 val on = p == selectedSub
-                val bg by androidx.compose.animation.animateColorAsState(if (on) subColour else Color.Transparent, label = "subTab")
                 Box(
-                    Modifier.height(36.dp).clip(RoundedCornerShape(50)).background(bg)
+                    Modifier.height(36.dp).clip(RoundedCornerShape(50))
+                        .onGloballyPositioned { c -> subPos[pi] = c.positionInParent().x.roundToInt() to c.size.width }
                         .selectable(selected = on, role = Role.Tab, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onSub(p)
                         }.padding(horizontal = 16.dp),
@@ -1493,6 +1508,7 @@ fun GlassTopBar(
                 ) {
                     Text(p.ifEmpty { "Overview" }, maxLines = 1, style = TextStyle(fontSize = 14.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, color = if (on) onSubInk else style.muted))
                 }
+            }
             }
         }
     }

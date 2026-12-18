@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -77,6 +78,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -119,8 +121,10 @@ fun SettingsScreen(
     versionText: String, actions: SettingsActions, onBack: () -> Unit = {},
 ) {
     val th = LocalTh.current
-    var open by rememberSaveable { mutableStateOf(start) }
-    androidx.activity.compose.BackHandler(open.isNotEmpty()) { open = "" }
+    // Tablet and desktop width: a menu on the left and the page's cards on the right, like HQ on the desktop.
+    val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 840
+    var open by rememberSaveable { mutableStateOf(if (start.isEmpty() && wide) "profile" else start) }
+    androidx.activity.compose.BackHandler(open.isNotEmpty() && !wide) { open = "" }
     var showLicence by rememberSaveable { mutableStateOf(false) }
 
     @Composable fun Chip(label: String, on: Boolean, click: () -> Unit) = HqChip(label, on, onClick = click)
@@ -249,9 +253,22 @@ fun SettingsScreen(
 
     // Like Woozy Fit: a list of rows, each opening its own page. Only the open page draws its content.
     // The list of pages is drawn once at the top (with search); a Section only draws its page when it is open.
-    @Composable fun Section(key: String, title: String, content: @Composable () -> Unit) {
+    @Composable fun Section(key: String, title: String, split: Boolean = false, content: @Composable () -> Unit) {
         if (open == key) {
-            Column(Modifier.fillMaxWidth().card(if (th.flat) 22.dp else 18.dp).padding(16.dp)) { content() }
+            if (wide && split) TwoCols { content() }
+            else Column(Modifier.fillMaxWidth().card(if (th.flat) 22.dp else 18.dp).padding(16.dp)) { content() }
+        }
+    }
+
+    /** One card of a page. On a wide screen it is its own card with a heading; on a phone it is a labelled group in the page's card. */
+    @Composable fun Part(title: String, content: @Composable () -> Unit) {
+        if (wide) Column(Modifier.fillMaxWidth().card(22.dp).padding(16.dp)) {
+            T(title, 17.sp, th.fg, weight = FontWeight.SemiBold)
+            Spacer(Modifier.height(6.dp))
+            content()
+        } else Column {
+            T(title, 13.sp, th.muted, weight = FontWeight.Medium)
+            content()
         }
     }
 
@@ -262,9 +279,8 @@ fun SettingsScreen(
 
     @Composable fun SchemePicker(cur: String, pick: (String) -> Unit) {
         Column(Modifier.padding(vertical = 6.dp)) {
-            T("Colour scheme", 13.sp, th.muted, weight = FontWeight.Medium)
-            Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (!wide) { T("Colour scheme", 13.sp, th.muted, weight = FontWeight.Medium); Spacer(Modifier.height(8.dp)) }
+            val schemeItems: @Composable () -> Unit = {
                 THEME_NAMES.forEach { (id, name) ->
                     val t = themeFor(id)
                     val on = id == cur
@@ -285,6 +301,8 @@ fun SettingsScreen(
                     }
                 }
             }
+            if (wide) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { schemeItems() }
+            else Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) { schemeItems() }
         }
     }
 
@@ -309,28 +327,7 @@ fun SettingsScreen(
     val frac = (fold / bigPx).coerceIn(0f, 1f)
     val title = PAGE_TITLES[open] ?: "Settings"
     var query by rememberSaveable { mutableStateOf("") }
-    Column(Modifier.fillMaxSize().background(th.bg).statusBarsPadding().nestedScroll(conn)) {
-        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
-            Box(
-                Modifier.size(44.dp).clip(CircleShape).background(if (th.glass) Color(0x1FFFFFFF) else lerp(th.panel, th.fg, 0.08f))
-                    .tickable(onClick = { if (open.isNotEmpty()) open = "" else onBack() }),
-                contentAlignment = Alignment.Center,
-            ) { Icon(BACK_ARROW, contentDescription = "Back", tint = th.fg, modifier = Modifier.size(22.dp)) }
-            T(title, 17.sp, th.fg, Modifier.align(Alignment.Center).padding(horizontal = 56.dp).graphicsLayer { alpha = ((frac - 0.5f) * 2f).coerceIn(0f, 1f) }, weight = FontWeight.SemiBold, maxLines = 1)
-        }
-        Box(Modifier.fillMaxWidth().height(with(density) { (bigPx - fold).coerceAtLeast(0f).toDp() }).clipToBounds().padding(horizontal = 20.dp), contentAlignment = Alignment.BottomStart) {
-            T(title, 30.sp, th.fg, Modifier.graphicsLayer { alpha = 1f - frac }, weight = FontWeight.Bold, maxLines = 1)
-        }
-        Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
-                .wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 860.dp)
-                .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (open.isEmpty()) {
-                // Same parts as Woozy Fit's Settings: outlined search with a magnifier, group labels, cards of icon rows.
-                // The same search pill as everywhere else in the apps, with room under the title.
-                Spacer(Modifier.height(10.dp))
+    @Composable fun SearchBox() {
                 Row(
                     Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(24.dp)).background(if (th.glass) Color(0x1FFFFFFF) else lerp(th.panel, th.fg, 0.08f)).padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -347,6 +344,66 @@ fun SettingsScreen(
                     }
                     if (query.isNotEmpty()) Icon(Icons.Rounded.Close, contentDescription = "Clear search", tint = th.muted, modifier = Modifier.size(32.dp).clip(CircleShape).tickable { query = "" }.padding(6.dp))
                 }
+    }
+    @Composable fun WideMenu() {
+        val onAccent = if (th.tab[0].luminance() > 0.5f) Color.Black else Color.White
+        Column(Modifier.width(260.dp).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp).card(22.dp).padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            SearchBox()
+            val q = query.trim().lowercase()
+            val list = if (q.isEmpty()) SETTING_PAGES else SETTING_PAGES.filter { e -> q.split(' ').filter { it.isNotBlank() }.all { w -> "${e.title} ${e.caption} ${e.words}".lowercase().contains(w) } }
+            if (list.isEmpty()) T("Nothing matches \u201c$query\u201d.", 14.sp, th.muted, Modifier.padding(8.dp))
+            list.groupBy { it.group }.forEach { (group, rows) ->
+                T(group.uppercase(), 12.sp, th.muted, Modifier.padding(start = 8.dp, top = 12.dp, bottom = 2.dp), weight = FontWeight.SemiBold, tracking = 1.sp)
+                rows.forEach { e ->
+                    val on = e.key == open
+                    Row(
+                        Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(22.dp)).background(if (on) th.tab[0] else Color.Transparent).tickable { query = ""; open = e.key }.padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(e.icon, contentDescription = null, tint = if (on) onAccent else th.muted, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(12.dp))
+                        T(e.title, 15.sp, if (on) onAccent else th.fg, weight = FontWeight.Medium, maxLines = 1)
+                    }
+                }
+            }
+        }
+    }
+    Column(Modifier.fillMaxSize().background(th.bg).statusBarsPadding().nestedScroll(conn)) {
+        if (wide) Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(44.dp).clip(CircleShape).background(if (th.glass) Color(0x1FFFFFFF) else lerp(th.panel, th.fg, 0.08f)).tickable(onClick = onBack),
+                contentAlignment = Alignment.Center,
+            ) { Icon(BACK_ARROW, contentDescription = "Back", tint = th.fg, modifier = Modifier.size(22.dp)) }
+            Spacer(Modifier.width(14.dp))
+            T("Settings", 30.sp, th.fg, weight = FontWeight.Bold, maxLines = 1)
+        } else {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+            Box(
+                Modifier.size(44.dp).clip(CircleShape).background(if (th.glass) Color(0x1FFFFFFF) else lerp(th.panel, th.fg, 0.08f))
+                    .tickable(onClick = { if (open.isNotEmpty()) open = "" else onBack() }),
+                contentAlignment = Alignment.Center,
+            ) { Icon(BACK_ARROW, contentDescription = "Back", tint = th.fg, modifier = Modifier.size(22.dp)) }
+            T(title, 17.sp, th.fg, Modifier.align(Alignment.Center).padding(horizontal = 56.dp).graphicsLayer { alpha = ((frac - 0.5f) * 2f).coerceIn(0f, 1f) }, weight = FontWeight.SemiBold, maxLines = 1)
+        }
+        Box(Modifier.fillMaxWidth().height(with(density) { (bigPx - fold).coerceAtLeast(0f).toDp() }).clipToBounds().padding(horizontal = 20.dp), contentAlignment = Alignment.BottomStart) {
+            T(title, 30.sp, th.fg, Modifier.graphicsLayer { alpha = 1f - frac }, weight = FontWeight.Bold, maxLines = 1)
+        }
+        }
+        Row(
+            Modifier.weight(1f).fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = if (wide) 1240.dp else 860.dp).padding(horizontal = if (wide) 24.dp else 0.dp),
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+        if (wide) WideMenu()
+        Column(
+            Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).navigationBarsPadding()
+                .padding(start = if (wide) 0.dp else 16.dp, end = if (wide) 0.dp else 16.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (open.isEmpty() && !wide) {
+                // Same parts as Woozy Fit's Settings: outlined search with a magnifier, group labels, cards of icon rows.
+                // The same search pill as everywhere else in the apps, with room under the title.
+                Spacer(Modifier.height(10.dp))
+                SearchBox()
                 val q = query.trim().lowercase()
                 if (q.isNotEmpty()) {
                     val hits = SETTING_PAGES.filter { e -> q.split(' ').filter { it.isNotBlank() }.all { w -> "${e.title} ${e.caption} ${e.words}".lowercase().contains(w) } }
@@ -359,29 +416,36 @@ fun SettingsScreen(
                     }
                 }
             }
-            Section("general", "Display") {
+            Section("general", "Display", split = true) {
+                Part("Theme") {
                 Opts("Appearance", listOf("system" to "Match phone", "light" to "Light", "dark" to "Dark"), s.appearance) { onChange(s.copy(appearance = it)) }
                 // Still background, solid glass, pages fade (GymMane's Saver). Same in Woozy Fit and on the desktop.
                 Opts("Effects", listOf("full" to "Full", "reduced" to "Reduced"), if (s.reduceEffects) "reduced" else "full") { onChange(s.copy(reduceEffects = it == "reduced")) }
-                SchemePicker(s.theme) { onChange(s.copy(theme = it)) }
+                }
+                Part("Colour scheme") { SchemePicker(s.theme) { onChange(s.copy(theme = it)) } }
+                Part("Units") {
                 Opts("Temperature", listOf("C" to "Celsius", "F" to "Fahrenheit"), s.tempUnit) { onChange(s.copy(tempUnit = it)) }
                 Opts("Weight", listOf("kg" to "kg", "lb" to "lb", "st" to "st + lb"), s.weightUnit) { onChange(s.copy(weightUnit = it)) }
                 Opts("Distance (saved for later)", listOf("km" to "km", "mi" to "miles"), s.distanceUnit) { onChange(s.copy(distanceUnit = it)) }
                 Opts("Currency (saved for later)", listOf("GBP" to "GBP", "USD" to "USD", "EUR" to "EUR"), s.currency) { onChange(s.copy(currency = it)) }
+                }
+                Part("Date and time") {
                 Opts("Date format", listOf("DD/MM/YYYY" to "DD/MM/YYYY", "MM/DD/YYYY" to "MM/DD/YYYY", "YYYY-MM-DD" to "YYYY-MM-DD", "D MMM YYYY" to "D MMM YYYY"), s.dateFormat) { onChange(s.copy(dateFormat = it)) }
                 Opts("Time", listOf("24" to "24-hour", "12" to "12-hour"), if (s.time24) "24" else "12") { onChange(s.copy(time24 = it == "24")) }
                 Opts("Week starts", listOf("MON" to "Monday", "SUN" to "Sunday"), s.weekStart) { onChange(s.copy(weekStart = it)) }
                 Opts("Timezone", ZONES.map { it to (if (it == "device") "Device" else it.substringAfter('/').replace('_', ' ')) }, s.timezone) { onChange(s.copy(timezone = it)) }
+                }
             }
 
 
-            Section("profile", "You and targets") {
+            Section("profile", "Profile", split = true) {
+                Part("You") {
                 T("Profile picture", 13.sp, th.muted, weight = FontWeight.Medium)
                 T("One picture for HQ, Woozy Fit, the desktop and your Notion DASHBOARD icon. The newest change is used everywhere.", 12.sp, th.muted)
                 Btn("Change picture") { actions.pickPhoto() }
                 TextField("Name", actions.name(), "Name") { actions.saveName(it) }
-                Spacer(Modifier.height(8.dp))
-                T("Targets", 13.sp, th.muted, weight = FontWeight.Medium)
+                }
+                Part("Targets") {
                 if (snap.fit != null) T("Calories, protein, carbs, fat and water come from Woozy Fit. Open Woozy Fit > Settings > Targets to change them.", 12.sp, th.muted)
                 NumField("Daily steps", s.stepsTarget, "steps") { onChange(s.copy(stepsTarget = it)) }
                 NumField("Sleep", s.sleepTargetMin, "hours", scale = 60) { onChange(s.copy(sleepTargetMin = it)) }
@@ -392,12 +456,13 @@ fun SettingsScreen(
                 if (snap.fit == null) NumField("Fibre", s.fibreTarget, "g") { onChange(s.copy(fibreTarget = it)) }
                 if (snap.fit == null) NumField("Water", s.waterTargetMl, "ml", "Saved only. HQ doesn't read water yet") { onChange(s.copy(waterTargetMl = it)) }
                 NumField("Weigh-ins per week", s.weighInsPerWeek, "") { onChange(s.copy(weighInsPerWeek = it)) }
-                Spacer(Modifier.height(8.dp))
-                T("Health cards to show", 13.sp, th.muted, weight = FontWeight.Medium)
+                }
+                Part("Health cards") {
                 HEALTH_CARDS.forEach { k ->
                     Toggle(HEALTH_NAMES[k] ?: k, null, k !in s.healthHidden) { on ->
                         onChange(s.copy(healthHidden = if (on) s.healthHidden - k else s.healthHidden + k))
                     }
+                }
                 }
             }
 
@@ -652,6 +717,7 @@ fun SettingsScreen(
                 T("Your data stays with you.", 13.sp, th.muted)
             }
         }
+        }
     }
 }
 
@@ -659,13 +725,13 @@ fun SettingsScreen(
 data class SettingPage(val group: String, val key: String, val icon: ImageVector, val title: String, val caption: String, val words: String)
 
 val SETTING_PAGES = listOf(
-    SettingPage("Your app", "general", Icons.Rounded.Palette, "Appearance", "Light or dark, colours, units, date and time", "display theme dark light colour color scheme effects reduce motion animation blur glass units temperature celsius fahrenheit weight kg lb stone distance currency date format time 24 hour week starts timezone"),
-    SettingPage("Your app", "notifications", Icons.Rounded.Notifications, "Notifications", "Overdue tasks, countdowns, problems", "notify alerts overdue tasks countdowns failed refresh sources"),
-    SettingPage("Home and extras", "dashboard", Icons.Rounded.SwapVert, "Home", "Which cards show on Home, and their order", "home cards order rearrange hide show wide steps sleep heart rate glance reset preview"),
-    SettingPage("Home and extras", "planning", Icons.Rounded.Flag, "Plans", "Habits, year goals, money day, day themes, hashtags", "habits plan plans year goals theme money day checklist monthly bills savings week day themes hashtags trending ideas"),
-    SettingPage("You and targets", "profile", Icons.Rounded.Person, "Profile and targets", "Name, picture, steps, sleep, health cards", "name picture avatar steps sleep calories protein carbs fat fibre water weigh-ins health cards targets goals"),
+    SettingPage("You", "profile", Icons.Rounded.Person, "Profile", "Name, picture, targets, health cards", "name picture avatar steps sleep calories protein carbs fat fibre water weigh-ins health cards targets goals"),
+    SettingPage("Pages", "dashboard", Icons.Rounded.SwapVert, "Home", "Which cards show on Home, and their order", "home cards order rearrange hide show wide steps sleep heart rate glance reset preview"),
+    SettingPage("Pages", "planning", Icons.Rounded.Flag, "Plans", "Habits, year goals, money day, day themes, hashtags", "habits plan plans year goals theme money day checklist monthly bills savings week day themes hashtags trending ideas"),
+    SettingPage("App", "notifications", Icons.Rounded.Notifications, "Notifications", "Overdue tasks, countdowns, problems", "notify alerts overdue tasks countdowns failed refresh sources"),
+    SettingPage("App", "general", Icons.Rounded.Palette, "Appearance", "Light or dark, colours, units, date and time", "display theme dark light colour color scheme effects reduce motion animation blur glass units temperature celsius fahrenheit weight kg lb stone distance currency date format time 24 hour week starts timezone"),
     SettingPage("Data and help", "connections", Icons.Rounded.Link, "Data and connections", "Notion token, birthday, refresh", "notion token birthday dob life bar calendar health connect permissions refresh background interval launch errors"),
-    SettingPage("Data and help", "advanced", Icons.Rounded.Info, "About and advanced", "Version, sources, export, licence", "about version sources errors export import preferences clipboard cache github releases licence font socials"),
+    SettingPage("Data and help", "advanced", Icons.Rounded.Info, "About", "Version, sources, export, licence", "about version sources errors export import preferences clipboard cache github releases licence font socials"),
 )
 
 /** A settings row, the same as Woozy Fit's ListRow: icon, title, caption, chevron. */
@@ -687,7 +753,7 @@ internal fun SettingRow(icon: ImageVector, title: String, caption: String, onCli
     }
 }
 
-val PAGE_TITLES = mapOf("planning" to "Plans", "general" to "Appearance", "profile" to "Profile and targets", "dashboard" to "Home", "connections" to "Data and connections", "notifications" to "Notifications", "advanced" to "About and advanced")
+val PAGE_TITLES = mapOf("planning" to "Plans", "general" to "Appearance", "profile" to "Profile", "dashboard" to "Home", "connections" to "Data and connections", "notifications" to "Notifications", "advanced" to "About")
 
 /** Woozypictures socials, shown in About in every app. */
 val SOCIALS = listOf(
@@ -695,3 +761,19 @@ val SOCIALS = listOf(
     "https://www.youtube.com/@WoozyPictures",
     "https://x.com/WoozyPictures",
 )
+
+/** Cards in two columns: each card goes under whichever column is shorter. */
+@Composable
+internal fun TwoCols(gap: Dp = 14.dp, content: @Composable () -> Unit) {
+    androidx.compose.ui.layout.Layout(content) { ms, c ->
+        val g = gap.roundToPx(); val w = ((c.maxWidth - g) / 2).coerceAtLeast(0)
+        val hs = intArrayOf(0, 0)
+        val placed = ms.map { m ->
+            val k = if (hs[0] <= hs[1]) 0 else 1
+            val p = m.measure(androidx.compose.ui.unit.Constraints.fixedWidth(w))
+            val y = hs[k]; hs[k] += p.height + g
+            Triple(p, k, y)
+        }
+        layout(c.maxWidth, (maxOf(hs[0], hs[1]) - g).coerceAtLeast(0)) { placed.forEach { (p, k, y) -> p.placeRelative(k * (w + g), y) } }
+    }
+}
