@@ -142,3 +142,26 @@ internal object DriveApi {
         return JSONObject(call(token, "POST", "$UP/files?uploadType=multipart&fields=id", body.toByteArray(), "multipart/related; boundary=$b")).getString("id")
     }
 }
+
+
+/** One-call helpers for the files the desktop reads (phone-fit.json, phone-health.json) and writes (desk-inbox-*.json). */
+object DeskDrive {
+    private val gate = Any()
+
+    /** Writes [content] to the HQ folder under [name] (replaced when it exists). False when Drive isn't signed in. */
+    fun put(c: Context, name: String, content: String): Boolean = synchronized(gate) {
+        if (!DriveAuth.enabled(c)) return false
+        val tok = DriveAuth.token(c) ?: return false
+        val folder = DriveApi.folder(tok)
+        DriveApi.upsert(tok, folder, name, content, DriveApi.find(tok, name, folder))
+        true
+    }
+
+    /** The newest file starting with [prefix], read as text, or null. */
+    fun latest(c: Context, prefix: String): String? = synchronized(gate) {
+        if (!DriveAuth.enabled(c)) return null
+        val tok = DriveAuth.token(c) ?: return null
+        val id = DriveApi.findLatest(tok, prefix, DriveApi.folder(tok)) ?: return null
+        DriveApi.read(tok, id)
+    }
+}

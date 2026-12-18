@@ -738,7 +738,7 @@ object Repo {
             Store.setLocalAt(c, System.currentTimeMillis())
             HqWidget.updateAll(c)
             s.countdowns?.let { runCatching { Kustom.send(c, it) } }
-            if (token.isNotEmpty()) {
+            if (token.isNotEmpty() || DriveAuth.enabled(c)) {
                 // Desktop changes first (they can change the look), then the snapshot the desktop reads.
                 runCatching { FitDesk.sync(c, token, manual) }
                     .onSuccess { Diag.record(c, "Desktop workouts", null, false) }
@@ -806,11 +806,11 @@ object HealthShare {
         body.put("ui", JSONObject().put("theme", cf.theme).put("appearance", cf.appearance).put("reduce", cf.reduceEffects).put("at", UiSync.at(c)).put("name", Store.name(c))
             .put("avatar", Avatar.small(c) ?: JSONObject.NULL).put("avatarAt", Avatar.at(c)))
         // Everything HQ shows, so the desktop draws the same cards from the same data.
-        runCatching { Mirror.add(c, token, s, body) }
+        if (token.isNotEmpty()) runCatching { Mirror.add(c, token, s, body) }
         val hash = body.toString().hashCode()
         if (!force && hash == pr.getInt("hs_hash", 0) && now - last < 6 * 3_600_000L) return
         body.put("updated", java.time.LocalDateTime.now().withSecond(0).withNano(0).toString())
-        NotionSrc.writeHealth(token, body.toString())
+        if (!DeskDrive.put(c, "phone-health.json", body.toString())) NotionSrc.writeHealth(token, body.toString())
         pr.edit().putLong("hs_at", now).putInt("hs_hash", hash).putLong("hs_ui", UiSync.at(c) + Avatar.at(c) + Mirror.cfgAt(c)).apply()
     }
 }
@@ -841,7 +841,9 @@ object FitDesk {
         var note = "up to date"
         var changed = false
         runCatching { UiSync.reconcile(c) }
-        val inbox = runCatching { NotionSrc.readCode(token, INBOX_PAGE) }.getOrNull()?.let { runCatching { JSONObject(it) }.getOrNull() }
+        // Drive first (the desktop writes desk-inbox-*.json there); Notion's inbox page only while Drive isn't signed in.
+        val inbox = (if (DriveAuth.enabled(c)) DeskDrive.latest(c, "desk-inbox") else runCatching { NotionSrc.readCode(token, INBOX_PAGE) }.getOrNull())
+            ?.let { runCatching { JSONObject(it) }.getOrNull() }
         val ops = inbox?.optJSONArray("ops")
         if (ops != null && ops.length() > 0) {
             val done = pr.getStringSet("fd_done", emptySet()) ?: emptySet()
@@ -876,7 +878,7 @@ object FitDesk {
         val last = pr.getLong("fd_at", 0L)
         if (changed || force || hash != pr.getInt("fd_hash", 0) || now - last > 6 * 3_600_000L) {
             ex.put("updated", java.time.LocalDateTime.now().withSecond(0).withNano(0).toString())
-            NotionSrc.writeCode(token, SYNC_PAGE, ex.toString())
+            if (!DeskDrive.put(c, "phone-fit.json", ex.toString())) NotionSrc.writeCode(token, SYNC_PAGE, ex.toString())
             pr.edit().putLong("fd_at", now).putInt("fd_hash", hash).apply()
         }
         return note
