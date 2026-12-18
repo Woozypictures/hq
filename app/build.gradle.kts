@@ -53,6 +53,8 @@ dependencies {
     implementation("androidx.health.connect:connect-client:1.1.0-alpha07")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
+    // Google sign-in for Drive (Authorization API, short-lived access tokens, nothing stored).
+    implementation("com.google.android.gms:play-services-auth:21.3.0")
     // Robolectric UI tests (the card rearranging regression test).
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")

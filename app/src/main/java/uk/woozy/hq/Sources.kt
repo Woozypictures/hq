@@ -51,7 +51,7 @@ object Links {
     val HEALTH_PAGES = listOf("Fitness" to n("835ca4fa122e41ef9956d58451935cb1"), "Habits" to n("7ce78dd4e707420c846c9be153232c34"))
     val CAREER_PAGES = listOf("Work" to "", "CIMA" to n("697d8747766a419c83a05a500c5d2dbf"), "Goals" to n("8e5b030f904e4b8ab1cda6d8974719cf"), "Be Greater" to n("d06bec76307649c287d8db606ea4f487"))
     /** Create sub-pages. The planner pages and Posts are HQ's own (no Notion link), then the Notion pages. */
-    val CREATE_PAGES = listOf("Ideas" to "", "Develop" to "", "Film" to "", "Calendar" to "", "Posts" to "", "Content" to n("e5fc16e75b32433d995b3c9524d84c3c"), "Music" to n("7fecbd7641b04a1493871bfd467b73a4"),
+    val CREATE_PAGES = listOf("Ideas" to "", "Develop" to "", "Film" to "", "Calendar" to "", "Posts" to "", "Notes" to "", "Content" to n("e5fc16e75b32433d995b3c9524d84c3c"), "Music" to n("7fecbd7641b04a1493871bfd467b73a4"),
         "Moodboard" to n("a715bad2ea2349fda7b72b7368f66726"), "Reading" to n("abb746c59e624c53adc15daeea7ebefe"))
 }
 

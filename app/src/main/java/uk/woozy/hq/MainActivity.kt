@@ -197,6 +197,9 @@ class MainActivity : ComponentActivity() {
     private val calPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { askHealth() }
     private val healthPerm = registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { refresh(true) }
     private val notifPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    /** Google's one-off consent screen for Drive. */
+    private val driveAuth = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r -> DriveAuth.finish(this, r.data) }
+    init { DriveAuth.launch = { sender -> driveAuth.launch(androidx.activity.result.IntentSenderRequest.Builder(sender).build()) } }
     private var avatarTick by mutableStateOf(0)
     /** Profile picture chosen here: kept, then sent to Notion and the desktop; Woozy Fit copies it from HQ. */
     private val photoPick = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -1270,6 +1273,7 @@ class MainActivity : ComponentActivity() {
     private fun CreateTab(s: Snapshot, sub: String, isWide: Boolean, go: (String) -> Unit) {
         val th = LocalTh.current
         val tc = th.tab[4]
+        if (sub == "Notes") { NotesPage(tc); return }
         if (sub in PLANNER_PAGES) { PlannerPage(PlanCtx(tc, isWide, Store.token(this), lifecycleScope, ::toast, ::open, go), sub, s.feed); return }
         if (sub.isNotEmpty()) { Links.CREATE_PAGES.firstOrNull { it.first == sub }?.let { SubPageView(tc, it.first, it.second, s) }; return }
         val f = s.feed
