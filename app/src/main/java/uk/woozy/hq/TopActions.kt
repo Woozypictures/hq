@@ -134,8 +134,9 @@ internal val TASK_AREAS = listOf("Flat", "Health", "CIMA", "Content", "Money", "
 /** New Notion task: name, area, day and priority. [area] and [due] start from where it was opened. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun QuickAddDialog(area: String, due: String, onDismiss: () -> Unit, onAdd: (title: String, area: String, due: String, priority: String) -> Unit) {
+internal fun QuickAddDialog(area: String, due: String, onDismiss: () -> Unit, onNote: (String) -> Unit = {}, onAdd: (title: String, area: String, due: String, priority: String) -> Unit) {
     val th = LocalTh.current
+    var kind by remember { mutableStateOf("Task") }
     var title by remember { mutableStateOf("") }
     var a by remember { mutableStateOf(area) }
     var d by remember { mutableStateOf(due) }
@@ -145,10 +146,12 @@ internal fun QuickAddDialog(area: String, due: String, onDismiss: () -> Unit, on
     val today = LocalDate.now(Cfg.zone)
     val days = listOf("" to "No date", today.toString() to "Today", today.plusDays(1).toString() to "Tomorrow",
         today.with(java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.MONDAY)).toString() to "Next Monday")
-    val add = { if (title.isNotBlank()) { onAdd(title.trim(), a, d, p); onDismiss() } }
-    TopDialog("New task", onDismiss) {
+    val add = { if (title.isNotBlank()) { if (kind == "Note") onNote(title.trim()) else onAdd(title.trim(), a, d, p); onDismiss() } }
+    TopDialog("Quick add", onDismiss) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            PInput(title, "What needs doing", Modifier.fillMaxWidth().focusRequester(focus), onDone = add) { title = it }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("Task", "Note").forEach { x -> HqChip(x, x == kind) { kind = x } } }
+            PInput(title, if (kind == "Note") "Write a note" else "What needs doing", Modifier.fillMaxWidth().focusRequester(focus), onDone = add) { title = it }
+            if (kind == "Task") {
             T("Area", 13.sp, th.muted, weight = FontWeight.Medium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 TASK_AREAS.forEach { x -> HqChip(x, x == a) { a = if (a == x) "" else x } }
@@ -160,6 +163,7 @@ internal fun QuickAddDialog(area: String, due: String, onDismiss: () -> Unit, on
             T("Priority", 13.sp, th.muted, weight = FontWeight.Medium)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("High", "Normal", "Low").forEach { x -> HqChip(x, x == p) { p = if (p == x) "" else x } }
+            }
             }
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.clip(RoundedCornerShape(50)).background(if (title.isBlank()) th.muted.copy(alpha = 0.3f) else th.fg).tickable(onClickLabel = "Add task") { add() }.padding(horizontal = 22.dp, vertical = 11.dp)) {

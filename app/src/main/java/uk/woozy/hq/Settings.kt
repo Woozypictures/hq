@@ -63,6 +63,10 @@ data class Settings(
     val showErrors: Boolean = true,
     /** Reduce effects: still background lines, solid glass, pages fade. Shared with Woozy Fit and the desktop. */
     val reduceEffects: Boolean = false,
+    /** Text size: "normal" or "large". Start page: "last", "home", "life", "health", "career" or "create". Hidden pages are "tab/Page". */
+    val textSize: String = "normal",
+    val startPage: String = "last",
+    val hiddenPages: Set<String> = emptySet(),
     /** Privacy mode: money is blurred until the eye in the Life header is pressed. Kept on this device only. */
     val hideMoney: Boolean = true,
     val nOverdue: Boolean = false,
@@ -83,6 +87,7 @@ data class Settings(
         put("tabOrder", JSONObject().also { o -> tabOrder.forEach { (k, v) -> o.put(k, JSONArray(v)) } })
         put("autoRefresh", autoRefresh); put("intervalMin", intervalMin); put("refreshOnLaunch", refreshOnLaunch)
         put("retainData", retainData); put("showErrors", showErrors); put("reduceEffects", reduceEffects); put("privacyOn", hideMoney)
+        put("textSize", textSize); put("startPage", startPage); put("hiddenPages", JSONArray(hiddenPages.toList()))
         put("nOverdue", nOverdue); put("nCountdowns", nCountdowns); put("nFailed", nFailed); put("nSources", nSources)
         put("planSeed", true)
         put("plan", runCatching { JSONObject(plan) }.getOrElse { JSONObject(PlanCfg.DEFAULT) })
@@ -146,6 +151,9 @@ data class Settings(
                 retainData = bool("retainData", b.retainData),
                 showErrors = bool("showErrors", b.showErrors),
                 reduceEffects = bool("reduceEffects", b.reduceEffects),
+                textSize = o.optString("textSize", b.textSize).let { if (it == "large") "large" else "normal" },
+                startPage = o.optString("startPage", b.startPage).let { if (it in listOf("last", "home", "life", "health", "career", "create")) it else "last" },
+                hiddenPages = list("hiddenPages")?.toSet() ?: b.hiddenPages,
                 hideMoney = bool("privacyOn", b.hideMoney),
                 nOverdue = bool("nOverdue", b.nOverdue), nCountdowns = bool("nCountdowns", b.nCountdowns),
                 nFailed = bool("nFailed", b.nFailed), nSources = bool("nSources", b.nSources),

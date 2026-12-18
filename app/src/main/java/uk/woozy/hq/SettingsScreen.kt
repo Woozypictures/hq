@@ -68,6 +68,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.zIndex
 import androidx.compose.runtime.getValue
+import kotlinx.coroutines.launch
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -421,6 +425,7 @@ fun SettingsScreen(
                 Opts("Appearance", listOf("system" to "Match phone", "light" to "Light", "dark" to "Dark"), s.appearance) { onChange(s.copy(appearance = it)) }
                 // Still background, solid glass, pages fade (GymMane's Saver). Same in Woozy Fit and on the desktop.
                 Opts("Effects", listOf("full" to "Full", "reduced" to "Reduced"), if (s.reduceEffects) "reduced" else "full") { onChange(s.copy(reduceEffects = it == "reduced")) }
+                Opts("Text size", listOf("normal" to "Normal", "large" to "Large"), s.textSize) { onChange(s.copy(textSize = it)) }
                 }
                 Part("Colour scheme") { SchemePicker(s.theme) { onChange(s.copy(theme = it)) } }
                 Part("Units") {
@@ -658,6 +663,53 @@ fun SettingsScreen(
                 Btn("Refresh now") { actions.refreshNow() }
             }
 
+            Section("backup", "Account and sync", split = true) {
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                var signed by remember { mutableStateOf(DriveAuth.enabled(ctx)) }
+                var status by remember { mutableStateOf("") }
+                val scope = androidx.compose.runtime.rememberCoroutineScope()
+                Part("Google Drive") {
+                    T(if (signed) "Signed in. Notes, Woozy Fit and health data sync through the HQ folder in your Drive." else "Not signed in. Sign in once to keep notes in step with the desktop and backed up.", 14.sp, th.fg)
+                    if (status.isNotEmpty()) T(status, 12.sp, th.muted)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (!signed) Btn("Sign in to Drive") { DriveAuth.signIn(ctx) { ok, msg -> if (ok) { signed = true; status = "" } else status = msg } }
+                        else {
+                            Btn("Sync notes now") { status = "Syncing"; scope.launch { status = runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { NotesSync.run(ctx) } }.getOrElse { it.message ?: "Couldn't sync" } } }
+                            Btn("Sign out") { DriveAuth.signOut(ctx); signed = false; status = "" }
+                        }
+                    }
+                }
+            }
+
+            Section("menu", "Sections and menu", split = true) {
+                Part("Open on") {
+                    val opts = listOf("last" to "Where I left off", "home" to "Home", "life" to "Life", "health" to "Health", "career" to "Career", "create" to "Create")
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { opts.forEach { (k, n) -> Chip(n, s.startPage == k) { onChange(s.copy(startPage = k)) } } }
+                }
+                listOf(1 to "Life", 2 to "Health", 3 to "Career", 4 to "Create").forEach { (i, n) ->
+                    Part("$n pages") {
+                        allPages(i).forEach { (name, _) -> val key = "$i/$name"; Toggle(name, null, key !in s.hiddenPages) { on -> onChange(s.copy(hiddenPages = if (on) s.hiddenPages - key else s.hiddenPages + key)) } }
+                    }
+                }
+                Part("Note") { T("Hidden pages leave the top bar and the menu. Search still finds them.", 12.sp, th.muted) }
+            }
+
+            Section("trash", "Trash", split = true) {
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                var tick by remember { mutableStateOf(0) }
+                val cut = System.currentTimeMillis() - 30L * 86_400_000L
+                val gone = remember(tick) { NotesStore.load(ctx).filter { it.deleted && it.td > cut }.sortedByDescending { it.td } }
+                Part("Last 30 days") {
+                    if (gone.isEmpty()) T("Nothing deleted in the last 30 days.", 13.sp, th.muted)
+                    gone.forEach { n ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            T(n.title.ifBlank { "Untitled" }, 15.sp, th.fg, Modifier.weight(1f), maxLines = 1)
+                            Chip("Restore", false) { NotesStore.edit(ctx, n.id) { it.copy(deleted = false, tt = System.currentTimeMillis()) }; tick++ }
+                        }
+                    }
+                }
+            }
+
             Section("notifications", "Notifications") {
                 Toggle("Overdue tasks", null, s.nOverdue) { onChange(s.copy(nOverdue = it)) }
                 Toggle("Upcoming countdowns", "Within 3 days", s.nCountdowns) { onChange(s.copy(nCountdowns = it)) }
@@ -726,11 +778,14 @@ data class SettingPage(val group: String, val key: String, val icon: ImageVector
 
 val SETTING_PAGES = listOf(
     SettingPage("You", "profile", Icons.Rounded.Person, "Profile", "Name, picture, targets, health cards", "name picture avatar steps sleep calories protein carbs fat fibre water weigh-ins health cards targets goals"),
+    SettingPage("You", "backup", Icons.Rounded.Cloud, "Account and sync", "Google Drive, notes, backups", "drive google notes sync backup account sign in"),
+    SettingPage("Pages", "menu", Icons.Rounded.Menu, "Sections and menu", "What opens first, which pages show", "menu start page open first hide show pages tabs top bar sections"),
     SettingPage("Pages", "dashboard", Icons.Rounded.SwapVert, "Home", "Which cards show on Home, and their order", "home cards order rearrange hide show wide steps sleep heart rate glance reset preview"),
     SettingPage("Pages", "planning", Icons.Rounded.Flag, "Plans", "Habits, year goals, money day, day themes, hashtags", "habits plan plans year goals theme money day checklist monthly bills savings week day themes hashtags trending ideas"),
     SettingPage("App", "notifications", Icons.Rounded.Notifications, "Notifications", "Overdue tasks, countdowns, problems", "notify alerts overdue tasks countdowns failed refresh sources"),
     SettingPage("App", "general", Icons.Rounded.Palette, "Appearance", "Light or dark, colours, units, date and time", "display theme dark light colour color scheme effects reduce motion animation blur glass units temperature celsius fahrenheit weight kg lb stone distance currency date format time 24 hour week starts timezone"),
     SettingPage("Data and help", "connections", Icons.Rounded.Link, "Data and connections", "Notion token, birthday, refresh", "notion token birthday dob life bar calendar health connect permissions refresh background interval launch errors"),
+    SettingPage("Data and help", "trash", Icons.Rounded.Delete, "Trash", "Notes deleted in the last 30 days", "trash bin recycle deleted notes restore recover"),
     SettingPage("Data and help", "advanced", Icons.Rounded.Info, "About", "Version, sources, export, licence", "about version sources errors export import preferences clipboard cache github releases licence font socials"),
 )
 
@@ -753,7 +808,7 @@ internal fun SettingRow(icon: ImageVector, title: String, caption: String, onCli
     }
 }
 
-val PAGE_TITLES = mapOf("planning" to "Plans", "general" to "Appearance", "profile" to "Profile", "dashboard" to "Home", "connections" to "Data and connections", "notifications" to "Notifications", "advanced" to "About")
+val PAGE_TITLES = mapOf("backup" to "Account and sync", "menu" to "Sections and menu", "trash" to "Trash", "planning" to "Plans", "general" to "Appearance", "profile" to "Profile", "dashboard" to "Home", "connections" to "Data and connections", "notifications" to "Notifications", "advanced" to "About")
 
 /** Woozypictures socials, shown in About in every app. */
 val SOCIALS = listOf(
@@ -777,3 +832,7 @@ internal fun TwoCols(gap: Dp = 14.dp, content: @Composable () -> Unit) {
         layout(c.maxWidth, (maxOf(hs[0], hs[1]) - g).coerceAtLeast(0)) { placed.forEach { (p, k, y) -> p.placeRelative(k * (w + g), y) } }
     }
 }
+
+/** Every page of a tab (1 Life, 2 Health, 3 Career, 4 Create), and the ones not hidden in Settings. [keep] is the page you are on, which stays. */
+internal fun allPages(tab: Int): List<Pair<String, String>> = when (tab) { 1 -> Links.LIFE_PAGES; 2 -> Links.HEALTH_PAGES; 3 -> Links.CAREER_PAGES; 4 -> Links.CREATE_PAGES; else -> emptyList() }
+internal fun pagesOf(tab: Int, hidden: Set<String>, keep: String = ""): List<Pair<String, String>> = allPages(tab).filter { "$tab/${it.first}" !in hidden || it.first == keep }

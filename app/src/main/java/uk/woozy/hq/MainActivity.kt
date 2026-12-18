@@ -245,7 +245,9 @@ class MainActivity : ComponentActivity() {
             val scheme = if (th.dark) darkColorScheme(background = th.bg, surface = Color(0xFF383838))
             else lightColorScheme(background = th.bg, surface = Color.White)
             MaterialTheme(colorScheme = scheme) {
-                CompositionLocalProvider(LocalTh provides th, androidx.compose.foundation.LocalIndication provides NoIndication) {
+                val dens = androidx.compose.ui.platform.LocalDensity.current
+                CompositionLocalProvider(LocalTh provides th, androidx.compose.foundation.LocalIndication provides NoIndication,
+                    androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(dens.density, dens.fontScale * (if (cfg.textSize == "large") 1.12f else 1f))) {
                     // Predictive back: Settings shrinks and slides a touch with the swipe, then closes; let go early and it
                     // settles back.
                     var peek by remember { mutableFloatStateOf(0f) }
@@ -578,7 +580,8 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Screen() {
         val th = LocalTh.current
-        var tab by rememberSaveable { mutableIntStateOf(0) }
+        var tab by rememberSaveable { mutableIntStateOf(listOf("home", "life", "health", "career", "create").indexOf(cfg.startPage).let { if (it >= 0) it else if (cfg.startPage == "last") uiPrefs.getInt("last_tab", 0) else 0 }) }
+        LaunchedEffect(tab) { uiPrefs.edit().putInt("last_tab", tab).apply() }
         var sub by rememberSaveable { mutableStateOf("") }
         subGo = { sub = it }
         // Same as Woozy Fit: each tab keeps its own place, so coming back to a tab lands where you left it.
@@ -598,7 +601,7 @@ class MainActivity : ComponentActivity() {
         var topDialog by remember { mutableStateOf("") }
         Box(Modifier.fillMaxSize().background(th.bg)) {
         Column(Modifier.fillMaxSize().glassSource(backdrop).topoBackground(th.tab[0].copy(alpha = 0.12f))) {
-            val pages = when (tab) { 1 -> Links.LIFE_PAGES; 2 -> Links.HEALTH_PAGES; 3 -> Links.CAREER_PAGES; 4 -> Links.CREATE_PAGES; else -> emptyList() }
+            val pages = pagesOf(tab, cfg.hiddenPages, sub)
             // Tablet: Pebble's layout. The name, the tabs as a pill and the actions on one line; the pages underlined below.
             if (isWide) GlassTopBar(
                 brand = "Woozy HQ", accent = th.tab[0],
@@ -613,7 +616,7 @@ class MainActivity : ComponentActivity() {
                     GlassAction("Refresh", androidx.compose.material.icons.Icons.Rounded.Refresh, { refresh(true) }),
                     GlassAction(if (th.dark) "Switch to light" else "Switch to dark", if (th.dark) androidx.compose.material.icons.Icons.Rounded.LightMode else androidx.compose.material.icons.Icons.Rounded.DarkMode,
                         { update(cfg.copy(appearance = if (th.dark) "light" else "dark")) }),
-                    GlassAction("Settings and profile", null, { openSettings() }, content = { AvatarFace(44.dp) }),
+                    GlassAction("Settings and profile", null, { topDialog = "me" }, content = { AvatarFace(44.dp) }),
                 ),
                 backdrop = backdrop, style = gsTop,
             )
@@ -635,7 +638,7 @@ class MainActivity : ComponentActivity() {
                     verticalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
                     Header(s, t, if (isWide) sub.ifEmpty { null } else null, isWide)
-                    val pg = when (t) { 1 -> Links.LIFE_PAGES; 2 -> Links.HEALTH_PAGES; 3 -> Links.CAREER_PAGES; 4 -> Links.CREATE_PAGES; else -> emptyList() }
+                    val pg = pagesOf(t, cfg.hiddenPages, sub)
                     // With the tablet menu open the sub-pages live in it, so the chips step aside.
                     if (pg.isNotEmpty() && !isWide) SubNav(th.tab[t], pg, sub) { sub = it }
                     // A section change is a page change in Fit, so it rises in the same way (no sideways shift).
@@ -665,7 +668,11 @@ class MainActivity : ComponentActivity() {
         if (!isWide) TabTopBar(if (tab == 0) LocalDate.now(Cfg.zone).format(DateTimeFormatter.ofPattern("EEEE d MMMM", UK)) else sub.ifEmpty { TAB_NAMES[tab] }, scroll, Modifier.align(Alignment.TopCenter))
         when (topDialog) {
             "search" -> SearchDialog(s, { topDialog = "" }, onPage = { i, p -> tab = i; sub = p }, onOpen = ::open, onSettings = { openSettings(it) })
-            "add" -> QuickAddDialog(mapOf(1 to "Life admin", 2 to "Health", 3 to "Work", 4 to "Content")[tab] ?: "", "", { topDialog = "" }) { ti, ar, du, pr -> addTask(ti, ar, du, pr) }
+            "add" -> QuickAddDialog(mapOf(1 to "Life admin", 2 to "Health", 3 to "Work", 4 to "Content")[tab] ?: "", "", { topDialog = "" }, onNote = { t -> val now = System.currentTimeMillis(); NotesStore.add(this@MainActivity, Note(java.util.UUID.randomUUID().toString(), t.lineSequence().first().take(80), t.lineSequence().drop(1).joinToString("\n"), now, now)); Toast.makeText(this@MainActivity, "Note saved", Toast.LENGTH_SHORT).show() }) { ti, ar, du, pr -> addTask(ti, ar, du, pr) }
+            "me" -> TopDialog(Store.name(this@MainActivity).ifBlank { "Mahesh" }, { topDialog = "" }) {
+                SettingRow(androidx.compose.material.icons.Icons.Rounded.Settings, "Settings", "Look, targets, pages") { topDialog = ""; openSettings() }
+                SettingRow(androidx.compose.material.icons.Icons.Rounded.Cloud, "Account and sync", "Drive, notes, backups") { topDialog = ""; openSettings("backup") }
+            }
             "needs" -> NeedsYouDialog(s, { topDialog = "" }, onOpen = ::open, onTab = { tab = it; sub = "" })
         }
         GlassBottomFade(th.bg, Modifier.align(Alignment.BottomCenter))
@@ -680,7 +687,7 @@ class MainActivity : ComponentActivity() {
         val navScope = rememberCoroutineScope()
         val reduceNav = rememberReduceMotion()
         val counts = navBadges(snap)
-        val tabPages: (Int) -> List<String> = { i -> (when (i) { 1 -> Links.LIFE_PAGES; 2 -> Links.HEALTH_PAGES; 3 -> Links.CAREER_PAGES; 4 -> Links.CREATE_PAGES; else -> emptyList() }).map { it.first } }
+        val tabPages: (Int) -> List<String> = { i -> pagesOf(i, cfg.hiddenPages).map { it.first } }
         val navItems = TAB_NAMES.mapIndexed { i, n ->
             val k = counts["$i"] ?: 0
             GlassItem(n, TAB_OUTLINES[i], TAB_ICONS[i], badge = k > 0, badgeLabel = "$k new", shortcuts = true)
