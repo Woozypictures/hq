@@ -127,14 +127,14 @@ object NotesStore {
 object NotesSync {
     private val gate = Any()
     private const val PHONE = "phone-notes.json"
-    private const val DESK = "desk-notes.json"
+    private const val DESK = "desk-notes"
 
     /** Returns a short status ("Synced", "Sign in to Drive" and so on). Blocks, so call it off the main thread. */
     fun run(c: Context): String = synchronized(gate) {
         if (!DriveAuth.enabled(c)) return "Not signed in to Drive"
         val tok = DriveAuth.token(c) ?: return "Sign in to Drive again"
         val folder = DriveApi.folder(tok)
-        val deskId = DriveApi.find(tok, DESK, folder)
+        val deskId = DriveApi.findLatest(tok, DESK, folder)
         val remote = deskId?.let { runCatching { NotesCodec.decode(DriveApi.read(tok, it)) }.getOrNull() } ?: emptyList()
         val merged = NotesMerge.merge(NotesStore.load(c), remote, NotesStore.lastSync(c))
         NotesStore.save(c, merged)

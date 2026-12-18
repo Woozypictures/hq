@@ -119,17 +119,26 @@ internal object DriveApi {
         return r.optJSONArray("files")?.takeIf { it.length() > 0 }?.getJSONObject(0)?.getString("id")
     }
 
+    /** The newest file whose name starts with [prefix] inside the folder (the desktop writes a new dated file each time), or null. */
+    fun findLatest(token: String, prefix: String, parent: String): String? {
+        val query = "'$parent' in parents and trashed=false"
+        val r = JSONObject(call(token, "GET", "$API/files?q=${q(query)}&orderBy=modifiedTime%20desc&pageSize=100&fields=files(id,name)"))
+        val a = r.optJSONArray("files") ?: return null
+        for (i in 0 until a.length()) { val f = a.getJSONObject(i); if (f.optString("name").startsWith(prefix)) return f.getString("id") }
+        return null
+    }
+
     fun read(token: String, id: String): String = call(token, "GET", "$API/files/$id?alt=media")
 
     /** Writes the file, creating it when [existing] is null. Returns the file id. */
     fun upsert(token: String, parent: String, name: String, content: String, existing: String?): String {
         if (existing != null) {
-            call(token, "PATCH", "$UP/files/$existing?uploadType=media", content.toByteArray(), "application/json; charset=UTF-8")
+            call(token, "PATCH", "$UP/files/$existing?uploadType=media", content.toByteArray(), "text/plain; charset=UTF-8")
             return existing
         }
         val b = "hqboundary" + System.nanoTime()
-        val meta = JSONObject().put("name", name).put("parents", JSONArray().put(parent)).put("mimeType", "application/json")
-        val body = "--$b\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n$meta\r\n--$b\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n$content\r\n--$b--"
+        val meta = JSONObject().put("name", name).put("parents", JSONArray().put(parent)).put("mimeType", "text/plain")
+        val body = "--$b\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n$meta\r\n--$b\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n$content\r\n--$b--"
         return JSONObject(call(token, "POST", "$UP/files?uploadType=multipart&fields=id", body.toByteArray(), "multipart/related; boundary=$b")).getString("id")
     }
 }
