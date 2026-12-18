@@ -1497,5 +1497,4 @@ fun GlassTopBar(
         }
     }
     }
-    }
 }
