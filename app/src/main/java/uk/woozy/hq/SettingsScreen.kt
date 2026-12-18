@@ -394,7 +394,7 @@ fun SettingsScreen(
         }
         }
         Row(
-            Modifier.weight(1f).fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = if (wide) 1240.dp else 860.dp).padding(horizontal = if (wide) 24.dp else 0.dp),
+            Modifier.weight(1f).fillMaxWidth().then(if (wide) Modifier else Modifier.wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 860.dp)).padding(horizontal = if (wide) 24.dp else 0.dp),
             horizontalArrangement = Arrangement.spacedBy(20.dp),
         ) {
         if (wide) WideMenu()
