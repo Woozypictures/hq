@@ -185,8 +185,8 @@ internal fun NotesPage(tc: Color) {
                 val n = Note(java.util.UUID.randomUUID().toString(), "", "", now, now)
                 NotesStore.add(ctx, n); reload(); openId = n.id; tick++
             }
-            T(status, 12.sp, th.muted)
         }
+        T(status, 12.sp, th.muted)
         if (notes.isEmpty()) Panel { EmptyNote("No notes yet", "Tap New note to write one.") }
         notes.forEach { n ->
             Column(Modifier.fillMaxWidth().card(20.dp, tc).pressable { openId = n.id }.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

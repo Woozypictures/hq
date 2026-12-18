@@ -94,8 +94,8 @@ internal object DriveApi {
         val txt = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
         if (code !in 200..299) throw IOException(when (code) {
             401 -> "Drive sign-in expired. Sign in again."
-            403 -> "Drive refused access (HTTP 403). ${txt.take(140)}"
-            else -> "Drive HTTP $code ${txt.take(140)}"
+            403 -> if (txt.contains("has not been used") || txt.contains("is disabled")) "Drive API is switched off in the Google project. Turn it on in Google Cloud, then try again." else "Drive refused access (403)."
+            else -> "Drive error $code"
         })
         return txt
     }
