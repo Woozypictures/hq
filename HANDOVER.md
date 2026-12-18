@@ -2,6 +2,11 @@
 
 Owner: Mahesh Sharma. Written 10 Nov 2026. Personal system, single user, nothing is shared or public except the widget pages. No secrets are in this file or in the repo.
 
+## 18 Dec (later): Fit and health data to the desktop through Drive
+- HQ writes phone-fit.json and phone-health.json to the Drive folder HQ (when signed in on Create > Notes), and reads the newest desk-inbox-*.json for desktop changes. Notion's HQ Fit Sync, Health and Inbox pages are used only while Drive is not signed in.
+- Desktop: reads those two files every minute and on refresh; writes desk-inbox-<time>.json (older ones trashed) through the same retry queue as other changes.
+- Checked: CI green on HQ and Fit; desktop against a pretend Drive (Fit templates and health arrive, inbox file written, second change replaces the first file). Not checked: the real round trip, a Fit change made on the desktop reaching the phone, or Fit's own Drive sign-in on a phone.
+
 ## 18 Dec: Notes through Google Drive (first piece of HQ owning its data)
 - Notion is no longer the data store. HQ keeps notes on the phone, Google Drive is the sync hub (folder HQ), the NAS pulls from Drive later.
 - Phone: Create > Notes (Notes.kt, Drive.kt). Signs in with Google's full Drive scope, short-lived tokens held in memory only. Writes phone-notes.json, reads the newest desk-notes file.
