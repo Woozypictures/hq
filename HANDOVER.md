@@ -506,3 +506,9 @@ Checked: CI build, desktop in a browser at 1400 and 412 px (chips save, cells op
 - Tappable cards (glance tiles, summary tiles, Apartment tiles) shrink to 0.97 on press (pressable), as Fit's HqCard does, instead of only ticking.
 - Desktop: cards fade and shrink as they leave the top (CSS scroll-driven animation; browsers without it keep the plain scroll). Press and rise were already there.
 - Checked: CI, desktop in a browser. Not checked: on the phone or tablet.
+
+## 18 Dec, evening: top bar and Settings layout
+- Top bar (both apps): name is larger, beta tag removed, the highlight in the tab pill and sub-page pill now slides on a spring. HQ: Home tab is back in the pill and there is a Refresh button beside notifications. Fit already had Today in its pill and has no refresh button.
+- HQ Settings at 840 dp and wider: back arrow beside the title, menu on the left in the desktop's order (Profile; Home, Plans; Notifications, Appearance; Data and connections, About), cards in two columns for Appearance and Profile. Phones keep the list.
+- Checked: CI build green on both. Not checked: any of it on a device or tablet; the slide animation on a real screen.
+- Not done yet: quick add Task or Note choice, profile menu, Sections and menu page, Trash page, Text size, Account and sync page, and Fit's own Settings layout.
