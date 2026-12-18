@@ -511,4 +511,6 @@ Checked: CI build, desktop in a browser at 1400 and 412 px (chips save, cells op
 - Top bar (both apps): name is larger, beta tag removed, the highlight in the tab pill and sub-page pill now slides on a spring. HQ: Home tab is back in the pill and there is a Refresh button beside notifications. Fit already had Today in its pill and has no refresh button.
 - HQ Settings at 840 dp and wider: back arrow beside the title, menu on the left in the desktop's order (Profile; Home, Plans; Notifications, Appearance; Data and connections, About), cards in two columns for Appearance and Profile. Phones keep the list.
 - Checked: CI build green on both. Not checked: any of it on a device or tablet; the slide animation on a real screen.
-- Not done yet: quick add Task or Note choice, profile menu, Sections and menu page, Trash page, Text size, Account and sync page, and Fit's own Settings layout.
+
+
+- HQ also now has: Sections and menu (start page, hide pages), Trash (restore notes from the last 30 days), Account and sync (Drive sign in, sync notes), Text size, quick add Task or Note, and a profile menu (Settings, Account and sync). CI green at the Fix Cloud icon import commit. Not checked on a device.
