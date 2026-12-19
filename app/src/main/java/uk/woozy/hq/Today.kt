@@ -231,16 +231,26 @@ internal fun DayHero(d: java.time.LocalDate, s: Snapshot, cfg: Settings, wide: B
         // One big card, like Pebble's: the greeting (or the day's name) and date on the left, the ring and its parts on the right.
         val hour = java.time.LocalTime.now().hour
         val head = if (d == today) (if (hour < 12) "Good morning" else if (hour < 18) "Good afternoon" else "Good evening") + (if (name.isNotBlank()) ", $name" else "") else d.format(java.time.format.DateTimeFormatter.ofPattern("EEEE", java.util.Locale.UK))
-        Row(Modifier.riseIn("hq:hero", 0).scrollAway().fillMaxWidth().card(28.dp).padding(horizontal = 40.dp, vertical = 34.dp).semantics(mergeDescendants = true) { contentDescription = "$label: $pct percent done, $done of $total" },
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(40.dp)) {
+        Row(Modifier.riseIn("hq:hero", 0).scrollAway().fillMaxWidth().card(28.dp).heightIn(min = 320.dp).padding(horizontal = 48.dp, vertical = 44.dp).semantics(mergeDescendants = true) { contentDescription = "$label: $pct percent done, $done of $total" },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(56.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                T(head, 44.sp, th.fg, weight = FontWeight.ExtraBold, maxLines = 2, tracking = (-1.2).sp)
+                T(head, 52.sp, th.fg, weight = FontWeight.ExtraBold, maxLines = 2, tracking = (-1.4).sp)
                 T(d.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMMM", java.util.Locale.UK)), 16.sp, th.muted)
                 wo?.takeIf { it.isNotBlank() }?.let { T(it, 14.sp, th.fg, weight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp)) }
                 if (d != today) Box(Modifier.padding(top = 10.dp)) { HqChip("Back to today", false, th.tab[0]) { onToday() } }
             }
-            ring()
-            list(Modifier.width(300.dp))
+            Ring(null, 190.dp, 16.dp, th.fg, lerp(th.panel, th.fg, 0.08f), parts)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                RollingT("$pct%", 64.sp, th.fg, weight = FontWeight.ExtraBold)
+                T(if (total == 0) "Nothing to tick off" else "$done of $total done", 16.sp, th.muted, Modifier.padding(bottom = 6.dp))
+                parts.forEach { p ->
+                    Row(Modifier.widthIn(max = 480.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(Modifier.size(10.dp).clip(CircleShape).background(p.col))
+                        T(p.name, 15.sp, th.fg, Modifier.weight(1f))
+                        RollingT("${p.done}/${p.total}", 15.sp, th.muted, weight = FontWeight.Medium)
+                    }
+                }
+            }
         }
         return
     }
@@ -253,11 +263,40 @@ internal fun DayHero(d: java.time.LocalDate, s: Snapshot, cfg: Settings, wide: B
 
 /** Seven days with a ring each; tap a day to see it below. Arrows move a week. */
 @Composable
-internal fun DayStrip(sel: java.time.LocalDate, s: Snapshot, cfg: Settings, onPick: (java.time.LocalDate) -> Unit) {
+internal fun DayStrip(sel: java.time.LocalDate, s: Snapshot, cfg: Settings, wide: Boolean = false, onPick: (java.time.LocalDate) -> Unit) {
     val th = LocalTh.current
     val today = java.time.LocalDate.now()
     val monday = sel.with(java.time.DayOfWeek.MONDAY)
     val fmt = java.time.format.DateTimeFormatter.ofPattern("d MMM", java.util.Locale.UK)
+    if (wide) {
+        // Pebble's strip: a round arrow each side, seven tall tiles between them, "Sat · today" on today's.
+        val arrow: @Composable (String, String, () -> Unit) -> Unit = { glyph, label, tap ->
+            Box(Modifier.size(44.dp).clip(CircleShape).background(if (th.glass) Color(0x14FFFFFF) else th.panel).tickable(onClickLabel = label) { tap() }, contentAlignment = Alignment.Center) { T(glyph, 22.sp, th.fg, Modifier.padding(bottom = 3.dp)) }
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            arrow("‹", "Previous week") { onPick(sel.minusWeeks(1)) }
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                (0..6).forEach { i ->
+                    val d = monday.plusDays(i.toLong()); val on = d == sel
+                    val f = if (d.isAfter(today)) null else dayFraction(dayParts(d, s, cfg, th.tab.drop(1)))
+                    Column(
+                        Modifier.weight(1f).height(88.dp).clip(RoundedCornerShape(20.dp)).background(if (on) th.fg else if (th.glass) Color(0x14FFFFFF) else th.panel)
+                            .then(if (on || th.glass) Modifier else Modifier.border(1.dp, th.hair, RoundedCornerShape(20.dp)))
+                            .tickable(onClickLabel = d.format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM", java.util.Locale.UK))) { onPick(d) },
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+                    ) {
+                        T(d.format(java.time.format.DateTimeFormatter.ofPattern("EEE", java.util.Locale.UK)) + if (d == today) " · today" else "", 13.sp, if (on) th.panel else th.fg, weight = FontWeight.Bold, maxLines = 1)
+                        Box(contentAlignment = Alignment.Center) {
+                            Ring(f, 38.dp, 3.dp, if (on) th.panel else th.tab[0], if (on) th.panel.copy(alpha = 0.3f) else lerp(th.panel, th.fg, 0.08f))
+                            T("${d.dayOfMonth}", 13.sp, if (on) th.panel else th.fg, weight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+            arrow("›", "Next week") { onPick(sel.plusWeeks(1)) }
+        }
+        return
+    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             T("‹", 20.sp, th.fg, Modifier.size(40.dp).clip(CircleShape).tickable(onClickLabel = "Previous week") { onPick(sel.minusWeeks(1)) }.padding(top = 6.dp), center = true)
@@ -410,12 +449,29 @@ internal fun AreasCard(s: Snapshot, cfg: Settings, d: java.time.LocalDate, wide:
             T(c.third.second, 13.sp, th.muted, maxLines = 1)
         }
     }
+    @Composable fun WideCell(c: Triple<Int, String, Pair<String, String>>, m: Modifier) {
+        val none = c.third.first.startsWith("Nothing")
+        val frac = if (c.first == 2 && hTot > 0) hDone.toFloat() / hTot else 0f
+        val value = if (c.first == 2) (if (hTot > 0) "$hDone/$hTot" else "-") else if (none) "-" else c.third.first.removeSuffix(" open")
+        val text = if (c.first == 2) c.third.first else if (none) "No tasks" else c.third.first + (if (c.third.second.firstOrNull()?.isDigit() == true) ", " + c.third.second else "")
+        Column(m.tickable(onClickLabel = "Open ${c.second}") { go(c.first) }.padding(horizontal = 26.dp, vertical = 22.dp).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                T(c.second, 18.sp, th.fg, Modifier.weight(1f), weight = FontWeight.Bold, maxLines = 1)
+                T(value, 18.sp, th.fg, weight = FontWeight.Bold)
+            }
+            Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(lerp(th.panel, th.tab[c.first], 0.22f))) {
+                if (frac > 0f) Box(Modifier.fillMaxWidth(frac).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(th.tab[c.first]))
+            }
+            T(text, 13.sp, th.muted, maxLines = 1)
+            T("Open →", 13.sp, th.fg, weight = FontWeight.SemiBold)
+        }
+    }
     val rule = if (th.glass) Color(0x1FFFFFFF) else th.hair
-    Column(Modifier.riseIn("hq:areas", 1).scrollAway().fillMaxWidth().card(18.dp)) {
+    Column(Modifier.riseIn("hq:areas", 1).scrollAway().fillMaxWidth().card(if (wide) 24.dp else 18.dp)) {
         if (wide) Row(Modifier.height(IntrinsicSize.Min)) {
             cells.forEachIndexed { i, c ->
-                if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 14.dp).background(rule))
-                Cell(c, Modifier.weight(1f))
+                if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 20.dp).background(rule))
+                WideCell(c, Modifier.weight(1f))
             }
         } else cells.chunked(2).forEachIndexed { r, pair ->
             if (r > 0) Box(Modifier.fillMaxWidth().height(1.dp).padding(horizontal = 16.dp).background(rule))

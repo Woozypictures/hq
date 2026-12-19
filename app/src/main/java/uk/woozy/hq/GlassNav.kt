@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import android.os.Build
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -1489,14 +1490,20 @@ fun GlassTopBar(
                 }
             }
         }
+        // The page pill fades to the new tab's pages; picking a page inside a tab slides the capsule.
+        androidx.compose.animation.AnimatedContent(
+            targetState = subPages,
+            transitionSpec = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)).togetherWith(androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))) },
+            label = "subPill",
+        ) { subList ->
         val subPos = remember { androidx.compose.runtime.mutableStateMapOf<Int, Pair<Int, Int>>() }
-        if (subPages.isNotEmpty()) Box(
+        if (subList.isNotEmpty()) Box(
             Modifier.padding(top = 6.dp).glass(backdrop, style, RoundedCornerShape(50)).padding(5.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()),
         ) {
-            SlidingCapsule(subPos[listOf("").plus(subPages).indexOf(selectedSub)], 36.dp, subColour)
+            SlidingCapsule(subPos[listOf("").plus(subList).indexOf(selectedSub)], 36.dp, subColour)
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
             val onSubInk = if (subColour.luminance() > 0.5f) Color(0xFF141414) else Color.White
-            listOf("") .plus(subPages).forEachIndexed { pi, p ->
+            listOf("") .plus(subList).forEachIndexed { pi, p ->
                 val on = p == selectedSub
                 Box(
                     Modifier.height(36.dp).clip(RoundedCornerShape(50))
@@ -1510,6 +1517,7 @@ fun GlassTopBar(
                 }
             }
             }
+        }
         }
     }
     }

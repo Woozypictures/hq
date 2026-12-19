@@ -1104,7 +1104,7 @@ class MainActivity : ComponentActivity() {
         // The day at the top (her planner's layout): how much is done, then a week strip to pick a day.
         DayHero(homeDay, s, cfg, wide(), Store.name(this@MainActivity).trim().substringBefore(' ')) { homeDay = java.time.LocalDate.now() }
         Spacer(Modifier.height(14.dp))
-        DayStrip(homeDay, s, cfg) { homeDay = it }
+        DayStrip(homeDay, s, cfg, wide()) { homeDay = it }
         Spacer(Modifier.height(14.dp))
         AreasCard(s, cfg, homeDay, wide(), go)
         Spacer(Modifier.height(18.dp))
