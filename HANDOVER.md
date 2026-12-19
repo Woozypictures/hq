@@ -536,3 +536,8 @@ Checked: CI build, desktop in a browser at 1400 and 412 px (chips save, cells op
 - Home on tablet and desktop: one big card with the greeting (or the day name and Back to today when another day is picked), date, the ring and its parts. Picking a day or changing week updates it. Phones keep the header greeting.
 - Fit: Reduce motion switch and a Start page drop-down only; it has none of the region settings.
 - Checked: desktop in Playwright at 1920 px, HQ CI green. Not checked: any phone or tablet, the drop-down scrolling with 400+ time zones on a real device.
+
+## 19 Dec early: sub pill animation, Home cards like Pebble
+- Desktop: the page pill under the tabs was rebuilt on every click, so its highlight never slid. It now keeps its buttons and only moves the highlight (checked in Playwright: the highlight travels over about 400 ms). HQ and Fit: the page pill fades to the new tab's pages, and the capsule slides when a page inside a tab is picked (GlassNav.kt, same change in both). Not checked on a device.
+- Home on tablet and desktop: one big card (greeting, ring in the middle, big percentage and parts on the right, 320 dp tall), the week strip with a round arrow each side and tall tiles ("Sat · today"), and one card of four areas with a title, a value, a bar, one line of text and "Open". Phones keep their layout. Fit has no Home, so nothing to change there.
+- Checked: desktop in Playwright at 1920 px, HQ CI green. Not checked: layout on a real tablet or phone. The bars for Life, Career and Create stay empty because there is no done count for tasks yet.
