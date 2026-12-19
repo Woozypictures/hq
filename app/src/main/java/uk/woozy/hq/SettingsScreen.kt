@@ -1,5 +1,6 @@
 package uk.woozy.hq
 
+import androidx.compose.ui.draw.rotate
 import org.json.JSONObject
 import org.json.JSONArray
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -166,7 +167,7 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     T(options.firstOrNull { it.first == cur }?.second ?: cur, 14.sp, th.fg, weight = FontWeight.Medium, maxLines = 1)
-                    Icon(androidx.compose.material.icons.Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = th.muted, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = th.muted, modifier = Modifier.size(20.dp).rotate(90f))
                 }
                 GlassDropdownMenu(open, { open = false }) {
                     Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
