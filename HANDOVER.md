@@ -529,3 +529,10 @@ Checked: CI build, desktop in a browser at 1400 and 412 px (chips save, cells op
 - About: Woozy HQ (version, links), What's new, Sources (one line each), Tools.
 - Home: on tablet and desktop the greeting is one wide card with the date and three counts (tasks open, steps, habits). Fit has no greeting, so nothing changed there.
 - Checked: desktop in Playwright at 1920 px with mock data, CI green for HQ. Not checked: any real phone or tablet. Address and Language are saved only; nothing reads them yet. Fit: What's new card only, CI result in the next entry.
+
+## 19 Dec early: controls match Pebble, one Home card
+- Control types now follow Pebble (read from its page): long lists are drop-downs (time zone, language, currency, date format, start page, quiet hours and send times, refresh interval); two to four short choices stay segmented; effects are a Reduce motion switch.
+- Birthday sits in the Profile card. Short notes under settings were removed.
+- Home on tablet and desktop: one big card with the greeting (or the day name and Back to today when another day is picked), date, the ring and its parts. Picking a day or changing week updates it. Phones keep the header greeting.
+- Fit: Reduce motion switch and a Start page drop-down only; it has none of the region settings.
+- Checked: desktop in Playwright at 1920 px, HQ CI green. Not checked: any phone or tablet, the drop-down scrolling with 400+ time zones on a real device.
