@@ -520,3 +520,12 @@ Checked: CI build, desktop in a browser at 1400 and 412 px (chips save, cells op
 - HQ and desktop: Quiet hours and Morning summary added to Notifications. Saved only, nothing sends yet.
 - Fit: Account and sync (Drive sign-in) and Sections and menu (open on a tab) added. Hiding tabs in Fit is not built.
 - Checked: desktop at 1920 wide in a browser with mock data, CI build green. Not checked: any phone or tablet.
+
+## 18 Dec night: Settings in Pebble's structure, Home hero
+- Profile now holds How to address you, Time zone, Language, First day of the week, Time format, Date format, Units, Currency and Birthday (moved out of Appearance and Data). HQ and desktop only. Fit has no region settings of its own, so none were added.
+- Appearance is Theme and Colour scheme only.
+- Data (was Data and connections) holds Export, Trash, Storage, Refresh and Notion. The separate Trash page is gone.
+- Sections and menu: Groups and pages, Start page, Bottom bar on phone (a read-only list; the bar is not configurable).
+- About: Woozy HQ (version, links), What's new, Sources (one line each), Tools.
+- Home: on tablet and desktop the greeting is one wide card with the date and three counts (tasks open, steps, habits). Fit has no greeting, so nothing changed there.
+- Checked: desktop in Playwright at 1920 px with mock data, CI green for HQ. Not checked: any real phone or tablet. Address and Language are saved only; nothing reads them yet. Fit: What's new card only, CI result in the next entry.
