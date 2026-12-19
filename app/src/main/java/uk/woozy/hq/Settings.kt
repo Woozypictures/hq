@@ -132,7 +132,7 @@ data class Settings(
                 tempUnit = str("tempUnit", setOf("C", "F"), b.tempUnit),
                 distanceUnit = str("distanceUnit", setOf("km", "mi"), b.distanceUnit),
                 weightUnit = str("weightUnit", setOf("kg", "lb", "st"), b.weightUnit),
-                currency = str("currency", setOf("GBP", "USD", "EUR"), b.currency),
+                currency = str("currency", setOf("GBP", "USD", "EUR", "INR", "AUD", "CAD", "CHF", "JPY", "AED"), b.currency),
                 dateFormat = str("dateFormat", setOf("DD/MM/YYYY", "MM/DD/YYYY", "YYYY-MM-DD", "D MMM YYYY"), b.dateFormat),
                 timezone = if (tz == "device" || runCatching { ZoneId.of(tz) }.isSuccess) tz else b.timezone,
                 weekStart = str("weekStart", setOf("MON", "SUN"), b.weekStart),

@@ -748,8 +748,10 @@ class MainActivity : ComponentActivity() {
         val now = LocalDate.now(Cfg.zone)
         val hour = java.time.LocalTime.now(Cfg.zone).hour
         val greet = if (hour < 12) "Good morning" else if (hour < 18) "Good afternoon" else "Good evening"
-        val hero = wide && tab == 0
-        Row(Modifier.fillMaxWidth().then(if (hero) Modifier.card(28.dp).padding(horizontal = 30.dp, vertical = 26.dp) else Modifier), verticalAlignment = if (hero) Alignment.CenterVertically else Alignment.Top) {
+        // On tablets the greeting lives in the day card on Home, so the header steps aside there.
+        if (wide && tab == 0 && !homeEditing) return
+        val hero = false
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
                 if (tab == 0) {
                     if (hero) T(now.format(DateTimeFormatter.ofPattern("EEEE d MMMM", UK)), 14.sp, th.muted, weight = FontWeight.Medium)
@@ -770,22 +772,6 @@ class MainActivity : ComponentActivity() {
                     // already in it, so the title is the page (Overview, Fitness, Food...); with the chips instead, the tab.
                     if (!wide) T(now.format(DateTimeFormatter.ofPattern("EEEE d MMMM", UK)), 13.sp, th.muted, weight = FontWeight.Medium, caps = true)
                     T(page ?: TAB_NAMES.getOrElse(tab) { "" }, if (th.flat) 40.sp else 32.sp, th.fg, weight = FontWeight.Bold, caps = true, tracking = if (th.flat) (-1).sp else TextUnit.Unspecified)
-                }
-            }
-            if (hero) {
-                val open = s.tasks.orEmpty().count { !it.done }
-                val habitsN = PlanCfg.habits(cfg).size; val habitsD = PlanCfg.habitsDone(cfg, now.toString()).size
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    listOf(
-                        open.toString() to (if (open == 1) "task open" else "tasks open"),
-                        (s.health?.steps?.let { String.format(java.util.Locale.UK, "%,d", it) } ?: "-") to "steps today",
-                        (if (habitsN > 0) "$habitsD of $habitsN" else "-") to "habits done",
-                    ).forEach { (big, small) ->
-                        Column(Modifier.widthIn(min = 118.dp).clip(RoundedCornerShape(20.dp)).background(th.fg.copy(alpha = 0.05f)).padding(horizontal = 18.dp, vertical = 14.dp)) {
-                            T(big, 26.sp, th.fg, weight = FontWeight.ExtraBold)
-                            T(small, 12.5.sp, th.muted)
-                        }
-                    }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1116,7 +1102,7 @@ class MainActivity : ComponentActivity() {
             three.filter { it !in cfg.homeWide }.toSet() + (if (s.countdowns.isNullOrEmpty()) setOf("countdowns") else emptySet())
         val names = mapOf("steps" to "Steps", "sleep" to "Sleep", "rhr" to "Heart rate")
         // The day at the top (her planner's layout): how much is done, then a week strip to pick a day.
-        DayHero(homeDay, s, cfg, wide())
+        DayHero(homeDay, s, cfg, wide(), Store.name(this@MainActivity).trim().substringBefore(' ')) { homeDay = java.time.LocalDate.now() }
         Spacer(Modifier.height(14.dp))
         DayStrip(homeDay, s, cfg) { homeDay = it }
         Spacer(Modifier.height(14.dp))

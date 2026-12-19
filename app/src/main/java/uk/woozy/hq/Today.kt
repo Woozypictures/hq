@@ -199,7 +199,7 @@ private fun Ring(frac: Float?, size: androidx.compose.ui.unit.Dp, stroke: androi
 
 /** The hero: how much of the day is done, with each part's count, and a ring split by part. */
 @Composable
-internal fun DayHero(d: java.time.LocalDate, s: Snapshot, cfg: Settings, wide: Boolean) {
+internal fun DayHero(d: java.time.LocalDate, s: Snapshot, cfg: Settings, wide: Boolean, name: String = "", onToday: () -> Unit = {}) {
     val th = LocalTh.current
     val parts = dayParts(d, s, cfg, th.tab.drop(1))
     val total = parts.sumOf { it.total }; val done = parts.sumOf { it.done }
@@ -208,15 +208,16 @@ internal fun DayHero(d: java.time.LocalDate, s: Snapshot, cfg: Settings, wide: B
     val label = if (d == today) "Today" else d.format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMM", java.util.Locale.UK))
     val wo = s.plan?.optJSONObject("fit")?.optJSONObject("workouts")?.optJSONArray(d.toString())?.optJSONArray(0)?.optString(0)
         ?: if (d == today) s.fit?.workoutToday else null
-    Row(Modifier.riseIn("hq:hero", 0).scrollAway().fillMaxWidth().card(22.dp).padding(horizontal = 22.dp, vertical = 20.dp).semantics(mergeDescendants = true) { contentDescription = "$label: $pct percent done, $done of $total" },
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+    val ring: @Composable () -> Unit = {
         Box(contentAlignment = Alignment.Center) {
-            Ring(null, if (wide) 112.dp else 88.dp, if (wide) 12.dp else 10.dp, th.fg, lerp(th.panel, th.fg, 0.08f), parts)
-            RollingT("$pct%", if (wide) 26.sp else 22.sp, th.fg, weight = FontWeight.Bold)
+            Ring(null, if (wide) 132.dp else 88.dp, if (wide) 13.dp else 10.dp, th.fg, lerp(th.panel, th.fg, 0.08f), parts)
+            RollingT("$pct%", if (wide) 32.sp else 22.sp, th.fg, weight = if (wide) FontWeight.ExtraBold else FontWeight.Bold)
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            T(label + (wo?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""), 13.sp, th.muted, weight = FontWeight.Medium, maxLines = 1)
-            T(if (total == 0) "Nothing to tick off" else "$done of $total done", if (wide) 22.sp else 18.sp, th.fg, weight = FontWeight.SemiBold)
+    }
+    val list: @Composable (Modifier) -> Unit = { mod ->
+        Column(mod, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (!wide) T(label + (wo?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""), 13.sp, th.muted, weight = FontWeight.Medium, maxLines = 1)
+            T(if (total == 0) "Nothing to tick off" else "$done of $total done", if (wide) 22.sp else 18.sp, th.fg, weight = if (wide) FontWeight.Bold else FontWeight.SemiBold)
             parts.forEach { p ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.size(8.dp).clip(CircleShape).background(p.col))
@@ -225,6 +226,28 @@ internal fun DayHero(d: java.time.LocalDate, s: Snapshot, cfg: Settings, wide: B
                 }
             }
         }
+    }
+    if (wide) {
+        // One big card, like Pebble's: the greeting (or the day's name) and date on the left, the ring and its parts on the right.
+        val hour = java.time.LocalTime.now().hour
+        val head = if (d == today) (if (hour < 12) "Good morning" else if (hour < 18) "Good afternoon" else "Good evening") + (if (name.isNotBlank()) ", $name" else "") else d.format(java.time.format.DateTimeFormatter.ofPattern("EEEE", java.util.Locale.UK))
+        Row(Modifier.riseIn("hq:hero", 0).scrollAway().fillMaxWidth().card(28.dp).padding(horizontal = 40.dp, vertical = 34.dp).semantics(mergeDescendants = true) { contentDescription = "$label: $pct percent done, $done of $total" },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(40.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                T(head, 44.sp, th.fg, weight = FontWeight.ExtraBold, maxLines = 2, tracking = (-1.2).sp)
+                T(d.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMMM", java.util.Locale.UK)), 16.sp, th.muted)
+                wo?.takeIf { it.isNotBlank() }?.let { T(it, 14.sp, th.fg, weight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp)) }
+                if (d != today) Box(Modifier.padding(top = 10.dp)) { HqChip("Back to today", false, th.tab[0]) { onToday() } }
+            }
+            ring()
+            list(Modifier.width(300.dp))
+        }
+        return
+    }
+    Row(Modifier.riseIn("hq:hero", 0).scrollAway().fillMaxWidth().card(22.dp).padding(horizontal = 22.dp, vertical = 20.dp).semantics(mergeDescendants = true) { contentDescription = "$label: $pct percent done, $done of $total" },
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+        ring()
+        list(Modifier.weight(1f))
     }
 }
 
