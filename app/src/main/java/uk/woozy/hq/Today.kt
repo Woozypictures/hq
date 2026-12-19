@@ -417,6 +417,8 @@ internal fun AreasCard(s: Snapshot, cfg: Settings, d: java.time.LocalDate, wide:
     val th = LocalTh.current
     val today = java.time.LocalDate.now().toString()
     fun tasks(vararg areas: String) = s.tasks.orEmpty().filter { it.area in areas }
+    // The bar on a task area is the share of open tasks that are not overdue.
+    fun onTime(t: List<Task>) = if (t.isEmpty()) 0f else t.count { !(it.due.length >= 10 && it.due.take(10) < today) }.toFloat() / t.size
     fun taskLines(t: List<Task>): Pair<String, String> {
         val late = t.count { it.due.length >= 10 && it.due.take(10) < today }
         val due = t.count { it.due.take(10) == today }
@@ -451,7 +453,7 @@ internal fun AreasCard(s: Snapshot, cfg: Settings, d: java.time.LocalDate, wide:
     }
     @Composable fun WideCell(c: Triple<Int, String, Pair<String, String>>, m: Modifier) {
         val none = c.third.first.startsWith("Nothing")
-        val frac = if (c.first == 2 && hTot > 0) hDone.toFloat() / hTot else 0f
+        val frac = if (c.first == 2) (if (hTot > 0) hDone.toFloat() / hTot else 0f) else when (c.first) { 1 -> onTime(tasks("Flat", "Money", "Travel", "Life admin")); 3 -> onTime(tasks("CIMA", "Work")); else -> onTime(tasks("Content", "Music")) }
         val value = if (c.first == 2) (if (hTot > 0) "$hDone/$hTot" else "-") else if (none) "-" else c.third.first.removeSuffix(" open")
         val text = if (c.first == 2) c.third.first else if (none) "No tasks" else c.third.first + (if (c.third.second.firstOrNull()?.isDigit() == true) ", " + c.third.second else "")
         Column(m.tickable(onClickLabel = "Open ${c.second}") { go(c.first) }.padding(horizontal = 26.dp, vertical = 22.dp).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(10.dp)) {
